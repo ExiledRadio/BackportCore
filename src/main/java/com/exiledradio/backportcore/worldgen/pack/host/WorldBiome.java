@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
+import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -7,6 +8,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeDecorator;
 import net.minecraftforge.fml.common.registry.EntityEntry;
@@ -18,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 
 /** A data pack's biome, registered for as long as its world is open. */
 public final class WorldBiome extends Biome {
@@ -225,7 +228,7 @@ public final class WorldBiome extends Biome {
         Class<? extends EntityLiving> mob;
         synchronized (KNOWN) {
             if (!KNOWN.containsKey(name)) {
-                EntityEntry e = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(name);
+                EntityEntry e = EntityTypeTag.legacy(name);
                 Class<? extends Entity> c = e == null ? null : e.getEntityClass();
                 KNOWN.put(name, c != null && EntityLiving.class.isAssignableFrom(c) ? (Class<? extends EntityLiving>) c : null);
             }
@@ -240,7 +243,8 @@ public final class WorldBiome extends Biome {
         if (count != null && count.isJsonObject()) {
             JsonObject c = count.getAsJsonObject();
             JsonObject v = c.has("value") && c.get("value").isJsonObject() ? c.getAsJsonObject("value") : c;
-            min = v.has("min_inclusive") ? v.get("min_inclusive").getAsInt() : v.has("value") && v.get("value").isJsonPrimitive() ? v.get("value").getAsInt() : 1;
+            min = v.has("min_inclusive") ? v.get("min_inclusive").getAsInt() : v.has("value") && v.get("value").isJsonPrimitive() ? v.get("value").getAsInt()
+                    : 1;
             max = v.has("max_inclusive") ? v.get("max_inclusive").getAsInt() : min;
         } else if (count != null) {
             min = max = count.getAsInt();
@@ -255,7 +259,7 @@ public final class WorldBiome extends Biome {
     /** The pack's features grow from its own files. */
     private static final class Nothing extends BiomeDecorator {
         @Override
-        public void decorate(net.minecraft.world.World world, java.util.Random random, Biome biome, BlockPos pos) {
+        public void decorate(World world, Random random, Biome biome, BlockPos pos) {
         }
     }
 }

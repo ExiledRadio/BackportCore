@@ -1,5 +1,7 @@
 # Waterlogging in Backport Core
 
+**Examples:** [waterlogging-tags](examples/waterlogging-tags/) (no code), [example-mod](examples/example-mod/) (Java).
+
 Backport Core 1.7.0 has 1.13's waterlogging built in: a block can hold a water source, water flows out of it, and
 buckets, dispensers, pistons, sponges, glass bottles, lily pads and mob pathfinding treat it as current Java does.
 It works in every world and at every height (y -64 to 319 in Caves & Cliffs Backport's extended worlds).
@@ -84,6 +86,16 @@ public void dryPipes(WaterloggingEvent.Fill event) {
   that break without water.
 - Modern structure files (`.nbt`) with `waterlogged=true` keep their water when placed through Core.
 - If you only need the API to compile, use `compileOnly 'com.exiledradio:backportcore-api:1.7.0'` (see API.md).
+
+## How it works inside
+
+`waterlog/Waterlogging` is what everyone calls. Behind it is one of three: Fluidlogged API (`waterlog/fluidlogged`), Core's own
+(`waterlog/builtin`), or nothing when `builtIn` is off.
+
+Core's own keeps a bit for each position beside the blocks of a chunk (`ChunkWater`) and never changes the block itself. Patches P106 to P118
+([PATCHES.md](PATCHES.md#water-and-waterlogging)) make the game's own water code see still water in those places, so vanilla's flow, swimming and
+drawing do the rest. The server tells clients about each change (`WaterNetwork`). Self-tests: `builtinwater` and `builtinwaterreload`, with
+`-PnoFluidlogged`.
 
 ## FAQ
 

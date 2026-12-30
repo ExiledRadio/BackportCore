@@ -1,0 +1,23 @@
+# What broke docs/CODE_STYLE.md before the rules were checked. Counts only go down: codecheck.py --tighten
+long-file	src/main/java/com/exiledradio/backportcore/light/LightEngine.java	1
+long-line	src/main/java/com/exiledradio/backportcore/CoreConfig.java	7
+long-line	src/main/java/com/exiledradio/backportcore/mcfunction/PostEffects.java	1
+long-line	src/main/java/com/exiledradio/backportcore/smithing/TrimRecipes.java	1
+long-method	src/main/java/com/exiledradio/backportcore/join/NearestBlocks.java	1
+no-class-doc	src/main/java/com/exiledradio/backportcore/BackportCore.java	1
+open-field	src/main/java/com/exiledradio/backportcore/attachment/Attachments.java	1
+open-field	src/main/java/com/exiledradio/backportcore/block/CoreBlocks.java	6
+open-field	src/main/java/com/exiledradio/backportcore/gameevent/GameEventNetwork.java	1
+open-field	src/main/java/com/exiledradio/backportcore/light/LightUpdates.java	1
+open-field	src/main/java/com/exiledradio/backportcore/presentation/client/PanoramaRenderer.java	1
+open-field	src/main/java/com/exiledradio/backportcore/presentation/client/StartupScreen.java	2
+open-field	src/main/java/com/exiledradio/backportcore/presentation/client/SystemToasts.java	3
+open-field	src/main/java/com/exiledradio/backportcore/presentation/client/TitleLogo.java	1
+open-field	src/main/java/com/exiledradio/backportcore/presentation/client/TitleSplashes.java	1
+open-field	src/main/java/com/exiledradio/backportcore/presentation/versions/BiomeBlend.java	2
+open-field	src/main/java/com/exiledradio/backportcore/presentation/versions/client/DimensionScreen1205.java	2
+open-field	src/main/java/com/exiledradio/backportcore/presentation/versions/client/LoadingScreen1205.java	4
+open-field	src/main/java/com/exiledradio/backportcore/presentation/versions/client/Look118Client.java	2
+open-field	src/main/java/com/exiledradio/backportcore/presentation/versions/client/Look120Client.java	2
+open-field	src/main/java/com/exiledradio/backportcore/shared/SharedBlocks.java	1
+open-field	src/main/java/com/exiledradio/backportcore/shared/campfire/CampfireContent.java	2

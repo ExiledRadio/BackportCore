@@ -1,6 +1,10 @@
 package com.exiledradio.backportcore.tweak;
 
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -127,9 +131,9 @@ public final class RecipeTweaks {
         if (parts.length < 2) {
             return ItemStack.EMPTY;
         }
-        net.minecraft.item.Item item = net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue(
-                new net.minecraft.util.ResourceLocation(parts[0], parts[1]));
-        if (item == null || item == net.minecraft.init.Items.AIR) {
+        Item item = ForgeRegistries.ITEMS.getValue(
+                new ResourceLocation(parts[0], parts[1]));
+        if (item == null || item == Items.AIR) {
             return ItemStack.EMPTY;
         }
         int meta = 0;

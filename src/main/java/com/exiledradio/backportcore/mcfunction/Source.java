@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.mcfunction;
 
+import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -8,6 +10,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.WorldServer;
@@ -213,14 +216,14 @@ public final class Source {
     }
 
     /** @return the entity, or fails as today's game does when there is none */
-    public Entity entityOrFail() throws com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException {
+    public Entity entityOrFail() throws CommandSyntaxException {
         if (entity == null) {
             throw Errors.NOT_ENTITY.create();
         }
         return entity;
     }
 
-    public EntityPlayerMP playerOrFail() throws com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException {
+    public EntityPlayerMP playerOrFail() throws CommandSyntaxException {
         if (!(entity instanceof EntityPlayerMP)) {
             throw Errors.NOT_PLAYER.create();
         }
@@ -246,7 +249,7 @@ public final class Source {
         if (!rules.getBoolean("sendCommandFeedback")) {
             return;
         }
-        ITextComponent wrapped = new net.minecraft.util.text.TextComponentTranslation("chat.type.admin", display, message);
+        ITextComponent wrapped = new TextComponentTranslation("chat.type.admin", display, message);
         wrapped.getStyle().setColor(TextFormatting.GRAY).setItalic(true);
         for (EntityPlayerMP p : server.getPlayerList().getPlayers()) {
             if (p != output && server.getPlayerList().canSendCommands(p.getGameProfile())) {

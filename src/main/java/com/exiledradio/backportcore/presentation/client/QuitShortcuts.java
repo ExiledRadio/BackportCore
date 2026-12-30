@@ -9,6 +9,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.Display;
 
+import java.lang.reflect.Method;
+
 /**
  * 26.3's Quit Shortcuts ({@link Presentation#QUIT_SHORTCUTS}): what patch P51 calls. 26.3's {@code Window.onQuitRequested}
  * ignores a quit while the option is off and {@code InputQuirks.isQuitShortcutDown()}: Alt and F4 held (Windows and
@@ -25,8 +27,6 @@ import org.lwjgl.opengl.Display;
 @SideOnly(Side.CLIENT)
 public final class QuitShortcuts {
 
-    /** For the client self-test: quits ignored. */
-    public static volatile int ignored;
     private static boolean clearFailed;
 
     private QuitShortcuts() {
@@ -37,7 +37,6 @@ public final class QuitShortcuts {
         if (!requested || !Presentation.QUIT_SHORTCUTS.isShown() || Presentation.QUIT_SHORTCUTS.get() || !shortcutDown()) {
             return requested;
         }
-        ignored++;
         clearGlfw();
         BackportCore.LOGGER.info("Quit Shortcuts is off: {} ignored", VanillaRevisions.macOs() ? "Cmd + Q" : "Alt + F4");
         return false;
@@ -56,7 +55,7 @@ public final class QuitShortcuts {
         if (clearFailed) {
             return;
         }
-        java.lang.reflect.Method getWindow;
+        Method getWindow;
         try {
             // Display.class, not the name: Cleanroom redirects this reference to the lwjglx class the game uses.
             getWindow = Display.class.getMethod("getWindow");

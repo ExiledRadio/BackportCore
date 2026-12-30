@@ -11,6 +11,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 /** One item overlay in one palette, built into the item atlas as it is stitched (1.20's {@code trims/items/*}). */
@@ -47,7 +49,7 @@ final class PalettedSprite extends TextureAtlasSprite {
         frame[0] = new int[w * h];
         image.getRGB(0, 0, w, h, frame[0], 0, w);
         clearFramesTextureData();
-        java.util.List<int[][]> frames = new java.util.ArrayList<int[][]>();
+        List<int[][]> frames = new ArrayList<int[][]>();
         frames.add(frame);
         setFramesTextureData(frames);
         // false: stitch it into the atlas (true would leave it out).

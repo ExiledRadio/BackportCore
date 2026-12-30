@@ -8,6 +8,7 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -89,7 +90,7 @@ public final class Responses<T> {
         if (broadcast) {
             CommandBase.notifyCommandListener(sender, command, key, args);
         } else {
-            sender.sendMessage(new net.minecraft.util.text.TextComponentTranslation(key, args));
+            sender.sendMessage(new TextComponentTranslation(key, args));
         }
     }
 

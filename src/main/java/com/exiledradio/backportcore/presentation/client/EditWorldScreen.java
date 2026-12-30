@@ -105,7 +105,7 @@ public final class EditWorldScreen extends GuiWorldEdit {
             }
             return (GuiTextField) nameEditField.get(this);
         } catch (Exception e) {
-            return null;
+            return null; // another mod changed the field: the screen goes without it
         }
     }
 

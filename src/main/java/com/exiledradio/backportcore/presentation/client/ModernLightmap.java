@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.client.posteffect.CoreShaders;
 import com.exiledradio.backportcore.presentation.Darkness;
 import com.exiledradio.backportcore.presentation.LightmapColors;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
+import com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -17,6 +18,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldProviderEnd;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -45,7 +47,8 @@ import java.lang.reflect.Method;
  * <h2>Forge and other mods</h2>
  * {@code WorldProvider.getLightmapColors} is still called for each cell, where 1.12.2 calls it: after the boss
  * darkening, before the clamp. Wild Update's Darkness computes 1.12.2's lightmap itself before each frame
- * ({@code warden.client.DarknessClient}) and registers itself with {@link Darkness}; while its factor is above 0 this class fills the lightmap first (a render tick
+ * ({@code warden.client.DarknessClient}) and registers itself with {@link Darkness}; while its factor is above 0 this
+ * class fills the lightmap first (a render tick
  * listener at the highest priority), taking 26.3's two Darkness steps from it: the brightness lowered by the factor and
  * the pulse taken off before the clamp, both times Darkness Pulsing. Wild Update then finds nothing to do.
  *
@@ -59,7 +62,7 @@ import java.lang.reflect.Method;
 public final class ModernLightmap {
 
     /** Frames filled by this class, for the self-tests. */
-    public static int frames;
+    private static int frames;
 
     private static final LightmapColors.Inputs INPUTS = new LightmapColors.Inputs();
 
@@ -154,7 +157,7 @@ public final class ModernLightmap {
             LightmapColors.overworld(in, 6000.0F, 0.0F, 0.0F, false);
             in.skyFactor = 0.0F;
         }
-        com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks.light(world, in, partialTicks);
+        PackLooks.light(world, in, partialTicks);
         in.blockFactor = flicker * 0.1F + 1.4F;
         in.bossDarkening = boss > 0.0F ? bossPrev + (boss - bossPrev) * partialTicks : 0.0F;
         in.nightVision = player.isPotionActive(MobEffects.NIGHT_VISION) ? nightVision(player, partialTicks) : 0.0F;
@@ -224,7 +227,7 @@ public final class ModernLightmap {
     public static boolean hardcoreDarkness() {
         if (hardcoreDarkness == null) {
             hardcoreDarkness = Boolean.FALSE;
-            if (net.minecraftforge.fml.common.Loader.isModLoaded("hardcoredarkness")) {
+            if (Loader.isModLoaded("hardcoredarkness")) {
                 try {
                     hardcoreDarknessEnabled = Class.forName("lumien.hardcoredarkness.handler.AsmHandler").getMethod("enabled");
                     hardcoreDarkness = Boolean.TRUE;
@@ -248,7 +251,7 @@ public final class ModernLightmap {
                 shaderPackLoaded = Class.forName("net.optifine.shaders.Shaders").getField("shaderPackLoaded");
                 optifine = Boolean.TRUE;
             } catch (Throwable t) {
-                optifine = Boolean.FALSE;
+                optifine = Boolean.FALSE; // no OptiFine
             }
             if (optifine) {
                 try {
@@ -308,7 +311,7 @@ public final class ModernLightmap {
                 darknessScale = Class.forName("com.exiledradio.wildupdatebackport.lookfeel.LookAndFeel").getMethod("darknessScale");
                 wildDarkness = Boolean.TRUE;
             } catch (Throwable t) {
-                wildDarkness = Boolean.FALSE;
+                wildDarkness = Boolean.FALSE; // no Wild Update Backport, or one without darkness
             }
         }
         if (!wildDarkness) {
@@ -329,13 +332,18 @@ public final class ModernLightmap {
             try {
                 return MathHelper.clamp(source.scale(), 0.0F, 1.0F);
             } catch (Throwable t) {
-                return 1.0F;
+                return 1.0F; // the mod that gives the darkness failed: vanilla's scale
             }
         }
         try {
             return MathHelper.clamp((Float) darknessScale.invoke(null), 0.0F, 1.0F);
         } catch (Throwable t) {
-            return 1.0F;
+            return 1.0F; // as above
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

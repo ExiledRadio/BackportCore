@@ -1,0 +1,10 @@
+build/
+.gradle/
+run/
+.idea/
+*.iml
+eclipse/
+.classpath
+.project
+.settings/
+bin/

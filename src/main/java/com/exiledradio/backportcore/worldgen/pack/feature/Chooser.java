@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
@@ -190,7 +191,7 @@ public abstract class Chooser {
             @Override
             public State find(Region r, Rng random, Pos at) {
                 double scale = forest ? 48.0 : 200.0;
-                double noise = (double) com.exiledradio.backportcore.worldgen.pack.biome.PackBiome.info().get((double) at.x / scale, (double) at.z / scale);
+                double noise = (double) PackBiome.info().get((double) at.x / scale, (double) at.z / scale);
                 if (forest) {
                     return all.get((int) (Math.max(0.0, Math.min((1.0 + noise) / 2.0, 0.9999)) * (double) all.size()));
                 }

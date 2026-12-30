@@ -1,0 +1,11 @@
+{
+  "type": "backportcore:multiply_count",
+  "conditions": [
+    {
+      "condition": "backportcore:table_id",
+      "table_id": "minecraft:entities/skeleton"
+    }
+  ],
+  "match": "minecraft:arrow",
+  "factor": 3
+}

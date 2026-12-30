@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.biome;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.density.Ctx;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.density.Volume;
@@ -158,7 +159,7 @@ public abstract class Source {
     }
 
     public static Source read(JsonObject json, BiomeSet set, PackData data) {
-        String type = Fns.id(json.get("type").getAsString());
+        String type = ResourceIds.full(json.get("type").getAsString());
         if (type.equals("minecraft:fixed")) {
             return new Fixed(set.get(json.get("biome").getAsString()));
         }
@@ -193,14 +194,14 @@ public abstract class Source {
     private static List<ClimateTree.Entry<PackBiome>> preset(JsonElement json, BiomeSet set, PackData data) {
         String id = null;
         if (json.isJsonPrimitive()) {
-            id = Fns.id(json.getAsString());
+            id = ResourceIds.full(json.getAsString());
             JsonElement file = data.json("multi_noise_biome_source_parameter_list", id);
             if (file != null) {
                 json = file;
             }
         }
         if (json.isJsonObject()) {
-            id = Fns.id(json.getAsJsonObject().get("preset").getAsString());
+            id = ResourceIds.full(json.getAsJsonObject().get("preset").getAsString());
         }
         if ("minecraft:overworld".equals(id)) {
             return overworld(set);

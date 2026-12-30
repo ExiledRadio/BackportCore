@@ -3,14 +3,19 @@ package com.exiledradio.backportcore.datapack.component;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTException;
+import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
@@ -20,6 +25,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -189,7 +195,7 @@ public final class Components {
             String id = full(key.startsWith("!") ? key.substring(1) : key);
             // Raw NBT stays SNBT, so its byte and short types survive.
             json.add(key, RAW_NBT.contains(id) && components.getTag(key) instanceof NBTTagCompound
-                    ? new com.google.gson.JsonPrimitive(components.getTag(key).toString()) : Nbt.toJson(components.getTag(key)));
+                    ? new JsonPrimitive(components.getTag(key).toString()) : Nbt.toJson(components.getTag(key)));
         }
         return apply(stack, json, format);
     }
@@ -355,7 +361,7 @@ public final class Components {
                 have = StandardComponents.prototype(id, stack);
             }
             if (want != null && have != null && RAW_NBT.contains(id)) {
-                if (!java.util.Objects.equals(nbt(want), nbt(have))) {
+                if (!Objects.equals(nbt(want), nbt(have))) {
                     return false;
                 }
                 continue;
@@ -413,13 +419,13 @@ public final class Components {
     }
 
     /** @return today's id of a registered trim pattern or material: a family mod's copy of a vanilla one under {@code minecraft:} */
-    public static String trimId(net.minecraft.util.ResourceLocation registered) {
-        return StandardComponents.vanillaTrim(registered.toString());
+    public static String trimId(ResourceLocation registered) {
+        return TrimComponents.vanillaTrim(registered.toString());
     }
 
     /** @return the kept component {@code id} as it lies in the {@link #BAG} (one tag lookup), or null */
     @Nullable
-    public static net.minecraft.nbt.NBTBase kept(ItemStack stack, String id) {
+    public static NBTBase kept(ItemStack stack, String id) {
         NBTTagCompound bag = bagOf(stack);
         return bag == null ? null : bag.getTag(id);
     }
@@ -459,7 +465,7 @@ public final class Components {
     // ---- helpers
 
     /** A number as JSON that keeps its NBT type when it is read back ({@code 1b} stays a byte). Since 1.9.0. */
-    public static com.google.gson.JsonPrimitive number(net.minecraft.nbt.NBTPrimitive n) {
+    public static JsonPrimitive number(NBTPrimitive n) {
         return Nbt.number(n);
     }
 
@@ -479,7 +485,7 @@ public final class Components {
     /** @return {@code minecraft:x} for {@code x}, lower case */
     public static String full(String id) {
         String s = id.trim().toLowerCase(Locale.ROOT);
-        return s.indexOf(':') < 0 ? "minecraft:" + s : s;
+        return ResourceIds.full(s);
     }
 
     /** @return SNBT or a JSON string as a compound, or null when it does not read */

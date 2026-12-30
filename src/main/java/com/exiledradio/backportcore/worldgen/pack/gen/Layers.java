@@ -1,10 +1,12 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -40,7 +42,7 @@ public final class Layers implements PackData {
 
     @Override
     public synchronized JsonElement other(String folder, String id) {
-        String full = Fns.id(id);
+        String full = ResourceIds.full(id);
         String key = folder + ' ' + full;
         if (this.known.containsKey(key)) {
             return this.known.get(key);
@@ -83,8 +85,9 @@ public final class Layers implements PackData {
             JsonObject o = json.getAsJsonObject();
             JsonElement f = o.get("feature");
             if (f != null && f.isJsonPrimitive() && o.has("placement")) {
-                String id = Fns.id(f.getAsString());
-                String then = id.startsWith("minecraft:") && !this.packed("worldgen/feature").contains(id) ? Vanilla.get().meant(id.substring(10), format) : null;
+                String id = ResourceIds.full(f.getAsString());
+                String then = id.startsWith("minecraft:") && !this.packed("worldgen/feature").contains(id) ? Vanilla.get().meant(id.substring(10), format)
+                        : null;
                 if (then != null) {
                     o.addProperty("feature", then);
                 }
@@ -109,10 +112,10 @@ public final class Layers implements PackData {
     public List<JsonElement> tags(String kind, String id) {
         List<JsonElement> out = new ArrayList<JsonElement>();
         for (Layer layer : this.layers) {
-            if (hides(layer, "tags/" + kind, Fns.id(id))) {
+            if (hides(layer, "tags/" + kind, ResourceIds.full(id))) {
                 out.clear();
             }
-            JsonElement file = in(layer, "tags/" + kind, Fns.id(id));
+            JsonElement file = in(layer, "tags/" + kind, ResourceIds.full(id));
             if (file != null) {
                 out.add(file);
             }
@@ -134,7 +137,7 @@ public final class Layers implements PackData {
     public synchronized List<String> packed(String folder) {
         List<String> out = this.packs.get(folder);
         if (out == null) {
-            out = java.util.Collections.unmodifiableList(this.all(folder, 1));
+            out = Collections.unmodifiableList(this.all(folder, 1));
             this.packs.put(folder, out);
         }
         return out;

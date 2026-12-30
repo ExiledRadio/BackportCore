@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.client.posteffect.PackEffects;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
@@ -30,10 +31,12 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Method;
+import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,10 +94,10 @@ public final class MenuBackground {
     private static final Map<String, Boolean> PRESENT = new HashMap<String, Boolean>();
 
     /** For the client self-test: screen backgrounds drawn outside and inside a world, lists, blurred frames. */
-    public static volatile int menuFrames;
-    public static volatile int worldFrames;
-    public static volatile int listFrames;
-    public static volatile int blurFrames;
+    private static volatile int menuFrames;
+    private static volatile int worldFrames;
+    private static volatile int listFrames;
+    private static volatile int blurFrames;
 
     private static boolean drawnThisFrame;
     private static boolean blurredThisFrame;
@@ -112,7 +115,7 @@ public final class MenuBackground {
     private static int blurHeight;
     private static boolean blurFailed;
 
-    private static final java.nio.FloatBuffer MATRIX = org.lwjgl.BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
     private static Method gradient;
     private static Method containerBackground;
     private static Method overlayBackground;
@@ -123,7 +126,7 @@ public final class MenuBackground {
 
     /** @return true when screens and lists are drawn as 1.20.5 draws them */
     public static boolean active() {
-        return VanillaRevisions.menuBackgrounds(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.MENUS));
+        return VanillaRevisions.menuBackgrounds(Presentation.newest(LookArea.MENUS));
     }
 
     /** @return true for the screens 1.20.5 draws over the transparent gradient (containers, books, signs) */
@@ -483,7 +486,7 @@ public final class MenuBackground {
             manager.getResource(rl).close();
             return true;
         } catch (Exception e) {
-            return false;
+            return false; // no such file in the loaded packs
         }
     }
 
@@ -596,5 +599,30 @@ public final class MenuBackground {
                 restore();
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #menuFrames}. */
+    public static int menuFramesForTests() {
+        return menuFrames;
+    }
+
+    /** For Core's self-tests: counts {@link #menuFrames} from here. */
+    public static void resetMenuFramesForTests() {
+        menuFrames = 0;
+    }
+
+    /** For Core's self-tests: {@link #worldFrames}. */
+    public static int worldFramesForTests() {
+        return worldFrames;
+    }
+
+    /** For Core's self-tests: {@link #listFrames}. */
+    public static int listFramesForTests() {
+        return listFrames;
+    }
+
+    /** For Core's self-tests: {@link #blurFrames}. */
+    public static int blurFramesForTests() {
+        return blurFrames;
     }
 }

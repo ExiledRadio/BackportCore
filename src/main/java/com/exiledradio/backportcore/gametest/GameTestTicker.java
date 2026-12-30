@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.gametest;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.command.tick.ServerTickRateManager;
+import com.exiledradio.backportcore.command.tick.Ticks;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -80,7 +82,7 @@ public final class GameTestTicker {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
-        com.exiledradio.backportcore.command.tick.ServerTickRateManager rate = com.exiledradio.backportcore.command.tick.Ticks.server();
+        ServerTickRateManager rate = Ticks.server();
         if (rate != null && !rate.runsNormally()) {
             return;
         }

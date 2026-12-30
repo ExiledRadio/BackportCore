@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.world;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
@@ -39,7 +40,7 @@ final class Flat {
         this.lakes = flag(o, "lakes");
         this.features = flag(o, "features");
         String biome = o.has("biome") ? o.get("biome").getAsString() : "minecraft:plains";
-        this.biome = data.json("biome", biome.indexOf(':') < 0 ? "minecraft:" + biome : biome) == null ? "minecraft:plains" : biome;
+        this.biome = data.json("biome", ResourceIds.full(biome)) == null ? "minecraft:plains" : biome;
     }
 
     private static boolean flag(JsonObject o, String name) {

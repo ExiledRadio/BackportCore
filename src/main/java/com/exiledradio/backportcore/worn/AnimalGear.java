@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.worn;
 
+import java.util.UUID;
+
 import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.attachment.AttachmentType;
@@ -24,6 +26,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -39,7 +42,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public final class AnimalGear {
 
     public static final String ID = "backportcore:animal_gear";
-    private static final java.util.UUID HORSE_ARMOR = java.util.UUID.fromString("556E1665-8B10-40C8-8F9D-CF9B1667F295");
+    private static final UUID HORSE_ARMOR = UUID.fromString("556E1665-8B10-40C8-8F9D-CF9B1667F295");
 
     private static final float CHANCE = 0.085F;
 
@@ -83,7 +86,7 @@ public final class AnimalGear {
     }
 
     public static void init() {
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Drops());
+        MinecraftForge.EVENT_BUS.register(new Drops());
     }
 
     private static boolean inChest(EntityLivingBase e, boolean saddle) {
@@ -147,7 +150,8 @@ public final class AnimalGear {
             Gear g = GEAR.getExisting(e);
             float body = g == null ? CHANCE : g.bodyDrop;
             float back = g == null ? CHANCE : g.saddleDrop;
-            GEAR.set(e, saddle ? new Gear(other, stack.copy(), body, stack.isEmpty() ? CHANCE : back) : new Gear(stack.copy(), other, stack.isEmpty() ? CHANCE : body, back));
+            GEAR.set(e, saddle ? new Gear(other, stack.copy(), body, stack.isEmpty() ? CHANCE : back)
+                    : new Gear(stack.copy(), other, stack.isEmpty() ? CHANCE : body, back));
         }
     }
 

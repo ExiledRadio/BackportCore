@@ -6,9 +6,13 @@ import com.exiledradio.backportcore.datapack.component.Components.Context;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
@@ -17,6 +21,7 @@ import net.minecraft.nbt.NBTTagIntArray;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.common.registry.EntityEntry;
 
 import java.util.UUID;
 
@@ -72,7 +77,7 @@ final class OldTag {
         }
         if (tag.hasKey("custom_potion_effects", Constants.NBT.TAG_LIST)) {
             // 1.20.2's name and shape.
-            tag.setTag("CustomPotionEffects", StandardComponents.effects(Nbt.toJson(tag.getTag("custom_potion_effects"))));
+            tag.setTag("CustomPotionEffects", PotionComponents.effects(Nbt.toJson(tag.getTag("custom_potion_effects"))));
             tag.removeTag("custom_potion_effects");
         }
         if (tag.hasKey("effects", Constants.NBT.TAG_LIST)) {
@@ -94,7 +99,7 @@ final class OldTag {
         if (tag.hasKey("EntityTag", Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound e = tag.getCompoundTag("EntityTag");
             if (e.hasKey("id", Constants.NBT.TAG_STRING)) {
-                net.minecraftforge.fml.common.registry.EntityEntry legacy = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(e.getString("id"));
+                EntityEntry legacy = EntityTypeTag.legacy(e.getString("id"));
                 if (legacy != null) {
                     e.setString("id", legacy.getRegistryName().toString());
                 }
@@ -103,7 +108,7 @@ final class OldTag {
         if (tag.hasKey(ArmorTrims.TAG, Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound t = tag.getCompoundTag(ArmorTrims.TAG);
             tag.removeTag(ArmorTrims.TAG);
-            com.google.gson.JsonObject trim = new com.google.gson.JsonObject();
+            JsonObject trim = new JsonObject();
             trim.addProperty("pattern", t.getString(ArmorTrims.PATTERN));
             trim.addProperty("material", t.getString(ArmorTrims.MATERIAL));
             stack = Components.get("minecraft:trim").write(stack, trim, ctx);
@@ -120,7 +125,7 @@ final class OldTag {
 
     private static void display(NBTTagCompound display, Context ctx) {
         if (display.hasKey("Name", Constants.NBT.TAG_STRING)) {
-            Nbt.Text t = Nbt.text(new com.google.gson.JsonPrimitive(display.getString("Name")), ctxOld(ctx));
+            Nbt.Text t = Nbt.text(new JsonPrimitive(display.getString("Name")), ctxOld(ctx));
             display.removeTag("Name");
             if (t != null && t.key != null) {
                 display.setString("LocName", t.key);
@@ -132,7 +137,7 @@ final class OldTag {
             NBTTagList lore = display.getTagList("Lore", Constants.NBT.TAG_STRING);
             NBTTagList out = new NBTTagList();
             for (int i = 0; i < lore.tagCount(); i++) {
-                Nbt.Text t = Nbt.text(new com.google.gson.JsonPrimitive(lore.getStringTagAt(i)), ctxOld(ctx));
+                Nbt.Text t = Nbt.text(new JsonPrimitive(lore.getStringTagAt(i)), ctxOld(ctx));
                 out.appendTag(new NBTTagString(t == null ? "" : t.plain()));
             }
             display.setTag("Lore", out);
@@ -157,7 +162,7 @@ final class OldTag {
             NBTTagCompound e = in.getCompoundTagAt(i);
             NBTTagCompound n = new NBTTagCompound();
             if (e.hasKey("id", Constants.NBT.TAG_STRING)) {
-                Enchantment ench = StandardComponents.enchantment(e.getString("id"));
+                Enchantment ench = EnchantmentComponents.enchantment(e.getString("id"));
                 if (ench == null) {
                     Components.report("enchantment " + e.getString("id"));
                     continue;
@@ -210,7 +215,7 @@ final class OldTag {
         if (be.hasKey("patterns", Constants.NBT.TAG_LIST)) {
             JsonElement modern = Nbt.toJson(be.getTag("patterns"));
             be.removeTag("patterns");
-            ItemStack holder = new ItemStack(net.minecraft.init.Items.BANNER);
+            ItemStack holder = new ItemStack(Items.BANNER);
             Components.get("minecraft:banner_patterns").write(holder, modern, ctx);
             be.setTag("Patterns", holder.getSubCompound(StandardComponents.BLOCK_ENTITY_TAG).getTag("Patterns"));
         }
@@ -227,7 +232,7 @@ final class OldTag {
             be.setTag("sherds", out);
         }
         if (be.hasKey("CustomName", Constants.NBT.TAG_STRING) && Nbt.looksJson(be.getString("CustomName"))) {
-            Nbt.Text t = Nbt.text(new com.google.gson.JsonPrimitive(be.getString("CustomName")), ctxOld(ctx));
+            Nbt.Text t = Nbt.text(new JsonPrimitive(be.getString("CustomName")), ctxOld(ctx));
             if (t != null) {
                 be.setString("CustomName", t.plain());
             }

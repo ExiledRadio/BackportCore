@@ -1,0 +1,8 @@
+{
+  "sound_event": "mydiscs:music_disc.night_walk",
+  "description": {
+    "text": "Example Artist - Night Walk"
+  },
+  "length_in_seconds": 24,
+  "comparator_output": 7
+}

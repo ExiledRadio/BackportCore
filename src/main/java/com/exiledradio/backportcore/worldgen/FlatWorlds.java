@@ -1,9 +1,11 @@
 package com.exiledradio.backportcore.worldgen;
 
 import com.exiledradio.backportcore.structure.Structures;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldType;
@@ -15,6 +17,7 @@ import javax.annotation.Nullable;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Superflat worlds generate only what their preset asks for, and the family follows it.
@@ -67,7 +70,7 @@ public final class FlatWorlds {
     static final String FLOOR = "floor";
 
     /** A data pack's structure kind and structure ids, to the set they belong to ({@link #packSet}). */
-    private static final Map<String, String> PACK_SETS = new java.util.concurrent.ConcurrentHashMap<String, String>();
+    private static final Map<String, String> PACK_SETS = new ConcurrentHashMap<String, String>();
 
     private static final Map<World, FlatGeneratorInfo> INFO = new WeakHashMap<World, FlatGeneratorInfo>();
 
@@ -79,7 +82,7 @@ public final class FlatWorlds {
         return world != null && world.provider != null && world.getWorldInfo() != null
                 && world.getWorldInfo().getTerrainType() == WorldType.FLAT
                 && world.provider.getDimensionType() == DimensionType.OVERWORLD
-                && !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world);
+                && !PackWorlds.makes(world);
     }
 
     /**
@@ -116,7 +119,7 @@ public final class FlatWorlds {
         if (modern == null) {
             return y;
         }
-        return y + net.minecraft.util.math.MathHelper.getInt(modern.getOrDefault(FLOOR, "-64"), -64);
+        return y + MathHelper.getInt(modern.getOrDefault(FLOOR, "-64"), -64);
     }
 
     /**

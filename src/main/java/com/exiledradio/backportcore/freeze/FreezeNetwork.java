@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.freeze;
 
+import com.exiledradio.backportcore.freeze.client.FreezeClient;
+
 import io.netty.buffer.ByteBuf;
 
 import net.minecraft.entity.EntityLivingBase;
@@ -89,7 +91,7 @@ public final class FreezeNetwork {
         public static final class Handler implements IMessageHandler<Packet, IMessage> {
             @Override
             public IMessage onMessage(final Packet message, MessageContext ctx) {
-                com.exiledradio.backportcore.freeze.client.FreezeClient.receive(message.entityId, message.ticks, message.flags);
+                FreezeClient.receive(message.entityId, message.ticks, message.flags);
                 return null;
             }
         }

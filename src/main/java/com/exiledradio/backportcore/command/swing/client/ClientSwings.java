@@ -33,7 +33,7 @@ public final class ClientSwings {
 
     public static void init() {
         MinecraftForge.EVENT_BUS.register(new ClientSwings());
-        Swings.client = (entityId, hand, type, duration) -> Minecraft.getMinecraft().addScheduledTask(() -> start(entityId, hand, type, duration));
+        Swings.setClient((entityId, hand, type, duration) -> Minecraft.getMinecraft().addScheduledTask(() -> start(entityId, hand, type, duration)));
     }
 
     static final class Swing {

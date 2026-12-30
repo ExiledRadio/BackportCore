@@ -3,14 +3,15 @@ package com.exiledradio.backportcore.waterlog;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
 
 /**
- * What {@link Waterlogging} does, with Fluidlogged API ({@code fluidlogged.FluidloggedWater}) or without it
- * ({@link #NONE}). Internal to Backport Core: backports call {@link Waterlogging}.
+ * What {@link Waterlogging} does, with Fluidlogged API ({@code fluidlogged.FluidloggedWater}), Core's own ({@code
+ * builtin.BuiltinWater}) or neither ({@link #NONE}). Internal to Backport Core: backports call {@link Waterlogging}.
  */
 public interface WaterBackend {
 
@@ -32,7 +33,7 @@ public interface WaterBackend {
 
     /** One tick of the water kept in a block: Fluidlogged API runs the flowing water's tick on it. */
     default void flow(World world, BlockPos pos) {
-        net.minecraft.init.Blocks.FLOWING_WATER.updateTick(world, pos, net.minecraft.init.Blocks.FLOWING_WATER.getDefaultState(), world.rand);
+        Blocks.FLOWING_WATER.updateTick(world, pos, Blocks.FLOWING_WATER.getDefaultState(), world.rand);
     }
 
     /**

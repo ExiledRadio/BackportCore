@@ -1,5 +1,7 @@
 # Look Versions: pick the version your pack looks like
 
+**Ready-made config:** [modpack-settings](examples/modpack-settings/).
+
 Backport Core 1.5.0 can make a 1.12.2 pack look like a newer Minecraft version, even with no backport of that version
 installed. The title screen and its panorama, menus, options screens, loading and saving screens, splashes, F3 and
 wording change. Blocks, items and mobs do not: content still comes only from the backports you install.
@@ -101,7 +103,7 @@ Each look includes everything before it.
 - **26.4**: The Deep Freeze panorama. 26.2's icon rows on the title and pause screens, with 26.4's Other Players.
   26.3's bold section headers. Exclusive Fullscreen. F3 at its own GUI scale. Improved Fog.
 
-Every option, F3 key and wording change by version: [CORE_FEEL.md](CORE_FEEL.md) and [PRESENTATION.md](PRESENTATION.md).
+Every option, F3 key and wording change by version: [PRESENTATION.md](PRESENTATION.md).
 
-Regenerating the shots: `BACKPORTCORE_LOOKSHOTS=<version> ./gradlew runClient -Pselftest=all` (`selftest/ClientLookShots`) saves
+Regenerating the shots: `BACKPORTCORE_LOOKSHOTS=<version> ./gradlew runClient -Pselftest=all` (`selftest/lookshots/ClientLookShots`) saves
 `eclipse/screenshots/look-<version>-*.png`. Build again afterwards: a self-test run leaves an unobfuscated jar in `build/libs`.

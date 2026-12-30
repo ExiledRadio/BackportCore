@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.presentation.option;
 import javax.annotation.Nullable;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.DoubleFunction;
 
 /**
  * A slider, drawn as vanilla's are: "Label: 100%". The value runs from {@code min} to {@code max} in steps of
@@ -189,13 +190,13 @@ public final class SliderOption extends PresentationOption {
     }
 
     @Nullable
-    private java.util.function.DoubleFunction<String> text;
+    private DoubleFunction<String> text;
 
     /**
      * Shows the value as this function writes it (before any {@link #valueKey}): 1.21.11's Anisotropic Filtering shows
      * 2 to the value ("4x"). Since Core 1.3.0.
      */
-    public SliderOption valueText(java.util.function.DoubleFunction<String> text) {
+    public SliderOption valueText(DoubleFunction<String> text) {
         this.text = text;
         return this;
     }

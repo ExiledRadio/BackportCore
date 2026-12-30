@@ -8,6 +8,7 @@ import net.minecraft.world.gen.IChunkGenerator;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -107,7 +108,7 @@ public final class BopTerrain implements ColumnTerrain {
             }
         } catch (Exception e) {
             BackportCore.LOGGER.warn("Reading Biomes O' Plenty's terrain failed at chunk {}, {}.", chunkX, chunkZ, e);
-            java.util.Arrays.fill(out, TerrainHeights.pack(64, 64, false));
+            Arrays.fill(out, TerrainHeights.pack(64, 64, false));
         }
         return out;
     }

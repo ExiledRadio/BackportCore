@@ -1,0 +1,27 @@
+[
+  {
+    "function": "minecraft:set_name",
+    "name": {
+      "text": "Guard's Blade",
+      "color": "aqua",
+      "italic": false
+    }
+  },
+  {
+    "function": "minecraft:set_lore",
+    "mode": "append",
+    "lore": [
+      {
+        "text": "Standard issue",
+        "color": "gray"
+      }
+    ]
+  },
+  {
+    "function": "minecraft:set_enchantments",
+    "enchantments": {
+      "minecraft:sharpness": 2,
+      "minecraft:unbreaking": 1
+    }
+  }
+]

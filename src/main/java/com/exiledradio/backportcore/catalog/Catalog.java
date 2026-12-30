@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.catalog;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -150,22 +151,18 @@ public final class Catalog {
         return out;
     }
 
-    static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
-    }
-
     // ---- lookups at the newest version
 
     /** @return the block of that id (any version since 1.13; {@code "stone"} is {@code "minecraft:stone"}), or null */
     @Nullable
     public static Entry block(String id) {
-        return data().blocks.get(full(id));
+        return data().blocks.get(ResourceIds.full(id));
     }
 
     /** @return the item of that id, or null */
     @Nullable
     public static Entry item(String id) {
-        return data().items.get(full(id));
+        return data().items.get(ResourceIds.full(id));
     }
 
     /** @return every block, in id order */
@@ -255,7 +252,7 @@ public final class Catalog {
      */
     @Nullable
     static List<String> tagValues(String registry, String tag, Version at) {
-        List<String[]> runs = data().tags.get(registry + " " + full(tag));
+        List<String[]> runs = data().tags.get(registry + " " + ResourceIds.full(tag));
         if (runs == null) {
             return null;
         }
@@ -290,7 +287,7 @@ public final class Catalog {
     /** @return the tag's members at a release, nested tags followed */
     static Set<String> tagMembers(String registry, String tag, Version at) {
         Set<String> out = new LinkedHashSet<String>();
-        collect(registry, full(tag), at, out, new LinkedHashSet<String>());
+        collect(registry, ResourceIds.full(tag), at, out, new LinkedHashSet<String>());
         return out;
     }
 
@@ -304,9 +301,9 @@ public final class Catalog {
         }
         for (String v : values) {
             if (v.startsWith("#")) {
-                collect(registry, full(v.substring(1)), at, out, seen);
+                collect(registry, ResourceIds.full(v.substring(1)), at, out, seen);
             } else {
-                out.add(full(v));
+                out.add(ResourceIds.full(v));
             }
         }
     }

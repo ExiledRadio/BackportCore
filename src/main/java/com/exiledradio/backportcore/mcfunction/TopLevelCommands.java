@@ -124,7 +124,8 @@ public final class TopLevelCommands {
         BackportCore.LOGGER.info("Command engine in chat: {} of today's commands added at top level {}, {} of 1.12.2's with today's syntax as a fallback {}.",
                 ADDED.size(), ADDED, WRAPPED.size(), WRAPPED);
         if (!skippedBy.isEmpty()) {
-            BackportCore.LOGGER.info("Command engine in chat: left to other mods' commands of the same name (today's stays in /modern and functions): {}", skippedBy);
+            BackportCore.LOGGER.info("Command engine in chat: left to other mods' commands of the same name (today's stays in /modern and functions): {}",
+                    skippedBy);
         }
     }
 
@@ -138,7 +139,7 @@ public final class TopLevelCommands {
     private static boolean familyOwn(ICommand c) {
         return c.getClass().getName().startsWith("com.exiledradio.") && !c.getClass().getName().startsWith("com.exiledradio.backportcore.")
                 && c.getClass().getSuperclass().getName().matches("net\\.minecraft\\.command\\.(server\\.)?Command\\w+")
-                && c.getClass().getSuperclass() != net.minecraft.command.CommandBase.class;
+                && c.getClass().getSuperclass() != CommandBase.class;
     }
 
     static boolean vanillaOrForge(ICommand c) {
@@ -200,6 +201,7 @@ public final class TopLevelCommands {
             }
             return new ArrayList<String>(out);
         } catch (Exception ex) {
+            // Suggestions only: a line that cannot be read yet has none.
             return Collections.emptyList();
         }
     }
@@ -449,7 +451,10 @@ public final class TopLevelCommands {
         return e instanceof WrongUsageException || e instanceof SyntaxErrorException;
     }
 
-    /** A selector 1.12.2 cannot read but today's can: {@code @n}, or an argument 1.12.2 lacks ({@code distance}, {@code limit}, {@code sort}, {@code nbt} ...). */
+    /**
+     * A selector 1.12.2 cannot read but today's can: {@code @n}, or an argument 1.12.2 lacks ({@code distance}, {@code
+     * limit}, {@code sort}, {@code nbt} ...).
+     */
     static boolean modernSelector(String token) {
         if (token.length() < 2 || token.charAt(0) != '@') {
             return false;

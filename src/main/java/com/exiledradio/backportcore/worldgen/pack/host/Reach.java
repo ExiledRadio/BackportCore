@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockTable;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.Layers;
@@ -63,7 +64,7 @@ final class Reach {
             if (s.isEmpty() || s.length() > 200 || s.charAt(0) == '#' || s.indexOf(' ') >= 0) {
                 return;
             }
-            String id = Fns.id(s);
+            String id = ResourceIds.full(s);
             if (!this.seen.add(id)) {
                 return;
             }

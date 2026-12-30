@@ -29,7 +29,7 @@ import java.util.List;
 public final class OptimizeWorldScreens {
 
     /** For the client self-test: optimizers started. */
-    public static volatile int started;
+    private static volatile int started;
 
     private OptimizeWorldScreens() {
     }
@@ -225,5 +225,10 @@ public final class OptimizeWorldScreens {
             }
             super.drawScreen(mouseX, mouseY, partialTicks);
         }
+    }
+
+    /** For Core's self-tests: {@link #started}. */
+    public static int startedForTests() {
+        return started;
     }
 }

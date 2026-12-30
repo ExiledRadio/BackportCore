@@ -8,14 +8,19 @@ import net.minecraft.nbt.NBTTagString;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.util.Constants;
 
+import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.io.IOUtils;
+
 import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -127,7 +132,8 @@ public final class PackResources {
                 String rest = f.substring(a + 7);
                 int s = rest.indexOf('/');
                 // Translations alone are no need: packs put the text next to the key as its fallback.
-                if (s > 0 && !rest.startsWith("minecraft/") && !rest.startsWith("lang/", s + 1) && (rest.endsWith(".png") || rest.endsWith(".json") || rest.endsWith(".ogg"))) {
+                if (s > 0 && !rest.startsWith("minecraft/") && !rest.startsWith("lang/", s + 1)
+                        && (rest.endsWith(".png") || rest.endsWith(".json") || rest.endsWith(".ogg"))) {
                     assets.add(rest.substring(0, s) + ":" + rest.substring(s + 1));
                 }
             }
@@ -136,7 +142,7 @@ public final class PackResources {
             }
             try (InputStream in = p.open(f)) {
                 if (in != null) {
-                    models(new String(org.apache.commons.io.IOUtils.toByteArray(in), java.nio.charset.StandardCharsets.UTF_8), models);
+                    models(new String(IOUtils.toByteArray(in), StandardCharsets.UTF_8), models);
                 }
             }
         }
@@ -147,10 +153,10 @@ public final class PackResources {
         File zip = p.source == PackRepository.Source.WORLD && world != null
                 ? new File(new File(world, "datapacks"), p.id.substring(p.id.indexOf('/') + 1)) : p.file;
         String name = zip.getName();
-        tag.setString("name", name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip") ? name.substring(0, name.length() - 4) : name);
+        tag.setString("name", name.toLowerCase(Locale.ROOT).endsWith(".zip") ? name.substring(0, name.length() - 4) : name);
         if (zip.isFile()) {
             try (InputStream in = Files.newInputStream(zip.toPath())) {
-                tag.setString("sha1", org.apache.commons.codec.digest.DigestUtils.sha1Hex(in));
+                tag.setString("sha1", DigestUtils.sha1Hex(in));
             }
         }
         // For this computer's own game alone: never sent (WorldPackSync.sendResources).

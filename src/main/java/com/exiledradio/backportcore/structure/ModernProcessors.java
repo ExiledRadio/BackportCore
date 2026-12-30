@@ -1,15 +1,22 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.catalog.Catalog;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 import com.exiledradio.backportcore.tag.BlockTag;
 import com.exiledradio.backportcore.tag.Tags;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -26,6 +33,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
+import java.util.function.Predicate;
 
 /**
  * Today's structure processors as Mojang's data files write them ({@code worldgen/processor_list}),
@@ -61,9 +71,9 @@ public final class ModernProcessors {
 
     /** Adds block names to a tag that {@code tag_match} tests read (1.16's {@code minecraft:doors} is built in). */
     public static synchronized void tag(String tag, String... modernNames) {
-        Set<String> names = TAGS.computeIfAbsent(ModernPalette.full(tag), k -> new HashSet<String>());
+        Set<String> names = TAGS.computeIfAbsent(ResourceIds.full(tag), k -> new HashSet<String>());
         for (String name : modernNames) {
-            names.add(ModernPalette.full(name));
+            names.add(ResourceIds.full(name));
         }
     }
 
@@ -182,7 +192,7 @@ public final class ModernProcessors {
     }
 
     /** Today's {@code GravityProcessor}: the block's own height in the file above the heightmap at its column. */
-    static Step gravity(java.util.function.IntBinaryOperator surface, int offset) {
+    static Step gravity(IntBinaryOperator surface, int offset) {
         return (world, p) -> {
             p.pos = new BlockPos(p.pos.getX(), surface.applyAsInt(p.pos.getX(), p.pos.getZ()) + offset + p.local.getY(), p.pos.getZ());
             return true;
@@ -261,7 +271,7 @@ public final class ModernProcessors {
             if (step != null) {
                 steps.add(step);
             }
-            String type = ModernPalette.full(string(p, "processor_type", "minecraft:nop"));
+            String type = ResourceIds.full(string(p, "processor_type", "minecraft:nop"));
             switch (type) {
                 case "minecraft:rule":
                     specs.add(rule(p.getAsJsonArray("rules")));
@@ -269,7 +279,7 @@ public final class ModernProcessors {
                 case "minecraft:block_ignore": {
                     Set<String> names = new HashSet<String>();
                     for (JsonElement b : p.getAsJsonArray("blocks")) {
-                        names.add(ModernPalette.full(state(b).get("Name").getAsString()));
+                        names.add(ResourceIds.full(state(b).get("Name").getAsString()));
                     }
                     specs.add(pivot -> (world, pos, block, random) -> names.contains(block.name()) ? null : block);
                     break;
@@ -323,7 +333,7 @@ public final class ModernProcessors {
     /** One processor for {@link ProcessorList#steps}, or null for one with nothing to do. */
     @Nullable
     private static StepSpec stepSpec(JsonObject p) {
-        String type = ModernPalette.full(string(p, "processor_type", "minecraft:nop"));
+        String type = ResourceIds.full(string(p, "processor_type", "minecraft:nop"));
         switch (type) {
             case "minecraft:rule": {
                 List<Rule> list = rules(p.getAsJsonArray("rules"));
@@ -347,25 +357,25 @@ public final class ModernProcessors {
             case "minecraft:gravity": {
                 String heightmap = string(p, "heightmap", "WORLD_SURFACE_WG");
                 int offset = p.has("offset") ? p.get("offset").getAsInt() : 0;
-                return pivot -> (world, b) -> gravity((x, z) -> DataFeatures.height(world, heightmap, new BlockPos(x, 0, z)), offset)
+                return pivot -> (world, b) -> gravity((x, z) -> FeaturePlacement.height(world, heightmap, new BlockPos(x, 0, z)), offset)
                         .process(world, b);
             }
             case "minecraft:block_rot": {
                 float integrity = p.has("integrity") ? p.get("integrity").getAsFloat() : 1.0F;
-                java.util.function.Predicate<TemplateBlock> rottable = p.has("rottable_blocks") ? holders(p.get("rottable_blocks")) : b -> true;
+                Predicate<TemplateBlock> rottable = p.has("rottable_blocks") ? holders(p.get("rottable_blocks")) : b -> true;
                 return pivot -> (world, b) -> !rottable.test(b.block)
                         || new Random(ModernTemplate.positionSeed(b.pos)).nextFloat() <= integrity;
             }
             case "minecraft:protected_blocks": {
                 // What stands in the world there and is one of them is never replaced.
-                DataFeatures.Blocky blocks = DataFeatures.blocks(p.has("value") ? p.get("value")
-                        : new com.google.gson.JsonPrimitive("#minecraft:features_cannot_replace"));
+                FeatureTests.Blocky blocks = FeatureTests.blocks(p.has("value") ? p.get("value")
+                        : new JsonPrimitive("#minecraft:features_cannot_replace"));
                 return pivot -> (world, b) -> !blocks.holds(here(world, b.pos));
             }
             case "minecraft:block_ignore": {
                 Set<String> names = new HashSet<String>();
                 for (JsonElement b : p.getAsJsonArray("blocks")) {
-                    names.add(ModernPalette.full(state(b).get("Name").getAsString()));
+                    names.add(ResourceIds.full(state(b).get("Name").getAsString()));
                 }
                 return pivot -> (world, b) -> !names.contains(b.block.name());
             }
@@ -384,24 +394,24 @@ public final class ModernProcessors {
 
     /** The block in the world, for a test: air in a chunk that is not there yet (none is loaded for it). */
     private static IBlockState here(World world, BlockPos pos) {
-        return world.isBlockLoaded(pos) ? world.getBlockState(pos) : net.minecraft.init.Blocks.AIR.getDefaultState();
+        return world.isBlockLoaded(pos) ? world.getBlockState(pos) : Blocks.AIR.getDefaultState();
     }
 
     /** Today's holder set of blocks ({@code #tag}, an id or a list of ids) over a template's blocks. */
-    private static java.util.function.Predicate<TemplateBlock> holders(JsonElement json) {
+    private static Predicate<TemplateBlock> holders(JsonElement json) {
         if (json.isJsonArray()) {
             Set<String> names = new HashSet<String>();
             for (JsonElement e : json.getAsJsonArray()) {
-                names.add(ModernPalette.full(e.getAsString()));
+                names.add(ResourceIds.full(e.getAsString()));
             }
             return b -> names.contains(b.name());
         }
         String id = json.getAsString();
         if (id.startsWith("#")) {
-            String tag = ModernPalette.full(id.substring(1));
+            String tag = ResourceIds.full(id.substring(1));
             return b -> inTag(tag, b.name());
         }
-        String name = ModernPalette.full(id);
+        String name = ResourceIds.full(id);
         return b -> b.name().equals(name);
     }
 
@@ -446,7 +456,7 @@ public final class ModernProcessors {
         /** The output state and its tile data: today's default keeps what the block had. */
         TemplateBlock apply(TemplateBlock block, Random random) {
             NBTTagCompound tile = this.nbt != null ? this.nbt.copy() : block.tile();
-            switch (this.modifier == null ? "" : ModernPalette.full(string(this.modifier, "type", "minecraft:passthrough"))) {
+            switch (this.modifier == null ? "" : ResourceIds.full(string(this.modifier, "type", "minecraft:passthrough"))) {
                 case "minecraft:clear":
                     tile = new NBTTagCompound();
                     break;
@@ -454,8 +464,8 @@ public final class ModernProcessors {
                     tile = tile == null ? new NBTTagCompound() : tile;
                     JsonElement data = this.modifier.get("data");
                     try {
-                        tile.merge(com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(data.isJsonPrimitive() ? data.getAsString() : data.toString()));
-                    } catch (net.minecraft.nbt.NBTException e) {
+                        tile.merge(Snbt.ofPack(data.isJsonPrimitive() ? data.getAsString() : data.toString()));
+                    } catch (NBTException e) {
                         if (REPORTED.add(data.toString())) {
                             BackportCore.LOGGER.warn("A rule processor's block_entity_modifier could not be read: {}", data, e);
                         }
@@ -463,7 +473,7 @@ public final class ModernProcessors {
                     break;
                 case "minecraft:append_loot":
                     tile = tile == null ? new NBTTagCompound() : tile;
-                    tile.setString("LootTable", ModernPalette.full(this.modifier.get("loot_table").getAsString()));
+                    tile.setString("LootTable", ResourceIds.full(this.modifier.get("loot_table").getAsString()));
                     tile.setLong("LootTableSeed", random.nextLong());
                     break;
                 default:
@@ -480,7 +490,7 @@ public final class ModernProcessors {
             if (r.has("output_nbt")) {
                 try {
                     JsonElement n = r.get("output_nbt");
-                    nbt = com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(n.isJsonPrimitive() ? n.getAsString() : n.toString());
+                    nbt = Snbt.ofPack(n.isJsonPrimitive() ? n.getAsString() : n.toString());
                 } catch (Exception ex) {
                     BackportCore.LOGGER.warn("A rule processor's output_nbt could not be read: {}", r.get("output_nbt"), ex);
                 }
@@ -488,7 +498,7 @@ public final class ModernProcessors {
             list.add(new Rule(stateTest(r.getAsJsonObject("input_predicate")), worldTest(r.getAsJsonObject("location_predicate")),
                     posTest(r.has("position_predicate") ? r.getAsJsonObject("position_predicate") : null),
                     stateText(state(r.get("output_state"))), nbt,
-                    "minecraft:always_true".equals(ModernPalette.full(string(r.getAsJsonObject("location_predicate"), "predicate_type",
+                    "minecraft:always_true".equals(ResourceIds.full(string(r.getAsJsonObject("location_predicate"), "predicate_type",
                             "minecraft:always_true"))), r.has("block_entity_modifier") ? r.getAsJsonObject("block_entity_modifier") : null));
         }
         return list;
@@ -515,7 +525,7 @@ public final class ModernProcessors {
     }
 
     private static StateTest stateTest(JsonObject p) {
-        String type = ModernPalette.full(string(p, "predicate_type", "minecraft:always_true"));
+        String type = ResourceIds.full(string(p, "predicate_type", "minecraft:always_true"));
         switch (type) {
             case "minecraft:all_of":
             case "minecraft:any_of": {
@@ -540,29 +550,29 @@ public final class ModernProcessors {
             case "minecraft:height_match":
                 return (b, pos, r) -> within(p, pos);
             case "minecraft:block_match": {
-                String name = ModernPalette.full(p.get("block").getAsString());
+                String name = ResourceIds.full(p.get("block").getAsString());
                 return (b, pos, r) -> b.name().equals(name);
             }
             case "minecraft:random_block_match": {
-                String name = ModernPalette.full(p.get("block").getAsString());
+                String name = ResourceIds.full(p.get("block").getAsString());
                 float chance = p.get("probability").getAsFloat();
                 return (b, pos, r) -> b.name().equals(name) && r.nextFloat() < chance;
             }
             case "minecraft:blockstate_match": {
                 JsonObject s = state(p.get("block_state"));
-                String name = ModernPalette.full(s.get("Name").getAsString());
+                String name = ResourceIds.full(s.get("Name").getAsString());
                 Map<String, String> props = props(s);
                 return (b, pos, r) -> b.name().equals(name) && sameProps(b.props(), props);
             }
             case "minecraft:random_blockstate_match": {
                 JsonObject s = state(p.get("block_state"));
-                String name = ModernPalette.full(s.get("Name").getAsString());
+                String name = ResourceIds.full(s.get("Name").getAsString());
                 Map<String, String> props = props(s);
                 float chance = p.get("probability").getAsFloat();
                 return (b, pos, r) -> b.name().equals(name) && sameProps(b.props(), props) && r.nextFloat() < chance;
             }
             case "minecraft:tag_match": {
-                String tag = ModernPalette.full(p.get("tag").getAsString());
+                String tag = ResourceIds.full(p.get("tag").getAsString());
                 return (b, pos, r) -> inTag(tag, b.name());
             }
             case "minecraft:always_true":
@@ -575,7 +585,7 @@ public final class ModernProcessors {
 
     /** Tests on the block already in the world, a 1.12.2 state: compared with the test's block as Core reads it. */
     private static WorldTest worldTest(JsonObject p) {
-        String type = ModernPalette.full(string(p, "predicate_type", "minecraft:always_true"));
+        String type = ResourceIds.full(string(p, "predicate_type", "minecraft:always_true"));
         switch (type) {
             case "minecraft:all_of":
             case "minecraft:any_of": {
@@ -600,15 +610,15 @@ public final class ModernProcessors {
             case "minecraft:height_match":
                 return (s, pos, r) -> within(p, pos);
             case "minecraft:tag_match": {
-                DataFeatures.Blocky blocks = DataFeatures.blocks(new com.google.gson.JsonPrimitive(
-                        "#" + ModernPalette.full(p.get("tag").getAsString())));
+                FeatureTests.Blocky blocks = FeatureTests.blocks(new JsonPrimitive(
+                        "#" + ResourceIds.full(p.get("tag").getAsString())));
                 return (s, pos, r) -> blocks.holds(s);
             }
             case "minecraft:always_true":
                 return (s, pos, r) -> true;
             case "minecraft:block_match":
             case "minecraft:random_block_match": {
-                String name = ModernPalette.full(p.get("block").getAsString());
+                String name = ResourceIds.full(p.get("block").getAsString());
                 float chance = p.has("probability") ? p.get("probability").getAsFloat() : 2.0F;
                 return (s, pos, r) -> sameBlock(s, name) && (chance > 1.0F || r.nextFloat() < chance);
             }
@@ -634,9 +644,9 @@ public final class ModernProcessors {
             case "minecraft:void_air":
                 return state.getMaterial() == Material.AIR;
             case "minecraft:water":
-                return state.getMaterial() == Material.WATER && state.getBlock() instanceof net.minecraft.block.BlockLiquid;
+                return state.getMaterial() == Material.WATER && state.getBlock() instanceof BlockLiquid;
             case "minecraft:lava":
-                return state.getMaterial() == Material.LAVA && state.getBlock() instanceof net.minecraft.block.BlockLiquid;
+                return state.getMaterial() == Material.LAVA && state.getBlock() instanceof BlockLiquid;
             default:
                 IBlockState want = ModernPalette.state(modernName);
                 return want != null && want.getBlock() == state.getBlock();
@@ -647,7 +657,7 @@ public final class ModernProcessors {
         if (p == null) {
             return (g, pv, r) -> true;
         }
-        String type = ModernPalette.full(string(p, "predicate_type", "minecraft:always_true"));
+        String type = ResourceIds.full(string(p, "predicate_type", "minecraft:always_true"));
         switch (type) {
             case "minecraft:always_true":
                 return (g, pv, r) -> true;
@@ -785,7 +795,7 @@ public final class ModernProcessors {
     public static TemplateProcessor lavaSubmerged() {
         return (world, pos, block, random) -> {
             IBlockState here = world.getBlockState(pos);
-            boolean lava = here.getMaterial() == Material.LAVA && here.getBlock() instanceof net.minecraft.block.BlockLiquid;
+            boolean lava = here.getMaterial() == Material.LAVA && here.getBlock() instanceof BlockLiquid;
             IBlockState state = block.state();
             boolean full = state != null && state.isFullCube();
             return lava && !full ? block.replacedBy("minecraft:lava") : block;
@@ -795,7 +805,7 @@ public final class ModernProcessors {
     // ---- helpers
 
     /** Vanilla's block tags by today's names ({@code minecraft:deepslate_bricks}). */
-    private static final Map<String, Set<String>> VANILLA_TAGS = new java.util.concurrent.ConcurrentHashMap<String, Set<String>>();
+    private static final Map<String, Set<String>> VANILLA_TAGS = new ConcurrentHashMap<String, Set<String>>();
 
     /** @return true if today's block of this name, as a structure file has it, is in the tag */
     private static boolean inTag(String tag, String name) {
@@ -806,7 +816,7 @@ public final class ModernProcessors {
             }
         }
         // Core's own tag files list 1.12.2's blocks, so vanilla's members by today's names come from the catalog.
-        if (VANILLA_TAGS.computeIfAbsent(tag, t -> com.exiledradio.backportcore.catalog.Catalog.today().tag("block", t)).contains(name)) {
+        if (VANILLA_TAGS.computeIfAbsent(tag, t -> Catalog.today().tag("block", t)).contains(name)) {
             return true;
         }
         // Today's own file or a pack's (since 1.9.0).
@@ -869,7 +879,7 @@ public final class ModernProcessors {
 
     /** @return {@code minecraft:name[key=value,...]} for a state as the files write it */
     static String stateText(JsonObject state) {
-        String name = ModernPalette.full(stateName(state));
+        String name = ResourceIds.full(stateName(state));
         Map<String, String> props = props(state);
         if (props.isEmpty()) {
             return name;

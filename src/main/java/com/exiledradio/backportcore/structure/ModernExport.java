@@ -6,8 +6,10 @@ import com.exiledradio.backportcore.block.BlockJigsaw;
 import com.exiledradio.backportcore.block.CoreBlocks;
 import com.exiledradio.backportcore.duplicate.DuplicateBlocks;
 import com.exiledradio.backportcore.util.BlockStates;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Biomes;
@@ -36,6 +38,7 @@ import javax.annotation.Nullable;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -48,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * Structure files in today's format, from 1.12.2's: what today's Java Edition loads with a structure block. Since 1.6.0.
@@ -238,7 +242,7 @@ public final class ModernExport {
         try {
             File dir = out.getParentFile();
             if (!dir.isDirectory() && !dir.mkdirs()) {
-                throw new java.io.IOException("could not make " + dir);
+                throw new IOException("could not make " + dir);
             }
             try (OutputStream stream = new FileOutputStream(out)) {
                 CompressedStreamTools.writeCompressed(result.tag, stream);
@@ -430,7 +434,7 @@ public final class ModernExport {
         Map<String, String> props = new LinkedHashMap<String, String>();
         String name = Flattening.parse(legacyText.trim(), props);
         Block block = Block.getBlockFromName(name);
-        if (block == null || (block == Blocks.AIR && !"minecraft:air".equals(ModernPalette.full(name)))) {
+        if (block == null || (block == Blocks.AIR && !"minecraft:air".equals(ResourceIds.full(name)))) {
             return legacyText;
         }
         IBlockState state = block.getDefaultState();
@@ -633,9 +637,9 @@ public final class ModernExport {
         }
         Block a = DuplicateBlocks.preferred(stored.getBlock());
         Block b = DuplicateBlocks.preferred(back.state.getBlock());
-        boolean upperPlant = a == Blocks.DOUBLE_PLANT && b == a && stored.getValue(net.minecraft.block.BlockDoublePlant.HALF)
-                == net.minecraft.block.BlockDoublePlant.EnumBlockHalf.UPPER && back.state.getValue(net.minecraft.block.BlockDoublePlant.HALF)
-                == net.minecraft.block.BlockDoublePlant.EnumBlockHalf.UPPER;
+        boolean upperPlant = a == Blocks.DOUBLE_PLANT && b == a && stored.getValue(BlockDoublePlant.HALF)
+                == BlockDoublePlant.EnumBlockHalf.UPPER && back.state.getValue(BlockDoublePlant.HALF)
+                == BlockDoublePlant.EnumBlockHalf.UPPER;
         // A tall plant's upper half shows the plant below it; its metadata's facing is whatever placed it.
         if (a != b || (!upperPlant && a.getMetaFromState(stored) != b.getMetaFromState(back.state))) {
             return back.state.toString();
@@ -648,8 +652,8 @@ public final class ModernExport {
                 String want = String.valueOf(tile.getTag(key));
                 String have = String.valueOf(back.tile.getTag(key));
                 if ("Item".equals(key)) {
-                    want = ModernPalette.full(tile.getString(key));
-                    have = ModernPalette.full(back.tile.getString(key));
+                    want = ResourceIds.full(tile.getString(key));
+                    have = ResourceIds.full(back.tile.getString(key));
                 }
                 if (!numeric(want).equals(numeric(have))) {
                     return back.state + " with " + key + " " + have + " (was " + want + ")";
@@ -708,7 +712,7 @@ public final class ModernExport {
     private static synchronized Map<Block, String> mapped() {
         if (mapped == null) {
             Map<Block, String> out = new IdentityHashMap<Block, String>();
-            for (String name : new java.util.TreeSet<String>(ModernPalette.mappedNames())) {
+            for (String name : new TreeSet<String>(ModernPalette.mappedNames())) {
                 ModernPalette.Resolved r;
                 try {
                     r = ModernPalette.resolveUpToDate(name, ModernIds.normalize(name, Collections.<String, String>emptyMap()));

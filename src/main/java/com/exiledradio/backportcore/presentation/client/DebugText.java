@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.OrderedSteps;
 
 import com.exiledradio.backportcore.terrain.WorldHeights;
@@ -19,6 +20,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 /**
  * One ordered pipeline for the debug screen's (F3) text, as {@link FogPipeline} is for the fog: each version's
@@ -67,16 +69,16 @@ public final class DebugText {
         }
 
         /** Replaces line {@code i} of the left column, if there is one. */
-        public void replaceLeft(int i, java.util.function.UnaryOperator<String> change) {
+        public void replaceLeft(int i, UnaryOperator<String> change) {
             if (i >= 0 && i < this.left.size() && this.left.get(i) != null) {
                 this.left.set(i, change.apply(this.left.get(i)));
             }
         }
     }
 
-    private static final OrderedSteps<Step> STEPS = new OrderedSteps<Step>(com.exiledradio.backportcore.presentation.LookArea.DEBUG);
+    private static final OrderedSteps<Step> STEPS = new OrderedSteps<Step>(LookArea.DEBUG);
     /** For the client self-test: frames edited. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private DebugText() {
     }
@@ -146,5 +148,10 @@ public final class DebugText {
                 DebugScreen.text(event);
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

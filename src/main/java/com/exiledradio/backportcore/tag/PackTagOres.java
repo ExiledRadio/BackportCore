@@ -9,11 +9,13 @@ import com.exiledradio.backportcore.datapack.WorldPackSync;
 import com.exiledradio.backportcore.structure.WorldFiles;
 
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.oredict.OreDictionary;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -115,7 +117,7 @@ public final class PackTagOres {
         }
         List<? extends List<ItemStack>> all;
         try {
-            java.lang.reflect.Field f = OreDictionary.class.getDeclaredField("idToStack");
+            Field f = OreDictionary.class.getDeclaredField("idToStack");
             f.setAccessible(true);
             all = (List<? extends List<ItemStack>>) f.get(null);
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -143,7 +145,7 @@ public final class PackTagOres {
     private static void changed(Map<String, List<ItemStack>> before) {
         if (!same(before, IN)) {
             // Ore ingredients keep the stacks they listed.
-            net.minecraft.item.crafting.Ingredient.invalidateAll();
+            Ingredient.invalidateAll();
             Tags.invalidate();
         }
     }

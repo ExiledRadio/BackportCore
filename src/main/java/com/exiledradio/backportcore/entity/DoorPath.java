@@ -21,7 +21,7 @@ import net.minecraft.world.IBlockAccess;
 public final class DoorPath {
 
     /** Off for a self-test's comparison with 1.12.2. */
-    public static volatile boolean on = true;
+    private static volatile boolean on = true;
 
     private DoorPath() {
     }
@@ -45,5 +45,9 @@ public final class DoorPath {
             }
         }
         return state;
+    }
+
+    public static void setOn(boolean value) {
+        on = value;
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.block.BlockSign;
 import net.minecraft.block.BlockStandingSign;
 import net.minecraft.block.BlockWallSign;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyInteger;
@@ -24,7 +25,9 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.Mirror;
@@ -38,6 +41,8 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 import java.util.Random;
 import java.util.function.Supplier;
@@ -218,14 +223,14 @@ public final class SuppliedSigns {
         /** Today's board is a block model (1.12.2's sign is drawn whole by its renderer). */
         @Override
         @SuppressWarnings("deprecation")
-        public net.minecraft.util.EnumBlockRenderType getRenderType(IBlockState state) {
-            return net.minecraft.util.EnumBlockRenderType.MODEL;
+        public EnumBlockRenderType getRenderType(IBlockState state) {
+            return EnumBlockRenderType.MODEL;
         }
 
         @Override
-        @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
-        public net.minecraft.util.BlockRenderLayer getRenderLayer() {
-            return net.minecraft.util.BlockRenderLayer.CUTOUT;
+        @SideOnly(Side.CLIENT)
+        public BlockRenderLayer getRenderLayer() {
+            return BlockRenderLayer.CUTOUT;
         }
 
         public Standing(Supplier<? extends Tile> tile) {
@@ -256,14 +261,14 @@ public final class SuppliedSigns {
         /** Today's board is a block model (1.12.2's sign is drawn whole by its renderer). */
         @Override
         @SuppressWarnings("deprecation")
-        public net.minecraft.util.EnumBlockRenderType getRenderType(IBlockState state) {
-            return net.minecraft.util.EnumBlockRenderType.MODEL;
+        public EnumBlockRenderType getRenderType(IBlockState state) {
+            return EnumBlockRenderType.MODEL;
         }
 
         @Override
-        @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
-        public net.minecraft.util.BlockRenderLayer getRenderLayer() {
-            return net.minecraft.util.BlockRenderLayer.CUTOUT;
+        @SideOnly(Side.CLIENT)
+        public BlockRenderLayer getRenderLayer() {
+            return BlockRenderLayer.CUTOUT;
         }
 
         public Wall(Supplier<? extends Tile> tile) {
@@ -327,7 +332,7 @@ public final class SuppliedSigns {
 
         @Override
         public int getItemBurnTime(ItemStack stack) {
-            return this.standing.getDefaultState().getMaterial() == net.minecraft.block.material.Material.WOOD
+            return this.standing.getDefaultState().getMaterial() == Material.WOOD
                     && !"crimson".equals(wood(this.standing.getRegistryName().getPath()))
                     && !"warped".equals(wood(this.standing.getRegistryName().getPath())) ? 200 : 0;
         }
@@ -381,14 +386,14 @@ public final class SuppliedSigns {
         /** Today's board is a block model (1.12.2's sign is drawn whole by its renderer). */
         @Override
         @SuppressWarnings("deprecation")
-        public net.minecraft.util.EnumBlockRenderType getRenderType(IBlockState state) {
-            return net.minecraft.util.EnumBlockRenderType.MODEL;
+        public EnumBlockRenderType getRenderType(IBlockState state) {
+            return EnumBlockRenderType.MODEL;
         }
 
         @Override
-        @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
-        public net.minecraft.util.BlockRenderLayer getRenderLayer() {
-            return net.minecraft.util.BlockRenderLayer.CUTOUT;
+        @SideOnly(Side.CLIENT)
+        public BlockRenderLayer getRenderLayer() {
+            return BlockRenderLayer.CUTOUT;
         }
         /** False for a hanging sign no backport has: its tile keeps Core's own id. */
         private final boolean ownedTile;

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Contribution;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.MenuMusic;
 import com.exiledradio.backportcore.presentation.Presentation;
 
@@ -13,6 +14,7 @@ import net.minecraft.client.audio.PositionedSound;
 import net.minecraft.client.audio.Sound;
 import net.minecraft.client.audio.SoundEventAccessor;
 import net.minecraft.client.audio.SoundHandler;
+import net.minecraft.client.resources.IResource;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
@@ -23,6 +25,7 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,7 +49,7 @@ public final class MenuMusicPlayer {
     private static Field accessorList;
 
     /** For the client self-test: the last track picked. */
-    public static volatile String lastPick;
+    private static volatile String lastPick;
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onPlaySound(PlaySoundEvent event) {
@@ -54,7 +57,7 @@ public final class MenuMusicPlayer {
         if (sound == null || !MENU.equals(sound.getSoundLocation())) {
             return;
         }
-        List<Contribution> installed = Presentation.installed(com.exiledradio.backportcore.presentation.LookArea.MUSIC);
+        List<Contribution> installed = Presentation.installed(LookArea.MUSIC);
         if (!MenuMusic.changed(installed)) {
             return;
         }
@@ -97,10 +100,10 @@ public final class MenuMusicPlayer {
 
     private static boolean fileExists(Minecraft mc, String soundName) {
         ResourceLocation rl = new ResourceLocation(soundName);
-        try (net.minecraft.client.resources.IResource r = mc.getResourceManager().getResource(
+        try (IResource r = mc.getResourceManager().getResource(
                 new ResourceLocation(rl.getNamespace(), "sounds/" + rl.getPath() + ".ogg"))) {
             return r != null;
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             return false;
         }
     }
@@ -144,5 +147,10 @@ public final class MenuMusicPlayer {
             this.sound = this.chosen;
             return accessor;
         }
+    }
+
+    /** For Core's self-tests: {@link #lastPick}. */
+    public static String lastPickForTests() {
+        return lastPick;
     }
 }

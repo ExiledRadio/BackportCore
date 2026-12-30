@@ -1,7 +1,9 @@
 package com.exiledradio.backportcore.presentation;
 
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
@@ -19,7 +21,7 @@ public final class LookVersions {
     /** @return the versions that change {@code area} with what is installed now, oldest first */
     public static List<GameVersion> of(LookArea area) {
         GameVersion top = Presentation.resolveLook(Presentation.lookTop(), true,
-                com.exiledradio.backportcore.CoreConfig.lookAndFeel.newestLook);
+                CoreConfig.lookAndFeel.newestLook);
         TreeSet<GameVersion> out = new TreeSet<GameVersion>();
         for (GameVersion v : area.coreVersions()) {
             if (top.isAtLeast(v) && !v.equals(GameVersion.BASE)) {
@@ -38,7 +40,7 @@ public final class LookVersions {
             }
         }
         out.addAll(OrderedSteps.versions(area, top));
-        return new java.util.ArrayList<GameVersion>(out);
+        return new ArrayList<GameVersion>(out);
     }
 
     private static boolean contributes(Contribution c, LookArea area) {

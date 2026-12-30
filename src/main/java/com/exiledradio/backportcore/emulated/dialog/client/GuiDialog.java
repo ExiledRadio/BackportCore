@@ -19,6 +19,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.event.ClickEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -110,10 +111,10 @@ public class GuiDialog extends GuiScreen {
                 List<Button> grid = new ArrayList<Button>();
                 if (this.dialog.has("dialogs") && this.dialog.get("dialogs").isJsonArray()) {
                     for (JsonElement d : this.dialog.getAsJsonArray("dialogs")) {
-                        if (!d.isJsonObject()) {
+                        JsonObject o = Dialogs.open(this.dialog, d);
+                        if (o == null) {
                             continue;
                         }
-                        JsonObject o = d.getAsJsonObject();
                         JsonObject b = new JsonObject();
                         b.add("label", o.has("external_title") ? o.get("external_title") : o.get("title"));
                         JsonObject action = new JsonObject();
@@ -381,12 +382,14 @@ public class GuiDialog extends GuiScreen {
             JsonObject a = action.getAsJsonObject();
             String t = Dialogs.type(a);
             switch (t) {
-                case "show_dialog":
-                    if (a.has("dialog") && a.get("dialog").isJsonObject()) {
-                        this.mc.displayGuiScreen(new GuiDialog(a.getAsJsonObject("dialog")));
+                case "show_dialog": {
+                    JsonObject next = Dialogs.open(this.dialog, a.get("dialog"));
+                    if (next != null) {
+                        this.mc.displayGuiScreen(new GuiDialog(next));
                         return;
                     }
                     break;
+                }
                 case "suggest_command": {
                     String command = a.has("command") ? a.get("command").getAsString() : "";
                     this.mc.displayGuiScreen(new GuiChat(command));
@@ -441,7 +444,7 @@ public class GuiDialog extends GuiScreen {
 
     private void handle(@Nullable ClickEvent click) {
         if (click != null) {
-            handleComponentClick(new TextComponentString("").setStyle(new net.minecraft.util.text.Style().setClickEvent(click)));
+            handleComponentClick(new TextComponentString("").setStyle(new Style().setClickEvent(click)));
         }
     }
 
@@ -498,7 +501,8 @@ public class GuiDialog extends GuiScreen {
         Runnable draw(int mouseX, int mouseY, float pt, boolean hoverable) {
             for (int i = 0; i < this.lines.size(); i++) {
                 String s = this.lines.get(i).getFormattedText();
-                GuiDialog.this.fontRenderer.drawStringWithShadow(s, this.x + (this.w - GuiDialog.this.fontRenderer.getStringWidth(s)) / 2, this.y + i * 9, 0xFFFFFF);
+                GuiDialog.this.fontRenderer.drawStringWithShadow(s,
+                        this.x + (this.w - GuiDialog.this.fontRenderer.getStringWidth(s)) / 2, this.y + i * 9, 0xFFFFFF);
             }
             final ITextComponent at = hoverable ? at(mouseX, mouseY) : null;
             return at == null || at.getStyle().getHoverEvent() == null ? null : () -> handleComponentHover(at, mouseX, mouseY);

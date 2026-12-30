@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.option.OptionStore;
@@ -9,6 +10,7 @@ import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiOverlayDebug;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.debug.DebugRenderer;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -78,7 +80,7 @@ public final class DebugEntries {
 
         /** @return true when the newest installed version has it (Debug Options lists it) */
         public boolean present() {
-            return Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.DEBUG, this.since);
+            return Presentation.isAtLeast(LookArea.DEBUG, this.since);
         }
 
         /** @return true when the player may see it ({@code DebugScreenEntry.isAllowed}) */
@@ -170,9 +172,6 @@ public final class DebugEntries {
     private static final Map<String, Status> STATUSES = new LinkedHashMap<String, Status>();
     private static String profile;
 
-    /** For the client self-test. */
-    public static volatile int filtered;
-
     private static Field[] rendererFlags;
 
     private DebugEntries() {
@@ -180,7 +179,7 @@ public final class DebugEntries {
 
     /** @return true when the newest installed version has 1.21.9's debug options */
     public static boolean active() {
-        return VanillaRevisions.debugOptions(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.DEBUG));
+        return VanillaRevisions.debugOptions(Presentation.newest(LookArea.DEBUG));
     }
 
     /** @return a profile's statuses ({@code DebugScreenEntries.PROFILES}); entries not named are Off */
@@ -469,7 +468,7 @@ public final class DebugEntries {
         List<String> regular = new ArrayList<String>();
         Map<String, List<String>> groups = new LinkedHashMap<String, List<String>>();
         List<String> ids = new ArrayList<String>(blocks.keySet());
-        java.util.Collections.sort(ids);
+        Collections.sort(ids);
         for (String id : ids) {
             List<String> lines = blocks.get(id);
             if (!enabled(id, overlayVisible, reduced) || lines.isEmpty()) {
@@ -610,7 +609,6 @@ public final class DebugEntries {
         left.addAll(l);
         right.clear();
         right.addAll(r);
-        filtered++;
     }
 
     /** 1.12.2's own debug lines, for the Always parts while F3 is hidden. */
@@ -651,7 +649,7 @@ public final class DebugEntries {
         }
         try {
             if (rendererFlags == null) {
-                Class<?> c = net.minecraft.client.renderer.debug.DebugRenderer.class;
+                Class<?> c = DebugRenderer.class;
                 rendererFlags = new Field[] {
                         ReflectionHelper.findField(c, "chunkBorderEnabled", "field_190079_e"),
                         ReflectionHelper.findField(c, "waterEnabled", "field_190081_g"),

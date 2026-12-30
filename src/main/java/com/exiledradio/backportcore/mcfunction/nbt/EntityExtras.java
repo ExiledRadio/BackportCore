@@ -7,6 +7,7 @@ import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.item.EntityMinecartTNT;
 import net.minecraft.entity.item.EntityTNTPrimed;
+import net.minecraft.entity.projectile.EntityWitherSkull;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Explosion;
@@ -79,8 +80,8 @@ public final class EntityExtras {
                 ((EntityCreature) e).setHomePosAndDistance(new BlockPos(at[0], at[1], at[2]), forge.getInteger(HOME_RADIUS));
             }
         }
-        if (e instanceof net.minecraft.entity.projectile.EntityWitherSkull && forge.hasKey(DANGEROUS, 99)) {
-            ((net.minecraft.entity.projectile.EntityWitherSkull) e).setInvulnerable(forge.getBoolean(DANGEROUS)); // the blue one
+        if (e instanceof EntityWitherSkull && forge.hasKey(DANGEROUS, 99)) {
+            ((EntityWitherSkull) e).setInvulnerable(forge.getBoolean(DANGEROUS)); // the blue one
         }
         if (forge.hasKey(INVULNERABLE, 99)) {
             e.hurtResistantTime = forge.getInteger(INVULNERABLE);

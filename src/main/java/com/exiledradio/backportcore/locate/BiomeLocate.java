@@ -15,6 +15,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.versioning.ArtifactVersion;
 
 import javax.annotation.Nullable;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -336,14 +337,14 @@ public final class BiomeLocate {
 
     /** A thread's last sampler and what it was made for. */
     private static final class Kept {
-        final java.lang.ref.WeakReference<WorldServer> world;
-        final java.lang.ref.WeakReference<Object> generator;
+        final WeakReference<WorldServer> world;
+        final WeakReference<Object> generator;
         final int registered = BiomeLocate.registered;
         final Sampler sampler;
 
         Kept(WorldServer world, Sampler sampler) {
-            this.world = new java.lang.ref.WeakReference<WorldServer>(world);
-            this.generator = new java.lang.ref.WeakReference<Object>(world.getChunkProvider().chunkGenerator);
+            this.world = new WeakReference<WorldServer>(world);
+            this.generator = new WeakReference<Object>(world.getChunkProvider().chunkGenerator);
             this.sampler = sampler;
         }
     }

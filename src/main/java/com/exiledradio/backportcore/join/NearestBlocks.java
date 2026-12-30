@@ -9,6 +9,7 @@ import net.minecraft.block.BlockButton;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockCarpet;
 import net.minecraft.block.BlockChest;
+import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockFence;
 import net.minecraft.block.BlockFenceGate;
@@ -116,7 +117,7 @@ final class NearestBlocks {
             case "chain": {
                 String axis = BlockStates.props(state).get("axis");
                 return axis == null || "y".equals(axis) ? Blocks.IRON_BARS.getDefaultState()
-                        : Blocks.END_ROD.getDefaultState().withProperty(net.minecraft.block.BlockDirectional.FACING,
+                        : Blocks.END_ROD.getDefaultState().withProperty(BlockDirectional.FACING,
                                 "x".equals(axis) ? EnumFacing.EAST : EnumFacing.SOUTH);
             }
             case "lantern":
@@ -159,7 +160,8 @@ final class NearestBlocks {
                 return (name.contains("gravel") ? Blocks.GRAVEL : Blocks.SAND).getDefaultState();
             case "grate":
                 return Blocks.STAINED_GLASS.getStateFromMeta((name.startsWith("oxidized") ? EnumDyeColor.CYAN
-                        : name.startsWith("weathered") ? EnumDyeColor.GREEN : name.startsWith("exposed") ? EnumDyeColor.BROWN : EnumDyeColor.ORANGE).getMetadata());
+                        : name.startsWith("weathered") ? EnumDyeColor.GREEN : name.startsWith("exposed") ? EnumDyeColor.BROWN
+                        : EnumDyeColor.ORANGE).getMetadata());
             case "leaves":
                 return leaves(name);
             case "plant":
@@ -191,6 +193,7 @@ final class NearestBlocks {
 
     // ---- full blocks
 
+    /** One long list on purpose: the first line that fits decides, so their order is what matters. */
     private static IBlockState full(IBlockState state, String name) {
         Material m = state.getMaterial();
         if (name.endsWith("_ore")) {
@@ -214,11 +217,13 @@ final class NearestBlocks {
             return wool(EnumDyeColor.CYAN);
         }
         if (name.startsWith("raw_") || name.equals("heavy_core")) {
-            return name.contains("gold") ? Blocks.GOLD_BLOCK.getDefaultState() : name.contains("copper") ? clay(EnumDyeColor.ORANGE) : Blocks.IRON_BLOCK.getDefaultState();
+            return name.contains("gold") ? Blocks.GOLD_BLOCK.getDefaultState() : name.contains("copper") ? clay(EnumDyeColor.ORANGE)
+                    : Blocks.IRON_BLOCK.getDefaultState();
         }
         if (name.contains("copper")) {
             return name.startsWith("oxidized") ? Blocks.PRISMARINE.getStateFromMeta(name.contains("cut") ? 1 : 0)
-                    : name.startsWith("weathered") ? clay(EnumDyeColor.LIME) : name.startsWith("exposed") ? Blocks.HARDENED_CLAY.getDefaultState() : clay(EnumDyeColor.ORANGE);
+                    : name.startsWith("weathered") ? clay(EnumDyeColor.LIME) : name.startsWith("exposed") ? Blocks.HARDENED_CLAY.getDefaultState()
+                    : clay(EnumDyeColor.ORANGE);
         }
         if (name.contains("coral_block")) {
             return name.startsWith("dead") ? concrete(EnumDyeColor.SILVER)
@@ -324,8 +329,10 @@ final class NearestBlocks {
     /** @return vanilla's plank metadata of a wood: oak 0, spruce 1, birch 2, jungle 3, acacia 4, dark oak 5 */
     static int species(String name) {
         String n = name.startsWith("stripped_") ? name.substring(9) : name;
-        return n.startsWith("dark_oak") || n.startsWith("crimson") ? 5 : n.startsWith("pale_oak") || n.startsWith("birch") || n.startsWith("cherry") || n.startsWith("bamboo") ? 2
-                : n.startsWith("spruce") || n.startsWith("warped") ? 1 : n.startsWith("jungle") ? 3 : n.startsWith("acacia") || n.startsWith("mangrove") ? 4 : 0;
+        return n.startsWith("dark_oak") || n.startsWith("crimson") ? 5 : n.startsWith("pale_oak") || n.startsWith("birch") || n.startsWith("cherry")
+                || n.startsWith("bamboo") ? 2
+                : n.startsWith("spruce") || n.startsWith("warped") ? 1 : n.startsWith("jungle") ? 3 : n.startsWith("acacia")
+                || n.startsWith("mangrove") ? 4 : 0;
     }
 
     private static IBlockState log(int species) {
@@ -387,7 +394,8 @@ final class NearestBlocks {
 
     // ---- stairs and slabs
 
-    private enum Family { OAK, SPRUCE, BIRCH, JUNGLE, ACACIA, DARK_OAK, COBBLE, STONE, STONE_BRICK, BRICK, NETHER_BRICK, SANDSTONE, RED_SANDSTONE, QUARTZ, PURPUR }
+    private enum Family { OAK, SPRUCE, BIRCH, JUNGLE, ACACIA, DARK_OAK, COBBLE, STONE, STONE_BRICK, BRICK, NETHER_BRICK, SANDSTONE, RED_SANDSTONE,
+            QUARTZ, PURPUR }
 
     private static Family family(IBlockState state, String name) {
         if (state.getMaterial() == Material.WOOD) {

@@ -23,9 +23,6 @@ import org.lwjgl.opengl.Display;
 @SideOnly(Side.CLIENT)
 public final class FramerateLimiter {
 
-    /** For the log and a look in game: the limit the last frame was held to (0 when none). */
-    public static volatile int lastLimit;
-
     private long lastInput = Minecraft.getSystemTime();
     private long lastFrame = System.nanoTime();
 
@@ -62,7 +59,6 @@ public final class FramerateLimiter {
         boolean afk = "afk".equals(Look121.INACTIVITY_FPS_LIMIT.get());
         int limit = Rules.framerateLimit(afk, Minecraft.getSystemTime() - this.lastInput, !Display.isVisible(),
                 mc.gameSettings.limitFramerate);
-        lastLimit = limit;
         long now = System.nanoTime();
         if (limit > 0) {
             long wait = this.lastFrame + 1000000000L / limit - now;

@@ -3,6 +3,8 @@ package com.exiledradio.backportcore.shared;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.CreativePlacement;
 import com.exiledradio.backportcore.ownership.BlockOwnership;
+import com.exiledradio.backportcore.shared.campfire.CampfireContent;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.block.Block;
@@ -41,8 +43,7 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
- * Blocks more than one backport needs, registered once, here, under {@code backportcore:} names that never change
- * (docs/SHARED_BLOCKS.md).
+ * Blocks more than one backport needs, registered once, here, under {@code backportcore:} names that never change.
  *
  * <p>Village &amp; Pillage Backport shipped 1.13's stripped logs and wood, the five woods' trapdoors, buttons and
  * pressure plates, blue ice and sea pickles first, because 1.14's villages are built from them; Update Aquatic
@@ -70,9 +71,9 @@ import java.util.function.BooleanSupplier;
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
 public final class SharedBlocks {
 
-    public static final String VILLAGE_AND_PILLAGE = "villagerbackport";
-    public static final String UPDATE_AQUATIC = "updateaquaticbackport";
-    public static final String BUZZY_BEES = "buzzybeesbackport";
+    public static final String VILLAGE_AND_PILLAGE = ModIds.VILLAGE_AND_PILLAGE;
+    public static final String UPDATE_AQUATIC = ModIds.UPDATE_AQUATIC;
+    public static final String BUZZY_BEES = ModIds.BUZZY_BEES;
 
     /** 1.14's burn time for a wooden button. Trapdoors, plates and logs get 300 from their material. */
     private static final int BUTTON_BURN_TIME = 100;
@@ -106,7 +107,7 @@ public final class SharedBlocks {
     private static final List<BooleanSupplier> STRIPPING = new ArrayList<BooleanSupplier>();
 
     /** For the self-test and the log: older names this class pointed back at an older backport's. */
-    public static volatile int remapped;
+    private static volatile int remapped;
 
     private SharedBlocks() {
     }
@@ -146,7 +147,7 @@ public final class SharedBlocks {
     /** @return true if Core registers this path ({@code backportcore:<path>}) in this game */
     public static boolean registers(String path) {
         if ("campfire".equals(path)) {
-            return com.exiledradio.backportcore.shared.campfire.CampfireContent.active();
+            return CampfireContent.active();
         }
         return "sea_pickle".equals(path) ? pickleActive : woodActive && woodNames().contains(path);
     }
@@ -179,8 +180,8 @@ public final class SharedBlocks {
         }
         woodActive = woodLegacy == null;
         pickleActive = pickleLegacy == null;
-        com.exiledradio.backportcore.shared.campfire.CampfireContent.setActive(campfireLegacy == null);
-        com.exiledradio.backportcore.shared.campfire.CampfireContent.initNetwork();
+        CampfireContent.setActive(campfireLegacy == null);
+        CampfireContent.initNetwork();
 
         // Core 1.5.0's table, for the group an older backport still registers: V&P owned the wood blocks (Update
         // Aquatic only ever copied them), Update Aquatic the sea pickle.
@@ -542,5 +543,9 @@ public final class SharedBlocks {
             }
         }
         BackportCore.LOGGER.info("Narrowed vanilla recipes to oak planks the way 1.14 did: {}", changed);
+    }
+
+    public static int remapped() {
+        return remapped;
     }
 }

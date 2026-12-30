@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.datapack.registry;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.structure.DataPacks;
@@ -66,7 +67,7 @@ public final class RegistryFiles {
     public static Map<ResourceLocation, Entry> all(boolean world, String... folders) {
         Map<ResourceLocation, Entry> out = new LinkedHashMap<ResourceLocation, Entry>();
         for (String folder : folders) {
-            java.util.List<Entry> remote = RegistrySync.remote(folder);
+            List<Entry> remote = RegistrySync.remote(folder);
             for (Map.Entry<ResourceLocation, String> e : DataPacks.list(folder, ".json").entrySet()) {
                 Entry top = global(e.getKey(), e.getValue());
                 // On a server with Core, its packs' files take the place of this client's.
@@ -113,7 +114,7 @@ public final class RegistryFiles {
 
     @Nullable
     private static JsonElement read(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(r);
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read data pack file {}.", file, e);

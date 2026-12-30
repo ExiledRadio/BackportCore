@@ -1,11 +1,16 @@
 package com.exiledradio.backportcore.client;
 
+import java.io.IOException;
+import java.util.Collections;
 import java.util.List;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.presentation.Presentation;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.resources.DefaultResourcePack;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.util.ResourceLocation;
@@ -14,6 +19,7 @@ import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -61,7 +67,7 @@ public final class ModernTextures {
         apply(active);
         // Above every mod's own pack: their textures drawn on 1.12.2's netherrack, on the modern one (Core 1.7.0).
         ModdedBaseTextures.install(defaultPacks());
-        if (net.minecraftforge.fml.common.Loader.isModLoaded(EatingStages.MOD)) {
+        if (Loader.isModLoaded(EatingStages.MOD)) {
             EatingStages.install(defaultPacks());
         }
         MinecraftForge.EVENT_BUS.register(new ModernTextures.Listener());
@@ -80,8 +86,8 @@ public final class ModernTextures {
             return;
         }
         int reloaded = 0;
-        java.util.List<TextureLayers.Layer> layers = modern.active();
-        BackportCore.LOGGER.info("Texture Update: layers {} for {}{}", layers, com.exiledradio.backportcore.presentation.Presentation.newest(),
+        List<TextureLayers.Layer> layers = modern.active();
+        BackportCore.LOGGER.info("Texture Update: layers {} for {}{}", layers, Presentation.newest(),
                 active ? "" : " (off: 1.12.2 textures)");
         if (!active) {
             return;
@@ -96,12 +102,12 @@ public final class ModernTextures {
                     continue;
                 }
                 ResourceLocation rl = new ResourceLocation(file.substring(7, slash), file.substring(slash + 1));
-                net.minecraft.client.renderer.texture.ITextureObject tex = mc.getTextureManager().getTexture(rl);
-                if (tex instanceof net.minecraft.client.renderer.texture.SimpleTexture) {
+                ITextureObject tex = mc.getTextureManager().getTexture(rl);
+                if (tex instanceof SimpleTexture) {
                     try {
-                        ((net.minecraft.client.renderer.texture.SimpleTexture) tex).loadTexture(mc.getResourceManager());
+                        ((SimpleTexture) tex).loadTexture(mc.getResourceManager());
                         reloaded++;
-                    } catch (java.io.IOException e) {
+                    } catch (IOException e) {
                         BackportCore.LOGGER.warn("Texture Update: could not reload {}", rl, e);
                     }
                 }
@@ -113,8 +119,8 @@ public final class ModernTextures {
     }
 
     /** For the self-tests: the layers the modern pack serves from now, oldest first. */
-    public static java.util.List<TextureLayers.Layer> activeLayers() {
-        return modern == null ? java.util.Collections.<TextureLayers.Layer>emptyList() : modern.active();
+    public static List<TextureLayers.Layer> activeLayers() {
+        return modern == null ? Collections.<TextureLayers.Layer>emptyList() : modern.active();
     }
 
     private static List<IResourcePack> defaultPacks() {

@@ -16,6 +16,9 @@ import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Patch P92 (docs/PATCHES.md): 1.21.9's cursor shapes ({@code presentation.client.CursorShapes}). Each hook is a
@@ -39,7 +42,12 @@ public final class CursorShapesTransformer implements IClassTransformer {
     private static final byte[] DRAW_BUTTON_SRG = "func_191745_a".getBytes(StandardCharsets.US_ASCII);
 
     /** For the self-test: how many classes' {@code drawButton} took the hook. */
-    public static volatile int buttonClasses;
+    private static volatile int buttonClasses;
+
+    /** @return how many button classes the patch reached so far */
+    public static int buttonClasses() {
+        return buttonClasses;
+    }
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -164,7 +172,7 @@ public final class CursorShapesTransformer implements IClassTransformer {
 
     /** True when a jump or switch targets a label before the method's first instruction (a loop at its start). */
     static boolean startsAtJumpTarget(MethodNode m) {
-        java.util.Set<LabelNode> leading = new java.util.HashSet<LabelNode>();
+        Set<LabelNode> leading = new HashSet<LabelNode>();
         for (AbstractInsnNode i = m.instructions.getFirst(); i != null && i.getOpcode() < 0; i = i.getNext()) {
             if (i instanceof LabelNode) {
                 leading.add((LabelNode) i);
@@ -179,13 +187,13 @@ public final class CursorShapesTransformer implements IClassTransformer {
             }
             if (i instanceof TableSwitchInsnNode) {
                 TableSwitchInsnNode t = (TableSwitchInsnNode) i;
-                if (leading.contains(t.dflt) || !java.util.Collections.disjoint(leading, t.labels)) {
+                if (leading.contains(t.dflt) || !Collections.disjoint(leading, t.labels)) {
                     return true;
                 }
             }
             if (i instanceof LookupSwitchInsnNode) {
                 LookupSwitchInsnNode t = (LookupSwitchInsnNode) i;
-                if (leading.contains(t.dflt) || !java.util.Collections.disjoint(leading, t.labels)) {
+                if (leading.contains(t.dflt) || !Collections.disjoint(leading, t.labels)) {
                     return true;
                 }
             }

@@ -12,6 +12,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.IChunkGenerator;
+import net.minecraft.world.gen.MapGenBase;
 import net.minecraft.world.gen.structure.ComponentScatteredFeaturePieces;
 import net.minecraft.world.gen.structure.MapGenScatteredFeature;
 import net.minecraft.world.gen.structure.MapGenStronghold;
@@ -34,6 +35,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+
+import javax.annotation.Nullable;
 
 /**
  * Writes what a world's overworld generation decides, in the format of Core's vanilla oracles
@@ -99,6 +102,59 @@ public final class OverworldDump {
             w.println("biomeid " + Biome.getIdForBiome(b) + " " + b.getRegistryName());
         }
 
+        biomes(provider, w);
+
+        Method canSpawn = ReflectionHelper.findMethod(MapGenStructure.class, "canSpawnStructureAtCoords", "func_75047_a", int.class, int.class);
+        Method getStart = ReflectionHelper.findMethod(MapGenStructure.class, "getStructureStart", "func_75049_b", int.class, int.class);
+        Map<String, MapGenStructure> generators = generators(world);
+        MapGenStronghold stronghold = null;
+        int k0 = -SR >> 4, k1 = SR >> 4;
+        for (Map.Entry<String, MapGenStructure> e : generators.entrySet()) {
+            MapGenStructure gen = e.getValue();
+            if (gen instanceof MapGenStronghold) {
+                stronghold = (MapGenStronghold) gen;
+                continue;
+            }
+            for (int cx = k0; cx < k1; cx++) {
+                for (int cz = k0; cz < k1; cz++) {
+                    if (!(Boolean) canSpawn.invoke(gen, cx, cz)) {
+                        continue;
+                    }
+                    String kind = e.getKey();
+                    if (gen instanceof MapGenScatteredFeature) {
+                        kind = templeKind((StructureStart) getStart.invoke(gen, cx, cz));
+                    } else if (gen instanceof ScatteredStructure) {
+                        String variant = ((ScatteredStructure) gen).variantAt(world, cx, cz);
+                        if (variant != null) {
+                            kind = kind + "_" + variant;
+                        }
+                    }
+                    w.println("start " + kind + " " + cx + " " + cz);
+                }
+            }
+        }
+
+        strongholds(world, stronghold, canSpawn, w);
+
+        BlockPos search = provider.findBiomePosition(0, 0, 256, provider.getBiomesToSpawnIn(), new Random(seed));
+        w.println(search == null ? "spawnbiome none" : "spawnbiome " + search.getX() + " " + search.getZ());
+        BlockPos spawn = world.getSpawnPoint();
+        w.println("spawn " + spawn.getX() + " " + spawn.getZ());
+
+        k0 = -R >> 4;
+        k1 = R >> 4;
+        for (int cx = k0; cx < k1; cx++) {
+            for (int cz = k0; cz < k1; cz++) {
+                // EntitySlime.getCanSpawnHere's test, on an empty chunk object (only its position and world count).
+                if (new Chunk(world, cx, cz).getRandomWithSeed(987234911L).nextInt(10) == 0) {
+                    w.println("slime " + cx + " " + cz);
+                }
+            }
+        }
+    }
+
+    /** Biome numbers around the center, by fours and by blocks. */
+    private static void biomes(BiomeProvider provider, PrintWriter w) {
         int[] center = center();
         int bx = center[0] - R, bz = center[1] - R;
         int c0 = bx >> 2, d0 = bz >> 2, n = (2 * R) >> 2;
@@ -132,37 +188,10 @@ public final class OverworldDump {
             }
             w.println(s);
         }
+    }
 
-        Method canSpawn = ReflectionHelper.findMethod(MapGenStructure.class, "canSpawnStructureAtCoords", "func_75047_a", int.class, int.class);
-        Method getStart = ReflectionHelper.findMethod(MapGenStructure.class, "getStructureStart", "func_75049_b", int.class, int.class);
-        Map<String, MapGenStructure> generators = generators(world);
-        MapGenStronghold stronghold = null;
-        int k0 = -SR >> 4, k1 = SR >> 4;
-        for (Map.Entry<String, MapGenStructure> e : generators.entrySet()) {
-            MapGenStructure gen = e.getValue();
-            if (gen instanceof MapGenStronghold) {
-                stronghold = (MapGenStronghold) gen;
-                continue;
-            }
-            for (int cx = k0; cx < k1; cx++) {
-                for (int cz = k0; cz < k1; cz++) {
-                    if (!(Boolean) canSpawn.invoke(gen, cx, cz)) {
-                        continue;
-                    }
-                    String kind = e.getKey();
-                    if (gen instanceof MapGenScatteredFeature) {
-                        kind = templeKind((StructureStart) getStart.invoke(gen, cx, cz));
-                    } else if (gen instanceof ScatteredStructure) {
-                        String variant = ((ScatteredStructure) gen).variantAt(world, cx, cz);
-                        if (variant != null) {
-                            kind = kind + "_" + variant;
-                        }
-                    }
-                    w.println("start " + kind + " " + cx + " " + cz);
-                }
-            }
-        }
-
+    /** Where the strongholds are and which biomes they may start in. */
+    private static void strongholds(WorldServer world, @Nullable MapGenStronghold stronghold, Method canSpawn, PrintWriter w) throws Exception {
         if (stronghold != null) {
             StringBuilder allowed = new StringBuilder("strongholdbiomes");
             for (Biome b : stronghold.allowedBiomes) {
@@ -179,22 +208,6 @@ public final class OverworldDump {
                     for (ChunkPos p : (ChunkPos[]) f.get(stronghold)) {
                         w.println("stronghold " + p.x + " " + p.z);
                     }
-                }
-            }
-        }
-
-        BlockPos search = provider.findBiomePosition(0, 0, 256, provider.getBiomesToSpawnIn(), new Random(seed));
-        w.println(search == null ? "spawnbiome none" : "spawnbiome " + search.getX() + " " + search.getZ());
-        BlockPos spawn = world.getSpawnPoint();
-        w.println("spawn " + spawn.getX() + " " + spawn.getZ());
-
-        k0 = -R >> 4;
-        k1 = R >> 4;
-        for (int cx = k0; cx < k1; cx++) {
-            for (int cz = k0; cz < k1; cz++) {
-                // EntitySlime.getCanSpawnHere's test, on an empty chunk object (only its position and world count).
-                if (new Chunk(world, cx, cz).getRandomWithSeed(987234911L).nextInt(10) == 0) {
-                    w.println("slime " + cx + " " + cz);
                 }
             }
         }
@@ -289,7 +302,7 @@ public final class OverworldDump {
 
     /** A generator that has not generated anything yet has no world; give it this one. */
     private static void prepare(MapGenStructure gen, World world) throws Exception {
-        Field f = ReflectionHelper.findField(net.minecraft.world.gen.MapGenBase.class, "world", "field_75039_c");
+        Field f = ReflectionHelper.findField(MapGenBase.class, "world", "field_75039_c");
         if (f.get(gen) == null) {
             f.set(gen, world);
         }

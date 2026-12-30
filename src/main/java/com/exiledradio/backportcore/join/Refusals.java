@@ -10,6 +10,7 @@ import net.minecraftforge.fml.common.versioning.ArtifactVersion;
 import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -76,7 +77,7 @@ public final class Refusals {
             }
         }
         List<String> lines = new ArrayList<String>(out.values());
-        java.util.Collections.sort(lines, String.CASE_INSENSITIVE_ORDER);
+        Collections.sort(lines, String.CASE_INSENSITIVE_ORDER);
         return lines;
     }
 

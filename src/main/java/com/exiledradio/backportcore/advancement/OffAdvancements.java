@@ -45,7 +45,7 @@ public final class OffAdvancements {
     private static final List<String> LEFT_OUT = new ArrayList<String>();
 
     /** How many the last load left out, with those whose parent was: for the self-tests. */
-    public static volatile int lastLoad;
+    private static volatile int lastLoad;
 
     private OffAdvancements() {
     }
@@ -148,5 +148,9 @@ public final class OffAdvancements {
             BackportCore.LOGGER.info("{} advancements of switched-off features are left out.", left);
         }
         lastLoad = left;
+    }
+
+    public static int lastLoad() {
+        return lastLoad;
     }
 }

@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ItemOverrideList;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.vertex.VertexFormat;
+import net.minecraft.client.renderer.vertex.VertexFormatElement;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
@@ -17,6 +19,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.client.model.ItemLayerModel;
+import net.minecraftforge.client.model.pipeline.UnpackedBakedQuad;
 import net.minecraftforge.common.model.TRSRTransformation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -25,6 +28,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import javax.annotation.Nullable;
 import javax.vecmath.Matrix4f;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -150,7 +154,7 @@ final class TrimmedItemModel implements IBakedModel {
             argb = 0xFF000000 | color;
         }
         if (sprite == null) {
-            return java.util.Collections.emptyList();
+            return Collections.emptyList();
         }
         List<BakedQuad> quads = this.clip != null ? pixelQuads(sprite, this.clip)
                 : ItemLayerModel.getQuadsForSprite(-1, sprite, DefaultVertexFormats.ITEM, Optional.<TRSRTransformation>empty());
@@ -165,15 +169,15 @@ final class TrimmedItemModel implements IBakedModel {
     static List<BakedQuad> colored(List<BakedQuad> quads, int argb) {
         List<BakedQuad> out = new ArrayList<BakedQuad>(quads.size());
         for (BakedQuad q : quads) {
-            net.minecraft.client.renderer.vertex.VertexFormat f = q.getFormat();
+            VertexFormat f = q.getFormat();
             int color = -1;
             for (int e = 0; e < f.getElementCount(); e++) {
-                if (f.getElement(e).getUsage() == net.minecraft.client.renderer.vertex.VertexFormatElement.EnumUsage.COLOR) {
+                if (f.getElement(e).getUsage() == VertexFormatElement.EnumUsage.COLOR) {
                     color = e;
                     break;
                 }
             }
-            if (color < 0 || f.getElement(color).getType() != net.minecraft.client.renderer.vertex.VertexFormatElement.EnumType.UBYTE) {
+            if (color < 0 || f.getElement(color).getType() != VertexFormatElement.EnumType.UBYTE) {
                 out.add(q);
                 continue;
             }
@@ -217,8 +221,8 @@ final class TrimmedItemModel implements IBakedModel {
     private static BakedQuad quad(TextureAtlasSprite sprite, EnumFacing side,
                                   float x0, float y0, float z0, float u0, float v0, float x1, float y1, float z1, float u1, float v1,
                                   float x2, float y2, float z2, float u2, float v2, float x3, float y3, float z3, float u3, float v3) {
-        net.minecraftforge.client.model.pipeline.UnpackedBakedQuad.Builder b =
-                new net.minecraftforge.client.model.pipeline.UnpackedBakedQuad.Builder(DefaultVertexFormats.ITEM);
+        UnpackedBakedQuad.Builder b =
+                new UnpackedBakedQuad.Builder(DefaultVertexFormats.ITEM);
         b.setQuadTint(-1);
         b.setQuadOrientation(side);
         b.setTexture(sprite);
@@ -229,9 +233,9 @@ final class TrimmedItemModel implements IBakedModel {
         return b.build();
     }
 
-    private static void vertex(net.minecraftforge.client.model.pipeline.UnpackedBakedQuad.Builder b, EnumFacing side,
+    private static void vertex(UnpackedBakedQuad.Builder b, EnumFacing side,
                                float x, float y, float z, float u, float v) {
-        net.minecraft.client.renderer.vertex.VertexFormat f = DefaultVertexFormats.ITEM;
+        VertexFormat f = DefaultVertexFormats.ITEM;
         for (int e = 0; e < f.getElementCount(); e++) {
             switch (f.getElement(e).getUsage()) {
                 case POSITION:

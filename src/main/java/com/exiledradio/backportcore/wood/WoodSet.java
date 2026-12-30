@@ -17,7 +17,9 @@ import net.minecraftforge.oredict.ShapelessOreRecipe;
 import net.minecraftforge.registries.IForgeRegistry;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -152,7 +154,8 @@ public final class WoodSet {
         SoundType sound = this.kind.sound;
         if (this.bambooShape) {
             this.log = this.reg.block(r, k + "_block", new WoodBlocks.Log(this.kind, this.kind.planksColor, this.kind.barkColor, sound));
-            this.strippedLog = this.reg.block(r, "stripped_" + k + "_block", new WoodBlocks.Log(this.kind, this.kind.planksColor, this.kind.planksColor, sound));
+            this.strippedLog = this.reg.block(r, "stripped_" + k + "_block",
+                    new WoodBlocks.Log(this.kind, this.kind.planksColor, this.kind.planksColor, sound));
         } else {
             this.log = this.reg.block(r, n("log"), new WoodBlocks.Log(this.kind, this.kind.planksColor, this.kind.barkColor, sound));
             this.wood = this.reg.block(r, n("wood"), new WoodBlocks.Log(this.kind, this.kind.barkColor, this.kind.barkColor, sound));
@@ -161,14 +164,19 @@ public final class WoodSet {
         }
         this.planks = this.reg.block(r, n("planks"), new WoodBlocks.Planks(this.kind));
         IBlockState planksState = this.planks.getDefaultState();
-        this.stairs = this.reg.block(r, n("stairs"), this.waterloggable ? new WoodBlocks.WetStairs(this.kind, planksState) : new WoodBlocks.Stairs(this.kind, planksState));
+        this.stairs = this.reg.block(r, n("stairs"), this.waterloggable ? new WoodBlocks.WetStairs(this.kind, planksState)
+                : new WoodBlocks.Stairs(this.kind, planksState));
         this.slab = this.reg.block(r, n("slab"), this.waterloggable ? new WoodBlocks.Slab.WetHalf(this.kind) : new WoodBlocks.Slab.Half(this.kind));
-        this.doubleSlab = this.reg.block(r, n("double_slab"), this.waterloggable ? new WoodBlocks.Slab.WetDouble(this.kind, this.slab) : new WoodBlocks.Slab.Double(this.kind, this.slab));
+        this.doubleSlab = this.reg.block(r, n("double_slab"), this.waterloggable ? new WoodBlocks.Slab.WetDouble(this.kind, this.slab)
+                : new WoodBlocks.Slab.Double(this.kind, this.slab));
         if (this.bambooShape) {
             this.mosaic = this.reg.block(r, k + "_mosaic", new WoodBlocks.Planks(this.kind));
-            this.mosaicStairs = this.reg.block(r, k + "_mosaic_stairs", this.waterloggable ? new WoodBlocks.WetStairs(this.kind, this.mosaic.getDefaultState()) : new WoodBlocks.Stairs(this.kind, this.mosaic.getDefaultState()));
-            this.mosaicSlab = this.reg.block(r, k + "_mosaic_slab", this.waterloggable ? new WoodBlocks.Slab.WetHalf(this.kind) : new WoodBlocks.Slab.Half(this.kind));
-            this.mosaicDoubleSlab = this.reg.block(r, k + "_mosaic_double_slab", this.waterloggable ? new WoodBlocks.Slab.WetDouble(this.kind, this.mosaicSlab) : new WoodBlocks.Slab.Double(this.kind, this.mosaicSlab));
+            this.mosaicStairs = this.reg.block(r, k + "_mosaic_stairs", this.waterloggable
+                    ? new WoodBlocks.WetStairs(this.kind, this.mosaic.getDefaultState()) : new WoodBlocks.Stairs(this.kind, this.mosaic.getDefaultState()));
+            this.mosaicSlab = this.reg.block(r, k + "_mosaic_slab", this.waterloggable ? new WoodBlocks.Slab.WetHalf(this.kind)
+                    : new WoodBlocks.Slab.Half(this.kind));
+            this.mosaicDoubleSlab = this.reg.block(r, k + "_mosaic_double_slab", this.waterloggable
+                    ? new WoodBlocks.Slab.WetDouble(this.kind, this.mosaicSlab) : new WoodBlocks.Slab.Double(this.kind, this.mosaicSlab));
         }
         this.fence = this.reg.block(r, n("fence"), this.waterloggable ? new WoodBlocks.WetFence(this.kind) : new WoodBlocks.Fence(this.kind));
         this.reg.multipart(this.fence);
@@ -177,8 +185,10 @@ public final class WoodSet {
         this.trapdoor = this.reg.block(r, n("trapdoor"), this.waterloggable ? new WoodBlocks.WetTrapDoor(this.kind) : new WoodBlocks.TrapDoor(this.kind));
         this.pressurePlate = this.reg.block(r, n("pressure_plate"), new WoodBlocks.PressurePlate(this.kind));
         this.button = this.reg.block(r, n("button"), new WoodBlocks.Button(this.kind));
-        this.sign = this.reg.block(r, n("sign"), this.waterloggable ? new WoodSign.WetStanding(this.kind, this.newSignTile) : new WoodSign.Standing(this.kind, this.newSignTile));
-        this.wallSign = this.reg.block(r, n("wall_sign"), this.waterloggable ? new WoodSign.WetWall(this.kind, this.newSignTile) : new WoodSign.Wall(this.kind, this.newSignTile));
+        this.sign = this.reg.block(r, n("sign"), this.waterloggable ? new WoodSign.WetStanding(this.kind, this.newSignTile)
+                : new WoodSign.Standing(this.kind, this.newSignTile));
+        this.wallSign = this.reg.block(r, n("wall_sign"), this.waterloggable ? new WoodSign.WetWall(this.kind, this.newSignTile)
+                : new WoodSign.Wall(this.kind, this.newSignTile));
         WoodSign.registerTile(this.signTile, this.kind.namespace);
         // A sign's translation key is its item's; the wall form is never in an inventory.
         this.sign.setCreativeTab(null);
@@ -293,7 +303,7 @@ public final class WoodSet {
 
     /** @return every block, for the stream's ownership declaration and tests */
     public Block[] blocks() {
-        java.util.List<Block> all = new java.util.ArrayList<Block>();
+        List<Block> all = new ArrayList<Block>();
         for (Block b : new Block[] {this.log, this.wood, this.strippedLog, this.strippedWood, this.planks, this.mosaic,
                 this.stairs, this.mosaicStairs, this.slab, this.doubleSlab, this.mosaicSlab, this.mosaicDoubleSlab,
                 this.fence, this.fenceGate, this.door, this.trapdoor, this.pressurePlate, this.button, this.sign,

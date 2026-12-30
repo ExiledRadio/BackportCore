@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.config;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.worldgen.BiomeWeights;
 
 import net.minecraftforge.common.config.ConfigCategory;
@@ -14,7 +15,9 @@ import net.minecraftforge.fml.common.versioning.ComparableVersion;
 import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Moves each backport's own {@code biomes.weights} list into Core's one list ({@link BiomeWeights}), once.
@@ -35,19 +38,19 @@ public final class BiomeWeightsImport {
 
     /** Each backport that had its own list, and its first version that reads Core's. */
     static final String[][] OWNERS = {
-            {"cavesandcliffsbackport", "1.3.0"},
-            {"wildupdatebackport", "1.3.0"},
-            {"trailsandtalesbackport", "1.1.0"},
-            {"trickytrialsbackport", "1.2.0"},
-            {"gamedropsbackport", "1.2.0"},
-            {"netherupdatebackport", "1.3.0"},
+            {ModIds.CAVES_AND_CLIFFS, "1.3.0"},
+            {ModIds.WILD_UPDATE, "1.3.0"},
+            {ModIds.TRAILS_AND_TALES, "1.1.0"},
+            {ModIds.TRICKY_TRIALS, "1.2.0"},
+            {ModIds.GAME_DROPS, "1.2.0"},
+            {ModIds.NETHER_UPDATE, "1.3.0"},
     };
 
     /**
      * Owners whose old list skipped a line with a namespace ({@code netherupdatebackport:crimson_forest=2} did nothing
      * in Nether Update's): such a line is not carried over, so nothing starts counting that did not before.
      */
-    static final java.util.Set<String> NAMESPACE_SKIPPED = java.util.Collections.singleton("netherupdatebackport");
+    static final Set<String> NAMESPACE_SKIPPED = Collections.singleton(ModIds.NETHER_UPDATE);
 
     /** Where {@code @Config} put the old key: every category sits under {@code general}. */
     static final String CATEGORY = "general.biomes";

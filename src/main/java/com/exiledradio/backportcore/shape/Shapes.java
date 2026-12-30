@@ -6,6 +6,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -128,7 +129,7 @@ public final class Shapes {
         for (EnumFacing f : EnumFacing.HORIZONTALS) {
             out.put(f, north.facing(f));
         }
-        return java.util.Collections.unmodifiableMap(out);
+        return Collections.unmodifiableMap(out);
     }
 
     /** A shape drawn facing north, turned to all six facings (today's {@code Shapes.rotateAll}); see {@link Shape#facing}. */
@@ -137,7 +138,7 @@ public final class Shapes {
         for (EnumFacing f : EnumFacing.values()) {
             out.put(f, north.facing(f));
         }
-        return java.util.Collections.unmodifiableMap(out);
+        return Collections.unmodifiableMap(out);
     }
 
     /** The sorted union of two coordinate lists, values closer than {@code EPSILON} taken as one. */

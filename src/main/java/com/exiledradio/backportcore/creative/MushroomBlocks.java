@@ -11,6 +11,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.text.translation.I18n;
 import net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
@@ -81,7 +82,7 @@ public final class MushroomBlocks {
         } else {
             return null;
         }
-        return net.minecraft.util.text.translation.I18n.canTranslate(key + ".name") ? key : null;
+        return I18n.canTranslate(key + ".name") ? key : null;
     }
 
     /** @return true for a brown or red mushroom block stack (any meta, the stem included) */

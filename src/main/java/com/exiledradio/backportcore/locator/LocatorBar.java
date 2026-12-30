@@ -35,6 +35,7 @@ import net.minecraftforge.fml.relauncher.Side;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,6 +45,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * 1.21.6's locator bar, the server's half: every player is a waypoint ({@code WaypointTransmitter}) the other players in
@@ -65,9 +67,9 @@ public final class LocatorBar {
     private static SimpleNetworkWrapper channel;
     /** For the client self-test: players that are waypoints besides the server's own (fake players). */
     @Nullable
-    public static volatile java.util.function.Supplier<List<? extends EntityPlayer>> testSources;
+    private static volatile Supplier<List<? extends EntityPlayer>> testSources;
     /** The client's handler for a new set of waypoints; null on a server. */
-    public static volatile Consumer<List<Waypoint>> onWaypoints;
+    private static volatile Consumer<List<Waypoint>> onWaypoints;
 
     private LocatorBar() {
     }
@@ -199,7 +201,7 @@ public final class LocatorBar {
     }
 
     /** The items vanilla gives {@code waypoint_transmit_range_hide}, by name in any namespace (the backports' heads). */
-    private static final Set<String> HIDING = new HashSet<String>(java.util.Arrays.asList("carved_pumpkin", "skeleton_skull",
+    private static final Set<String> HIDING = new HashSet<String>(Arrays.asList("carved_pumpkin", "skeleton_skull",
             "wither_skeleton_skull", "player_head", "zombie_head", "creeper_head", "dragon_head", "piglin_head"));
 
     /** @return true for a carved pumpkin or a mob head */
@@ -372,7 +374,7 @@ public final class LocatorBar {
             }
             List<EntityPlayerMP> players = server.getPlayerList().getPlayers();
             List<EntityPlayer> sources = new ArrayList<EntityPlayer>(players);
-            java.util.function.Supplier<List<? extends EntityPlayer>> extra = testSources;
+            Supplier<List<? extends EntityPlayer>> extra = testSources;
             if (extra != null) {
                 sources.addAll(extra.get());
             }
@@ -502,5 +504,15 @@ public final class LocatorBar {
             }
             return null;
         }
+    }
+
+    /** For Core's self-tests: {@link #testSources}. */
+    public static void setSourcesForTests(Supplier<List<? extends EntityPlayer>> value) {
+        testSources = value;
+    }
+
+    /** The client's locator bar takes the waypoints the server sends. */
+    public static void setWaypointHandler(Consumer<List<Waypoint>> value) {
+        onWaypoints = value;
     }
 }

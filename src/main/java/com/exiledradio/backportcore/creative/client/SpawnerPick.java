@@ -7,6 +7,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityList;
@@ -49,9 +50,6 @@ import java.util.List;
 public final class SpawnerPick {
 
     public static final String VERSION = "1.19.3";
-
-    /** For the self-tests: spawners picked this game. */
-    public static volatile int picked;
 
     private SpawnerPick() {
     }
@@ -159,7 +157,6 @@ public final class SpawnerPick {
         if (player.capabilities.isCreativeMode && GuiScreen.isCtrlKeyDown() && te != null) {
             result = mc.storeTEInStack(result, te);
         }
-        picked++;
         if (player.capabilities.isCreativeMode) {
             player.inventory.setPickedItemStack(result);
             mc.playerController.sendSlotPacket(player.getHeldItem(EnumHand.MAIN_HAND), 36 + player.inventory.currentItem);
@@ -167,7 +164,7 @@ public final class SpawnerPick {
         }
         int slot = player.inventory.getSlotFor(result);
         if (slot != -1) {
-            if (net.minecraft.entity.player.InventoryPlayer.isHotbar(slot)) {
+            if (InventoryPlayer.isHotbar(slot)) {
                 player.inventory.currentItem = slot;
             } else {
                 mc.playerController.pickItem(slot);

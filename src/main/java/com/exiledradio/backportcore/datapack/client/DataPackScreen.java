@@ -27,6 +27,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
 
 import javax.annotation.Nullable;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,7 +47,8 @@ import java.util.Map;
  *
  * <p>Packs dropped on the window are added after a question, and the keyboard picks and moves rows, as today. Where
  * the window cannot take files ({@link FileDrops}: LWJGL 2, so Forge) files copied in the file
- * manager are pasted with Ctrl+V ({@link ClipboardFiles}), and the line under the title says so. A pack from the folder for every world is marked so, and where the choice cannot do all of a pack
+ * manager are pasted with Ctrl+V ({@link ClipboardFiles}), and the line under the title says so. A pack from the folder
+ * for every world is marked so, and where the choice cannot do all of a pack
  * ({@link com.exiledradio.backportcore.datapack.StartupOnly}) that line says it instead, the files on hover.
  *
  * @since 1.9.0
@@ -561,7 +563,7 @@ public final class DataPackScreen extends GuiScreen {
         }
         ResourceLocation icon = UNKNOWN_PACK;
         try {
-            java.awt.image.BufferedImage image = null;
+            BufferedImage image = null;
             if (p == null) {
                 image = this.mc.getResourcePackRepository().rprDefaultResourcePack.getPackImage();
             } else {

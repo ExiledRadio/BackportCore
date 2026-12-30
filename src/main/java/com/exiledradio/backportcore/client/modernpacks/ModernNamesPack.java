@@ -14,6 +14,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
 import java.awt.image.BufferedImage;
+import java.io.Closeable;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -107,7 +108,7 @@ public final class ModernNamesPack implements IResourcePack {
     }
 
     private static boolean has(IResourceManager manager, ResourceLocation location) {
-        try (java.io.Closeable r = manager.getResource(location)) {
+        try (Closeable r = manager.getResource(location)) {
             return true;
         } catch (IOException e) {
             return false;

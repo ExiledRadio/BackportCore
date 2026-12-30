@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
 import java.io.File;
+import java.util.Locale;
 
 /**
  * The start's window on Android launchers (patch P470). They turn Forge's start screen off, because it draws on a thread
@@ -99,8 +100,8 @@ public final class MainThreadStart {
         if (frames == 0) {
             LOGGER.info("The start's window did not show on this Android launcher: {}.", why.isEmpty() ? "Forge gave no step to draw at" : why);
         } else {
-            LOGGER.info("The start's window was drawn by the game's thread, {} pictures of {} ms{}.", frames, String.format(java.util.Locale.ROOT, "%.1f", cost / 1.0e6),
-                    lost == 0 ? "" : "; " + lost + " did not arrive and were not shown");
+            LOGGER.info("The start's window was drawn by the game's thread, {} pictures of {} ms{}.",
+                    frames, String.format(Locale.ROOT, "%.1f", cost / 1.0e6), lost == 0 ? "" : "; " + lost + " did not arrive and were not shown");
         }
     }
 

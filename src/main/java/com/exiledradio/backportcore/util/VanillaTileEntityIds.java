@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.util;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import net.minecraft.block.BlockJukebox;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBanner;
 import net.minecraft.tileentity.TileEntityBeacon;
@@ -51,7 +52,7 @@ public final class VanillaTileEntityIds {
             {"furnace", TileEntityFurnace.class},
             {"chest", TileEntityChest.class},
             {"ender_chest", TileEntityEnderChest.class},
-            {"jukebox", net.minecraft.block.BlockJukebox.TileEntityJukebox.class},
+            {"jukebox", BlockJukebox.TileEntityJukebox.class},
             {"dispenser", TileEntityDispenser.class},
             {"dropper", TileEntityDropper.class},
             {"sign", TileEntitySign.class},

@@ -1,6 +1,9 @@
 package com.exiledradio.backportcore.mcfunction;
 
+import com.exiledradio.backportcore.util.ResourceIds;
+
 import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
@@ -26,7 +29,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
 
 /**
  * The server's side of 26.3's {@code /posteffect}: a player's post effects ({@code ServerPlayer.postEffects}), kept in
@@ -93,9 +100,9 @@ public final class PostEffects {
     /** For the self-test: the list each player was last sent. */
     private static final Map<EntityPlayerMP, List<String>> SENT = new WeakHashMap<EntityPlayerMP, List<String>>();
     /** By player: what their client said it can draw. */
-    private static final Map<java.util.UUID, List<String>> AVAILABLE = new java.util.concurrent.ConcurrentHashMap<java.util.UUID, List<String>>();
+    private static final Map<UUID, List<String>> AVAILABLE = new ConcurrentHashMap<UUID, List<String>>();
     /** Set by the client: what the packet does there. */
-    public static volatile ClientHandler client;
+    private static volatile ClientHandler client;
 
     private PostEffects() {
     }
@@ -124,7 +131,7 @@ public final class PostEffects {
         NBTTagList list = persisted(p).getTagList(KEY, Constants.NBT.TAG_STRING);
         List<ResourceLocation> out = new ArrayList<ResourceLocation>(list.tagCount());
         for (int i = 0; i < list.tagCount(); i++) {
-            out.add(com.exiledradio.backportcore.util.ResourceIds.of(list.getStringTagAt(i)));
+            out.add(ResourceIds.of(list.getStringTagAt(i)));
         }
         return out;
     }
@@ -199,7 +206,7 @@ public final class PostEffects {
      * The ids to suggest: what the asking player's client has ({@code ShaderManager.getAvailablePostEffects}), else the
      * ones Core knows.
      */
-    public static List<String> known(@javax.annotation.Nullable net.minecraft.entity.Entity asking) {
+    public static List<String> known(@Nullable Entity asking) {
         List<String> theirs = asking instanceof EntityPlayerMP ? AVAILABLE.get(asking.getUniqueID()) : null;
         return theirs != null ? theirs : new ArrayList<String>(SHADERS.keySet());
     }
@@ -312,5 +319,9 @@ public final class PostEffects {
                 return null;
             }
         }
+    }
+
+    public static void setClient(ClientHandler value) {
+        client = value;
     }
 }

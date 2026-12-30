@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -42,7 +43,7 @@ public final class LegacyStates {
             // 1.12.2 state (getActualState) names its variant, so it becomes that plant's own top.
             String plant = DOUBLE_PLANT_TOPS.get(props.get("variant"));
             if (plant != null) {
-                Map<String, String> half = new java.util.HashMap<String, String>();
+                Map<String, String> half = new HashMap<String, String>();
                 half.put("half", "upper");
                 return new Modern(plant, half);
             }
@@ -51,7 +52,7 @@ public final class LegacyStates {
     }
 
     /** 1.12.2's {@code double_plant} variants and the blocks they became. */
-    private static final Map<String, String> DOUBLE_PLANT_TOPS = new java.util.HashMap<String, String>();
+    private static final Map<String, String> DOUBLE_PLANT_TOPS = new HashMap<String, String>();
 
     static {
         DOUBLE_PLANT_TOPS.put("sunflower", "minecraft:sunflower");
@@ -79,7 +80,7 @@ public final class LegacyStates {
      *         ({@code minecraft:planks} {@code variant=oak}); empty when 1.12.2 had no such block
      */
     public static Map<String, Map<String, String>> legacyBlocks(String modernName, Map<String, String> modernProps) {
-        Map<String, Map<String, String>> out = new java.util.LinkedHashMap<String, Map<String, String>>();
+        Map<String, Map<String, String>> out = new LinkedHashMap<String, Map<String, String>>();
         for (Flattening.Entry e : Flattening.entries(modernName)) {
             boolean fits = true;
             for (Map.Entry<String, String> p : modernProps.entrySet()) {

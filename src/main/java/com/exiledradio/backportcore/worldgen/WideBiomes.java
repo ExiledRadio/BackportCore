@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen;
 
+import com.exiledradio.backportcore.mcfunction.BiomeNetwork;
 import com.exiledradio.backportcore.worldgen.pack.host.Chunk112;
 import com.exiledradio.backportcore.worldgen.pack.host.PackBiomes;
 import com.exiledradio.backportcore.worldgen.pack.host.WorldBiome;
@@ -10,6 +11,11 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.ChunkDataEvent;
 import net.minecraftforge.event.world.ChunkWatchEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.IntUnaryOperator;
 
 import javax.annotation.Nullable;
 
@@ -95,7 +101,7 @@ public final class WideBiomes {
      * @param ids {@code z << 4 | x}
      * @param like what the bytes say for a number past 255, or null to leave them
      */
-    public static void set(Chunk chunk, int[] ids, @Nullable java.util.function.IntUnaryOperator like) {
+    public static void set(Chunk chunk, int[] ids, @Nullable IntUnaryOperator like) {
         byte[] bytes = chunk.getBiomeArray();
         int[] wide = null;
         for (int i = 0; i < 256; i++) {
@@ -141,7 +147,7 @@ public final class WideBiomes {
 
     /** Forge's events. */
     public static final class Events {
-        private static final java.util.Map<Chunk, int[]> UNUSED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Chunk, int[]>());
+        private static final Map<Chunk, int[]> UNUSED = Collections.synchronizedMap(new WeakHashMap<Chunk, int[]>());
 
         @SubscribeEvent
         public void onLoad(ChunkDataEvent.Load event) {
@@ -185,7 +191,7 @@ public final class WideBiomes {
         public void onWatch(ChunkWatchEvent.Watch event) {
             Chunk chunk = event.getChunkInstance();
             if (chunk != null && on() && ((Holder) (Object) chunk).backportcore$wide() != null) {
-                com.exiledradio.backportcore.mcfunction.BiomeNetwork.send(event.getPlayer(), chunk);
+                BiomeNetwork.send(event.getPlayer(), chunk);
             }
         }
     }

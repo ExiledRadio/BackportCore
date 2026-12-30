@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.config;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
@@ -27,7 +28,7 @@ public final class ConfigImport {
     /** Old file name (no extension), category, key - and what to do with the value. */
     private static final Moved[] MOVED = {
             // @Config puts every category under "general".
-            new Moved("villagerbackport", "general.textures", "modernTextures") {
+            new Moved(ModIds.VILLAGE_AND_PILLAGE, "general.textures", "modernTextures") {
                 @Override
                 void apply(Property property) {
                     CoreConfig.textures.modernTextures = property.getBoolean(CoreConfig.textures.modernTextures);

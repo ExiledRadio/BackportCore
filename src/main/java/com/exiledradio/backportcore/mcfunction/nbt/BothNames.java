@@ -21,7 +21,8 @@ final class BothNames {
 
     private static final String[][] ENTITY = {{"equipment", "ArmorItems", "HandItems"}, {"active_effects", "ActiveEffects"},
             {"attributes", "Attributes"}, {"drop_chances", "ArmorDropChances", "HandDropChances"},
-            {"fall_distance", "FallDistance"}, {"fuse", "Fuse", "TNTFuse"}, {"life_ticks", "LifeTicks"}, {"has_egg", "HasEgg"}, {"block_pos", "TileX", "TileY", "TileZ"},
+            {"fall_distance", "FallDistance"}, {"fuse", "Fuse", "TNTFuse"}, {"life_ticks", "LifeTicks"}, {"has_egg", "HasEgg"},
+                    {"block_pos", "TileX", "TileY", "TileZ"},
             {"bound_pos", "BoundX", "BoundY", "BoundZ"}, {"anchor_pos", "AX", "AY", "AZ"},
             {"home_pos", "HomePosX", "HomePosY", "HomePosZ"}, {"beam_target", "BeamTarget"}, {"hive_pos", "HivePos"},
             {"flower_pos", "FlowerPos"}, {"patrol_target", "PatrolTarget"}, {"wander_target", "WanderTarget"},

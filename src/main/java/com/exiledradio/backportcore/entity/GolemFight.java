@@ -36,7 +36,7 @@ import java.lang.reflect.Field;
 public final class GolemFight {
 
     /** Off for a self-test's comparison with 1.12.2. */
-    public static volatile boolean on = true;
+    private static volatile boolean on = true;
 
     private static final int VANILLA_CHANCE = 10;
     private static final int CHANCE = 2;
@@ -84,5 +84,9 @@ public final class GolemFight {
     /** P185, {@code EntityAIAttackMelee.startExecuting}: what is left of the second between blows since it stopped. */
     public static int cooldown(int left, EntityCreature mob, int stopped) {
         return on && left > 0 && mob instanceof EntityIronGolem ? Math.max(0, left - Math.max(0, mob.ticksExisted - stopped)) : left;
+    }
+
+    public static void setOn(boolean value) {
+        on = value;
     }
 }

@@ -1,9 +1,12 @@
 package com.exiledradio.backportcore.waterlog;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+
+import javax.annotation.Nullable;
 
 /**
  * A family block that 1.13 or later made waterloggable.
@@ -73,8 +76,8 @@ public interface Waterloggable {
      * {@code FlowingFluid.canPassThroughWall} stops flow through full faces: waterlogged leaves keep their water.
      * Asked only with Fluidlogged API.
      */
-    @javax.annotation.Nullable
-    default Boolean waterFlowsThrough(IBlockState state, IBlockAccess world, BlockPos pos, net.minecraft.util.EnumFacing side) {
+    @Nullable
+    default Boolean waterFlowsThrough(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
         return null;
     }
 

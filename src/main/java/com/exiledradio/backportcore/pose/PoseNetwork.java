@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.pose;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.pose.client.PoseClient;
 
 import io.netty.buffer.ByteBuf;
 
@@ -274,7 +275,7 @@ public final class PoseNetwork {
         public static final class Handler implements IMessageHandler<PosePacket, IMessage> {
             @Override
             public IMessage onMessage(PosePacket message, MessageContext ctx) {
-                com.exiledradio.backportcore.pose.client.PoseClient.receive(message.entityId, message.pose.ordinal());
+                PoseClient.receive(message.entityId, message.pose.ordinal());
                 return null;
             }
         }

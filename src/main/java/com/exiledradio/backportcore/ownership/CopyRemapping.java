@@ -17,7 +17,7 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 import javax.annotation.Nullable;
 
 /**
- * Rule 1, third bullet: when an owner is added to a world that holds another backport's copies of its blocks, items
+ * When an owner is added to a world that holds another backport's copies of its blocks, items
  * or effects, the copies become the owner's as the world loads.
  *
  * <p>A copy is registered only while its owner is absent, so a world saved then holds {@code copier:name} entries
@@ -34,7 +34,7 @@ import javax.annotation.Nullable;
 public final class CopyRemapping {
 
     /** For the self-test and the log: names remapped since start. */
-    public static volatile int remapped;
+    private static volatile int remapped;
 
     @SubscribeEvent
     public void blocks(RegistryEvent.MissingMappings<Block> event) {
@@ -113,5 +113,9 @@ public final class CopyRemapping {
         } else {
             BackportCore.LOGGER.info("Ownership: {} is {}'s now (its owner is installed).", from, to);
         }
+    }
+
+    public static int remapped() {
+        return remapped;
     }
 }

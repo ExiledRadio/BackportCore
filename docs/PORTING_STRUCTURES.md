@@ -1,5 +1,7 @@
 # Porting modern structure mods to 1.12.2
 
+**Making your own structure?** Start with [structure](examples/structure/), [jigsaw-structure](examples/jigsaw-structure/).
+
 Backport Core 1.4.5 generates jigsaw structures from today's data files: structure sets, structures, template
 pools, processor lists, `.nbt` templates and biome tags. A structure mod built on jigsaw structures (most structure
 mods since 1.16) ports to 1.12.2 mostly by copying its `data/` folder. This guide covers how to do it, how to check
@@ -81,7 +83,7 @@ name are registered. `tools/supplied-blocks/skipped.txt` lists what is not suppl
   not remove them from worlds.
 - Installing the owning backport later turns Core's copies in a world into its blocks; removing it turns them back.
   A block with a tile keeps its tile and contents both ways: each of Core's tiles reads and writes its owner's keys,
-  and the saved tile id follows the block (patch P97, docs/PATCHES.md).
+  and the saved tile id follows the block (patch P97).
 
 #### Blocks with a tile entity and torches (1.6.0)
 

@@ -5,7 +5,9 @@ import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.terrain.ModernGeneration;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
@@ -46,7 +48,7 @@ import java.util.TreeSet;
 
 /**
  * Adventuring Time ({@code minecraft:adventure/adventuring_time}) with the biomes vanilla's later lists name, as far as
- * the installed backports bring them. T&amp;T Backport's Core request 11.2. No patch: the advancement is changed in
+ * the installed backports bring them. No patch: the advancement is changed in
  * place after each load of the advancements (the server's start, {@code /reload}), and the online players' progress is
  * read again.
  *
@@ -102,8 +104,8 @@ public final class AdventuringTime {
     public static final Trigger TRIGGER = new Trigger();
 
     /** For the self-tests: the criteria the last change added, and how many times the advancement was changed. */
-    public static volatile List<String> lastAdded = Collections.emptyList();
-    public static volatile int applied;
+    private static volatile List<String> lastAdded = Collections.emptyList();
+    private static volatile int applied;
 
     @Nullable
     private static Advancement changed;
@@ -281,7 +283,7 @@ public final class AdventuringTime {
     /** @return today's id of the biome a player stands in: the generator's 3D biome in a modern world, else the column's */
     public static String biomeAt(World world, BlockPos pos) {
         // Where packs make the world its chunks have every biome, and /fillbiome changes those.
-        String modern = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(world) != null ? null : ModernGeneration.biomeId(world, pos);
+        String modern = PackWorlds.generator(world) != null ? null : ModernGeneration.biomeId(world, pos);
         return modern != null ? modern : BiomeLocate.id(world.getBiome(pos));
     }
 
@@ -340,7 +342,7 @@ public final class AdventuringTime {
         @Override
         public Instance deserializeInstance(JsonObject json, JsonDeserializationContext context) {
             String biome = JsonUtils.getString(json, "biome");
-            return new Instance(biome.indexOf(':') < 0 ? "minecraft:" + biome : biome);
+            return new Instance(ResourceIds.full(biome));
         }
 
         /** Grants every criterion of this player's whose biome is {@code id}. */
@@ -388,5 +390,13 @@ public final class AdventuringTime {
                 TRIGGER.trigger(player, standingIn(player.world, new BlockPos(player)));
             }
         }
+    }
+
+    public static List<String> lastAdded() {
+        return lastAdded;
+    }
+
+    public static int applied() {
+        return applied;
     }
 }

@@ -1,13 +1,20 @@
 package com.exiledradio.backportcore.presentation.versions.client;
 
-import com.exiledradio.backportcore.presentation.client.MobCounts;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
+
+import java.lang.reflect.Field;
+import java.util.Set;
+
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.LegacyCopies;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.client.DebugText;
+import com.exiledradio.backportcore.presentation.client.MobCounts;
 import com.exiledradio.backportcore.presentation.client.PresentationHooks;
 import com.exiledradio.backportcore.presentation.versions.Look116;
+
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -34,13 +41,10 @@ import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
-import org.lwjgl.input.Keyboard;
-
-import java.lang.reflect.Field;
-import java.util.Set;
 
 /**
  * The client side of {@code versions.Look116}: 1.16's look and feel that Backport Core owns since 1.4.7 (moved out of
@@ -58,11 +62,6 @@ public final class Look116Client {
     static final String LEGACY = "com.exiledradio.netherupdatebackport.lookfeel.client.LookAndFeelClient";
 
     static final ResourceLocation NAUSEA = new ResourceLocation("backportcore", "look/1.16/textures/misc/nausea.png");
-
-    /** Counters for the client self-tests. */
-    public static volatile int nauseaFrames;
-    public static volatile int createWorldRedirects;
-    public static volatile int debugEdits;
 
     private Look116Client() {
     }
@@ -127,7 +126,6 @@ public final class Look116Client {
                 lines.left.add(difficulty + 1, spawn);
             }
         }
-        debugEdits++;
     }
 
     private static Field spawner;
@@ -151,7 +149,7 @@ public final class Look116Client {
             }
             return s.toString();
         } catch (Exception e) {
-            return null;
+            return null; // the server thread changed the world's lists while they were read: no line this frame
         }
     }
 
@@ -170,7 +168,7 @@ public final class Look116Client {
         return true;
     }
 
-    private static java.lang.reflect.Field futureMc;
+    private static Field futureMc;
     private static boolean futureMcLooked;
 
     /**
@@ -181,9 +179,9 @@ public final class Look116Client {
     static void hideFutureMc() {
         if (!futureMcLooked) {
             futureMcLooked = true;
-            if (net.minecraftforge.fml.common.Loader.isModLoaded("futuremc")) {
+            if (Loader.isModLoaded("futuremc")) {
                 try {
-                    java.lang.reflect.Field f = Class.forName("thedarkcolour.futuremc.client.ClientEvents")
+                    Field f = Class.forName("thedarkcolour.futuremc.client.ClientEvents")
                             .getDeclaredField("showGameModeSwitcher");
                     f.setAccessible(true);
                     futureMc = f;
@@ -230,7 +228,7 @@ public final class Look116Client {
         try {
             return mc.getSaveLoader().getSaveList().isEmpty();
         } catch (Exception e) {
-            return false;
+            return false; // the saves folder cannot be read: the world list opens and says so
         }
     }
 
@@ -276,7 +274,6 @@ public final class Look116Client {
             }
             if (noWorlds(Minecraft.getMinecraft())) {
                 event.setGui(new GuiCreateWorld(null));
-                createWorldRedirects++;
             }
         }
     }
@@ -296,7 +293,7 @@ public final class Look116Client {
         mc.getTextureManager().bindTexture(NAUSEA);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_TEX);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
         buffer.pos(x, y + h, -90.0).tex(0.0, 1.0).endVertex();
         buffer.pos(x + w, y + h, -90.0).tex(1.0, 1.0).endVertex();
         buffer.pos(x + w, y, -90.0).tex(1.0, 0.0).endVertex();
@@ -308,6 +305,5 @@ public final class Look116Client {
         GlStateManager.disableBlend();
         GlStateManager.depthMask(true);
         GlStateManager.enableDepth();
-        nauseaFrames++;
     }
 }

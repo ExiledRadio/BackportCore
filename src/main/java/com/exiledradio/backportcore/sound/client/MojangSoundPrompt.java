@@ -38,7 +38,7 @@ public final class MojangSoundPrompt {
     private static final int WAIT = 60;
 
     /** For the client self-test: the last line put in chat. */
-    public static volatile String lastSaid = "";
+    private static volatile String lastSaid = "";
 
     /** Whether the player saw that a download runs: only then is its end worth a line. */
     private static volatile boolean announced;
@@ -143,5 +143,10 @@ public final class MojangSoundPrompt {
         if (mc.ingameGUI != null && mc.world != null) {
             mc.ingameGUI.getChatGUI().printChatMessage(text);
         }
+    }
+
+    /** For Core's self-tests: {@link #lastSaid}. */
+    public static String lastSaidForTests() {
+        return lastSaid;
     }
 }

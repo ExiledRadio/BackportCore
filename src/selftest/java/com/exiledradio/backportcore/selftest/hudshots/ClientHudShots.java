@@ -264,7 +264,7 @@ final class ClientHudShots {
         if (this.ticks == 0) {
             this.airPosts = 0;
             this.sceneFrames = 0;
-            this.bubblesAtStart = AirBubbles.frames;
+            this.bubblesAtStart = AirBubbles.framesForTests();
         }
         this.sceneFrames++;
         if (++this.ticks < 10) {
@@ -274,7 +274,7 @@ final class ClientHudShots {
         String file = "hud-" + this.label + "-" + this.shot + ".png";
         ScreenShotHelper.saveScreenshot(mc.gameDir, file, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
         BackportCore.LOGGER.info("HUD SHOT {}: {} frames, Core bubbles drew {}, Post(AIR) fired {}, under water {}, air {}",
-                file, this.sceneFrames, AirBubbles.frames - this.bubblesAtStart, this.airPosts,
+                file, this.sceneFrames, AirBubbles.framesForTests() - this.bubblesAtStart, this.airPosts,
                 mc.player != null && mc.player.isInsideOfMaterial(net.minecraft.block.material.Material.WATER),
                 mc.player == null ? -1 : mc.player.getAir());
         this.shot = null;

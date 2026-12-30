@@ -18,7 +18,7 @@ import java.util.concurrent.FutureTask;
 public final class QuitHang {
 
     /** For the self-test: tasks done after the server stopped. */
-    public static volatile int late;
+    private static volatile int late;
 
     private QuitHang() {
     }
@@ -35,5 +35,9 @@ public final class QuitHang {
                 Util.runTask(task, BackportCore.LOGGER);
             }
         }
+    }
+
+    public static int late() {
+        return late;
     }
 }

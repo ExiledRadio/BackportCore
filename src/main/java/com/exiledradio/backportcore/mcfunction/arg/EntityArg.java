@@ -19,7 +19,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Today's {@code entity} argument (one or many, players only or not), {@code score_holder} and {@code game_profile}.
@@ -137,7 +139,7 @@ public final class EntityArg implements ArgumentType<Selector> {
         /**
          * @param tracked every name the scoreboard tracks, for {@code *}
          */
-        public Collection<String> names(Source s, java.util.function.Supplier<Collection<String>> tracked) throws CommandSyntaxException {
+        public Collection<String> names(Source s, Supplier<Collection<String>> tracked) throws CommandSyntaxException {
             if (all) {
                 return tracked.get();
             }
@@ -175,7 +177,7 @@ public final class EntityArg implements ArgumentType<Selector> {
             }
             // A UUID names that entity, as a selector would.
             try {
-                java.util.UUID.fromString(name);
+                UUID.fromString(name);
                 Selector s = Selector.read(new StringReader(name));
                 return new Holder(s, null, false);
             } catch (IllegalArgumentException e) {

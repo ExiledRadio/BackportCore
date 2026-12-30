@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -86,7 +87,7 @@ public final class DataPlacement {
      * @throws IllegalArgumentException for another placement type (the caller logs it) or a value 26.3 refuses
      */
     public static DataPlacement read(JsonObject p) {
-        String type = ModernPalette.full(p.get("type").getAsString());
+        String type = ResourceIds.full(p.get("type").getAsString());
         if (!"minecraft:random_spread".equals(type)) {
             throw new UnsupportedOperationException(type);
         }
@@ -133,7 +134,7 @@ public final class DataPlacement {
      * @since 1.9.0
      */
     public static DataPlacement readAny(JsonObject p) {
-        String type = ModernPalette.full(p.get("type").getAsString());
+        String type = ResourceIds.full(p.get("type").getAsString());
         if ("minecraft:dimension_origin".equals(type)) {
             DataPlacement middle = new DataPlacement(new ScatteredPlacement(64, 32, 0), 1.0F, FrequencyReduction.DEFAULT, 0, 0, 0, null, 0);
             middle.rings = ConcentricRings.ORIGIN;

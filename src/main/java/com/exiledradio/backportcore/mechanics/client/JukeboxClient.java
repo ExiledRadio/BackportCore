@@ -34,15 +34,15 @@ public final class JukeboxClient {
     private static final int HIDE_OTHER = 32;
     /** For the client tests: the last song played, {@code <pos> <sound> <description>}. */
     @Nullable
-    public static volatile String lastPlayed;
+    private static volatile String lastPlayed;
 
     private JukeboxClient() {
     }
 
     public static void init() {
         MinecraftForge.EVENT_BUS.register(new JukeboxClient());
-        Jukeboxes.client = (pos, sound, description) ->
-                Minecraft.getMinecraft().addScheduledTask(() -> play(pos, sound, description));
+        Jukeboxes.setClient((pos, sound, description) ->
+                Minecraft.getMinecraft().addScheduledTask(() -> play(pos, sound, description)));
     }
 
     private static void play(BlockPos pos, String sound, @Nullable JsonElement description) {
@@ -93,5 +93,10 @@ public final class JukeboxClient {
         if (song != null && song.description != null) {
             event.getToolTip().add(1, TextFormatting.GRAY + text(song.description).replace("\u00a7r", "\u00a7r" + TextFormatting.GRAY));
         }
+    }
+
+    @Nullable
+    public static String lastPlayed() {
+        return lastPlayed;
     }
 }

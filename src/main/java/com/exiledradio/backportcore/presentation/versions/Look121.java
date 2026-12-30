@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.versions;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.Feature;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.option.CycleOption;
 import com.exiledradio.backportcore.presentation.option.OptionScreen;
@@ -77,14 +78,16 @@ public final class Look121 {
         // 1.21.2: Video Settings has Reduce FPS when after VSync; Accessibility Settings ends with the outline.
         INACTIVITY_FPS_LIMIT.valueTooltips("options.inactivityFpsLimit.minimized.tooltip", "options.inactivityFpsLimit.afk.tooltip");
         HIGH_CONTRAST_OUTLINE.tooltip("options.accessibility.high_contrast_block_outline.tooltip");
-        INACTIVITY_FPS_LIMIT.feature(com.exiledradio.backportcore.presentation.Feature.REDUCE_FPS_WHEN_INACTIVE);
-        HIGH_CONTRAST_OUTLINE.feature(com.exiledradio.backportcore.presentation.Feature.HIGH_CONTRAST_OUTLINE);
-        INVERT_MOUSE_X.feature(com.exiledradio.backportcore.presentation.Feature.INVERT_MOUSE_X);
-        SPRINT_WINDOW.feature(com.exiledradio.backportcore.presentation.Feature.SPRINT_WINDOW);
-        SAVE_CHAT_DRAFTS.feature(com.exiledradio.backportcore.presentation.Feature.CHAT_DRAFTS);
+        INACTIVITY_FPS_LIMIT.feature(Feature.REDUCE_FPS_WHEN_INACTIVE);
+        HIGH_CONTRAST_OUTLINE.feature(Feature.HIGH_CONTRAST_OUTLINE);
+        INVERT_MOUSE_X.feature(Feature.INVERT_MOUSE_X);
+        SPRINT_WINDOW.feature(Feature.SPRINT_WINDOW);
+        SAVE_CHAT_DRAFTS.feature(Feature.CHAT_DRAFTS);
         Presentation.core("1.21.2")
-                .replaceAsset("textures/gui/sprites/container/slot_highlight_back.png", look("1.21.2", "textures/gui/sprites/container/slot_highlight_back.png"))
-                .replaceAsset("textures/gui/sprites/container/slot_highlight_front.png", look("1.21.2", "textures/gui/sprites/container/slot_highlight_front.png"))
+                .replaceAsset("textures/gui/sprites/container/slot_highlight_back.png",
+                        look("1.21.2", "textures/gui/sprites/container/slot_highlight_back.png"))
+                .replaceAsset("textures/gui/sprites/container/slot_highlight_front.png",
+                        look("1.21.2", "textures/gui/sprites/container/slot_highlight_front.png"))
                 .option(INACTIVITY_FPS_LIMIT.after("ENABLE_VSYNC"))
                 .option(HIGH_CONTRAST_OUTLINE);
 

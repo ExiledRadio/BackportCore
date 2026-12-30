@@ -1,12 +1,16 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
+import com.exiledradio.backportcore.light.LateLight;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
+import com.exiledradio.backportcore.waterlog.WaterloggingEvent;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.BlockStaticLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -15,12 +19,20 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldType;
+import net.minecraft.world.chunk.Chunk;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import javax.annotation.Nullable;
 
 /**
- * What Backport Core's built-in waterlogging patches call (P106 to P115, {@code asm.BuiltinWaterTransformer}). Every
+ * What Backport Core's built-in waterlogging patches call (P106 to P118, {@code asm.BuiltinWaterTransformer}). Every
  * hook answers as if unpatched unless the built-in waterlogging is {@linkplain BuiltinWater#active() active} and the
  * position holds kept water. Never called with Fluidlogged API installed (nothing is patched then).
  */
@@ -50,8 +62,8 @@ public final class WaterHooks {
     }
 
     /** Per world: positions whose sponge drain was cancelled, and the world tick it was refused in. */
-    private static final java.util.Map<World, java.util.Map<Long, Long>> SPONGE_REFUSED =
-            new java.util.WeakHashMap<World, java.util.Map<Long, Long>>();
+    private static final Map<World, Map<Long, Long>> SPONGE_REFUSED =
+            new WeakHashMap<World, Map<Long, Long>>();
 
     /**
      * P113, each {@code getBlockState} of {@code BlockSponge.absorb}: as {@link #view}, but kept water reads as water
@@ -69,18 +81,18 @@ public final class WaterHooks {
             World world = (World) access;
             long now = world.getTotalWorldTime();
             synchronized (SPONGE_REFUSED) {
-                java.util.Map<Long, Long> refused = SPONGE_REFUSED.get(world);
+                Map<Long, Long> refused = SPONGE_REFUSED.get(world);
                 Long at = refused == null ? null : refused.get(pos.toLong());
                 if (at != null && at == now) {
                     return state;
                 }
             }
-            if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state,
-                    com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.SPONGE, null)) {
+            if (!WaterloggingEvent.drain(world, pos, state,
+                    WaterloggingEvent.Cause.SPONGE, null)) {
                 synchronized (SPONGE_REFUSED) {
-                    java.util.Map<Long, Long> refused = SPONGE_REFUSED.get(world);
+                    Map<Long, Long> refused = SPONGE_REFUSED.get(world);
                     if (refused == null) {
-                        refused = new java.util.HashMap<Long, Long>();
+                        refused = new HashMap<Long, Long>();
                         SPONGE_REFUSED.put(world, refused);
                     }
                     if (refused.size() > 4096) {
@@ -129,8 +141,8 @@ public final class WaterHooks {
     }
 
     /** The liquids ticking on this thread (P118), innermost last. */
-    private static final ThreadLocal<java.util.ArrayDeque<BlockPos>> LIQUID_AT =
-            ThreadLocal.withInitial(java.util.ArrayDeque::new);
+    private static final ThreadLocal<ArrayDeque<BlockPos>> LIQUID_AT =
+            ThreadLocal.withInitial(ArrayDeque::new);
 
     /** P118, head of {@code BlockDynamicLiquid.updateTick}. */
     public static void enterLiquid(BlockPos pos) {
@@ -142,14 +154,14 @@ public final class WaterHooks {
      * rethrows), so a liquid's position never outlives its tick.
      */
     public static void leaveLiquid() {
-        java.util.ArrayDeque<BlockPos> stack = LIQUID_AT.get();
+        ArrayDeque<BlockPos> stack = LIQUID_AT.get();
         if (!stack.isEmpty()) {
             stack.pop();
         }
     }
 
     /** @return the side of {@code from} that faces {@code to}, or null if they are not neighbors */
-    @javax.annotation.Nullable
+    @Nullable
     static EnumFacing adjacent(BlockPos from, BlockPos to) {
         int dx = to.getX() - from.getX();
         int dy = to.getY() - from.getY();
@@ -211,7 +223,7 @@ public final class WaterHooks {
     }
 
     /** P107c, after that packet: if the break is refused, the block comes back with its water (a break clears it again). */
-    public static void toldBroken(World world, net.minecraft.entity.player.EntityPlayerMP player, BlockPos pos) {
+    public static void toldBroken(World world, EntityPlayerMP player, BlockPos pos) {
         if (waterlogged(world, pos, world.getBlockState(pos))) {
             WaterNetwork.tell(player, pos, true);
         }
@@ -280,36 +292,7 @@ public final class WaterHooks {
             return state;
         }
         if (had) {
-            if ((flags & BuiltinWater.DRY) == 0 && holder && Holders.canHold(state, world, pos)) {
-                if (!world.isRemote) {
-                    // The holder changed state, maybe with no neighbor update (a trapdoor opens with block flag 2):
-                    // its water looks again for the faces it may now flow out of, as 26.3's water ticks on a shape change.
-                    WaterTicks.schedule(world, pos);
-                    if (world.getBlockState(pos) != state) {
-                        recheckNeighborWater(world, pos, state);
-                    }
-                }
-                return state;
-            }
-            if (local) {
-                store.predict(pos, false);
-            } else {
-                store.set(pos, false);
-            }
-            pend(world, pos, false, flags);
-            if (world.captureBlockSnapshots && !world.isRemote) {
-                // A placement Forge may undo: its BlockSnapshot carries no water, so remember it for the restore.
-                synchronized (SNAPSHOT_DRY) {
-                    SNAPSHOT_DRY.add(new Pending(world, pos.toImmutable(), true, flags));
-                    snapshotCount = SNAPSHOT_DRY.size();
-                }
-            }
-            if ((local || !world.isRemote && !Population.active()) && (flags & BuiltinWater.DRY) == 0
-                    && state.getMaterial() == Material.AIR) {
-                // Air set by world generation is air, as a feature's setBlock of air is (no destroyBlock leaving water).
-                return ((flags & 1) != 0 ? Blocks.FLOWING_WATER : Blocks.WATER).getDefaultState();
-            }
-            return state;
+            return overWater(world, pos, state, flags, store, holder, local);
         }
         if (world.isRemote && !local || world.provider.doesWaterVaporize()) {
             return state;
@@ -345,6 +328,41 @@ public final class WaterHooks {
         return state;
     }
 
+    /** A block set where water is kept: it keeps the water, or the water goes and air becomes water again. */
+    private static IBlockState overWater(World world, BlockPos pos, IBlockState state, int flags, ChunkWater store, boolean holder,
+            boolean local) {
+        if ((flags & BuiltinWater.DRY) == 0 && holder && Holders.canHold(state, world, pos)) {
+            if (!world.isRemote) {
+                // The holder changed state, maybe with no neighbor update (a trapdoor opens with block flag 2):
+                // its water looks again for the faces it may now flow out of, as 26.3's water ticks on a shape change.
+                WaterTicks.schedule(world, pos);
+                if (world.getBlockState(pos) != state) {
+                    recheckNeighborWater(world, pos, state);
+                }
+            }
+            return state;
+        }
+        if (local) {
+            store.predict(pos, false);
+        } else {
+            store.set(pos, false);
+        }
+        pend(world, pos, false, flags);
+        if (world.captureBlockSnapshots && !world.isRemote) {
+            // A placement Forge may undo: its BlockSnapshot carries no water, so remember it for the restore.
+            synchronized (SNAPSHOT_DRY) {
+                SNAPSHOT_DRY.add(new Pending(world, pos.toImmutable(), true, flags));
+                snapshotCount = SNAPSHOT_DRY.size();
+            }
+        }
+        if ((local || !world.isRemote && !Population.active()) && (flags & BuiltinWater.DRY) == 0
+                && state.getMaterial() == Material.AIR) {
+            // Air set by world generation is air, as a feature's setBlock of air is (no destroyBlock leaving water).
+            return ((flags & 1) != 0 ? Blocks.FLOWING_WATER : Blocks.WATER).getDefaultState();
+        }
+        return state;
+    }
+
     /** Server: a block that can hold water goes into a source dry, where the placing player's client may have kept it. */
     private static void placedDry(World world, BlockPos pos) {
         if (!Population.active() && BuiltinWater.isSource(world.getBlockState(pos))) {
@@ -366,12 +384,12 @@ public final class WaterHooks {
                 continue;
             }
             IBlockState there = world.getBlockState(next);
-            if (there.getMaterial() != Material.WATER || !(there.getBlock() instanceof net.minecraft.block.BlockLiquid)
-                    || there.getValue(net.minecraft.block.BlockLiquid.LEVEL) == 0) {
+            if (there.getMaterial() != Material.WATER || !(there.getBlock() instanceof BlockLiquid)
+                    || there.getValue(BlockLiquid.LEVEL) == 0) {
                 continue;
             }
             BlockPos at = next.toImmutable();
-            if (there.getBlock() instanceof net.minecraft.block.BlockStaticLiquid) {
+            if (there.getBlock() instanceof BlockStaticLiquid) {
                 there.neighborChanged(world, at, state.getBlock(), pos);
             } else {
                 world.scheduleUpdate(at, there.getBlock(), there.getBlock().tickRate(world));
@@ -384,12 +402,12 @@ public final class WaterHooks {
      * generating it, as vanilla does a few instructions later), unless vanilla refuses the position first; on a client,
      * only a loaded chunk (an unloaded one is the empty chunk, which keeps nothing).
      */
-    @javax.annotation.Nullable
+    @Nullable
     private static ChunkWater setStore(World world, BlockPos pos) {
         if (world.isRemote) {
             return BuiltinWater.store(world, pos);
         }
-        if (world.isOutsideBuildHeight(pos) || world.getWorldInfo().getTerrainType() == net.minecraft.world.WorldType.DEBUG_ALL_BLOCK_STATES) {
+        if (world.isOutsideBuildHeight(pos) || world.getWorldInfo().getTerrainType() == WorldType.DEBUG_ALL_BLOCK_STATES) {
             return null;
         }
         return WaterStore.of(world.getChunk(pos));
@@ -481,7 +499,7 @@ public final class WaterHooks {
             if (!world.isAreaLoaded(p.pos, 17, false)) {
                 // setBlockState's own light check was skipped (area not loaded, as while chunks generate), and kept
                 // water can change the block's light (a sea pickle glows only with it): check it once the area is in.
-                com.exiledradio.backportcore.light.LateLight.later(world, p.pos);
+                LateLight.later(world, p.pos);
             }
         } else {
             world.markBlockRangeForRenderUpdate(p.pos, p.pos);
@@ -518,7 +536,7 @@ public final class WaterHooks {
     }
 
     /** P117b, {@code Chunk.getBlockLightOpacity(x, y, z)} (x, z inside the chunk): as {@link #opacity}. */
-    public static int chunkOpacity(int opacity, net.minecraft.world.chunk.Chunk chunk, int x, int y, int z) {
+    public static int chunkOpacity(int opacity, Chunk chunk, int x, int y, int z) {
         if (!BuiltinWater.active() || opacity >= waterOpacity()) {
             return opacity;
         }
@@ -603,8 +621,8 @@ public final class WaterHooks {
 
     private static final ThreadLocal<boolean[]> CARRYING = ThreadLocal.withInitial(() -> new boolean[1]);
     /** Per world: where a moving block carries water to, and the world tick it set out. */
-    private static final java.util.Map<World, java.util.Map<BlockPos, Long>> CARRIED =
-            new java.util.WeakHashMap<World, java.util.Map<BlockPos, Long>>();
+    private static final Map<World, Map<BlockPos, Long>> CARRIED =
+            new WeakHashMap<World, Map<BlockPos, Long>>();
     private static volatile int carriedCount;
 
     /**
@@ -632,7 +650,7 @@ public final class WaterHooks {
             carrying[0] = false;
             if (!world.isRemote) {
                 synchronized (CARRIED) {
-                    CARRIED.computeIfAbsent(world, w -> new java.util.HashMap<BlockPos, Long>())
+                    CARRIED.computeIfAbsent(world, w -> new HashMap<BlockPos, Long>())
                             .put(pos.toImmutable(), world.getTotalWorldTime());
                     carriedCount = countCarried();
                 }
@@ -643,7 +661,7 @@ public final class WaterHooks {
 
     private static boolean takeCarried(World world, BlockPos pos) {
         synchronized (CARRIED) {
-            java.util.Map<BlockPos, Long> map = CARRIED.get(world);
+            Map<BlockPos, Long> map = CARRIED.get(world);
             Long at = map == null ? null : map.remove(pos);
             if (at == null) {
                 return false;
@@ -656,7 +674,7 @@ public final class WaterHooks {
     /** Drops the world's carried water older than {@link #CARRY_TICKS}, or all of it ({@code all}: the world unloads). */
     private static void expireCarried(World world, boolean all) {
         synchronized (CARRIED) {
-            java.util.Map<BlockPos, Long> map = CARRIED.get(world);
+            Map<BlockPos, Long> map = CARRIED.get(world);
             if (map == null) {
                 return;
             }
@@ -676,7 +694,7 @@ public final class WaterHooks {
     /** Held under {@code CARRIED}'s lock. */
     private static int countCarried() {
         int n = 0;
-        for (java.util.Map<BlockPos, Long> map : CARRIED.values()) {
+        for (Map<BlockPos, Long> map : CARRIED.values()) {
             n += map.size();
         }
         return n;

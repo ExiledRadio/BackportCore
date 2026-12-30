@@ -9,6 +9,7 @@ import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.MovingSound;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -236,7 +237,7 @@ public final class PackSounds {
         JsonObject o = e.getAsJsonObject();
         if (!o.has("sound")) {
             boolean creative = s.mc.player.capabilities.isCreativeMode && s.mc.player.capabilities.allowFlying;
-            JsonElement pick = s.mc.player.isInsideOfMaterial(net.minecraft.block.material.Material.WATER) && o.has("underwater") ? o.get("underwater")
+            JsonElement pick = s.mc.player.isInsideOfMaterial(Material.WATER) && o.has("underwater") ? o.get("underwater")
                     : creative && o.has("creative") ? o.get("creative") : o.get("default");
             if (pick == null) {
                 return;

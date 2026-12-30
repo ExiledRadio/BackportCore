@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.gamerules.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.gamerules.NewWorldRules;
+import com.exiledradio.backportcore.presentation.client.CreateWorldTabs;
 import com.exiledradio.backportcore.presentation.client.OptionWidgets;
 
 import net.minecraft.client.Minecraft;
@@ -17,8 +18,10 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -37,7 +40,7 @@ public final class GameRulesClient {
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onInit(GuiScreenEvent.InitGuiEvent.Post event) {
         if (!(event.getGui() instanceof GuiCreateWorld) || !GameRulesScreen.available()
-                || com.exiledradio.backportcore.presentation.client.CreateWorldTabs.applies(event.getGui())) {
+                || CreateWorldTabs.applies(event.getGui())) {
             return; // 1.19.4's tabbed screen has its own Game Rules button, on the More tab
         }
         final GuiScreen gui = event.getGui();
@@ -56,7 +59,7 @@ public final class GameRulesClient {
     @SubscribeEvent
     public void onDraw(GuiScreenEvent.DrawScreenEvent.Pre event) {
         if (event.getGui() instanceof GuiCreateWorld) {
-            java.util.List<GuiButton> buttons = buttons(event.getGui());
+            List<GuiButton> buttons = buttons(event.getGui());
             if (buttons != null) {
                 boolean main = mainPage(buttons);
                 for (GuiButton b : buttons) {
@@ -85,7 +88,7 @@ public final class GameRulesClient {
         }
     }
 
-    public static boolean mainPage(java.util.List<GuiButton> buttons) {
+    public static boolean mainPage(List<GuiButton> buttons) {
         for (GuiButton b : buttons) {
             if (b.id == 2) {
                 return b.visible;
@@ -119,17 +122,18 @@ public final class GameRulesClient {
     }
 
     @Nullable
-    private static java.lang.reflect.Field buttonList;
+    private static Field buttonList;
 
     @Nullable
     @SuppressWarnings("unchecked")
-    public static java.util.List<GuiButton> buttons(GuiScreen gui) {
+    public static List<GuiButton> buttons(GuiScreen gui) {
         try {
             if (buttonList == null) {
                 buttonList = ReflectionHelper.findField(GuiScreen.class, "buttonList", "field_146292_n");
             }
-            return (java.util.List<GuiButton>) buttonList.get(gui);
+            return (List<GuiButton>) buttonList.get(gui);
         } catch (Exception e) {
+            // No list to add to: the screen keeps its own buttons.
             return null;
         }
     }

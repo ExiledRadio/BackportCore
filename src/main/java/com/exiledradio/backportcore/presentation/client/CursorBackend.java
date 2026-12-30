@@ -16,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -93,7 +94,7 @@ final class CursorBackend {
         if (getWindow != null) {
             return new Glfw((Long) getWindow.invoke(null));
         }
-        return new Lwjgl2(System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows"));
+        return new Lwjgl2(System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows"));
     }
 
     /** Cleanroom: GLFW's standard cursors. */

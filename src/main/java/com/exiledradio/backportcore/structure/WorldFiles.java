@@ -1,16 +1,27 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFolders;
+import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.PackFormats;
 import com.exiledradio.backportcore.datapack.PackMeta;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 
 import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nullable;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The running world's own structure files, for what a jigsaw block builds in game: templates a 1.12.2 structure block
@@ -85,8 +96,8 @@ public final class WorldFiles {
      *
      * @return id ({@code <ns>:<path>}, without the extension) to the file, in the order found
      */
-    public static java.util.Map<ResourceLocation, File> list(String folder, String ext) {
-        java.util.Map<ResourceLocation, File> out = new java.util.LinkedHashMap<ResourceLocation, File>();
+    public static Map<ResourceLocation, File> list(String folder, String ext) {
+        Map<ResourceLocation, File> out = new LinkedHashMap<ResourceLocation, File>();
         File root = root();
         if (root == null) {
             return out;
@@ -99,7 +110,7 @@ public final class WorldFiles {
         return out;
     }
 
-    private static void walk(File dir, String path, String ns, String ext, java.util.Map<ResourceLocation, File> out) {
+    private static void walk(File dir, String path, String ns, String ext, Map<ResourceLocation, File> out) {
         for (PackFolders.Child child : PackFolders.list(dir)) {
             File c = child.file;
             if (child.directory) {
@@ -120,9 +131,9 @@ public final class WorldFiles {
     /** A world data pack's file and the format it is written for. Since 1.8.0. */
     public static final class Sourced {
         public final File file;
-        public final com.exiledradio.backportcore.datapack.PackFormat format;
+        public final PackFormat format;
 
-        Sourced(File file, com.exiledradio.backportcore.datapack.PackFormat format) {
+        Sourced(File file, PackFormat format) {
             this.file = file;
             this.format = format;
         }
@@ -139,7 +150,7 @@ public final class WorldFiles {
             return null;
         }
         List<PackRepository.Pack> packs = PackRepository.worldPacks(root);
-        com.exiledradio.backportcore.datapack.PackFormat claimed = com.exiledradio.backportcore.datapack.PackFormats.claimed();
+        PackFormat claimed = PackFormats.claimed();
         String rel = "data/" + id.getNamespace() + "/" + folder + "/" + id.getPath() + ext;
         for (int i = packs.size() - 1; i >= 0; i--) {
             PackRepository.Pack p = packs.get(i);
@@ -156,7 +167,7 @@ public final class WorldFiles {
             }
             File f = new File(base, rel);
             if (PackFolders.isFile(f)) {
-                com.exiledradio.backportcore.datapack.PackFormat own = p.meta.baseFormat();
+                PackFormat own = p.meta.baseFormat();
                 return new Sourced(f, own == null ? claimed : own);
             }
         }
@@ -174,7 +185,7 @@ public final class WorldFiles {
         if (root == null || !PackRepository.active()) {
             return out;
         }
-        com.exiledradio.backportcore.datapack.PackFormat claimed = com.exiledradio.backportcore.datapack.PackFormats.claimed();
+        PackFormat claimed = PackFormats.claimed();
         for (PackRepository.Pack p : PackRepository.worldPacks(root)) {
             if (!p.enabled() || !PackFolders.isDirectory(p.file)) {
                 continue;
@@ -182,7 +193,7 @@ public final class WorldFiles {
             File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
             File f = new File(base, rel);
             if (PackFolders.isFile(f)) {
-                com.exiledradio.backportcore.datapack.PackFormat own = p.meta.baseFormat();
+                PackFormat own = p.meta.baseFormat();
                 out.add(new Sourced(f, own == null ? claimed : own));
             }
             for (PackMeta.Overlay o : p.overlays()) {
@@ -199,22 +210,22 @@ public final class WorldFiles {
      * The world's packs' JSON objects of these folders: the topmost pack's copy of each id, a later folder's over an
      * earlier one's. Empty with data packs off or no world open. Since 1.9.0.
      */
-    public static java.util.Map<ResourceLocation, DataPacks.Sourced> json(String... folders) {
-        java.util.Map<ResourceLocation, DataPacks.Sourced> out = new java.util.LinkedHashMap<ResourceLocation, DataPacks.Sourced>();
+    public static Map<ResourceLocation, DataPacks.Sourced> json(String... folders) {
+        Map<ResourceLocation, DataPacks.Sourced> out = new LinkedHashMap<ResourceLocation, DataPacks.Sourced>();
         for (String folder : folders) {
             for (ResourceLocation id : list(folder, ".json").keySet()) {
                 Sourced s = dataSourced(folder, id, ".json");
                 if (s == null) {
                     continue;
                 }
-                try (java.io.Reader r = new java.io.InputStreamReader(PackFolders.open(s.file), java.nio.charset.StandardCharsets.UTF_8)) {
-                    com.google.gson.JsonElement json = new com.google.gson.JsonParser().parse(r);
+                try (Reader r = new InputStreamReader(PackFolders.open(s.file), StandardCharsets.UTF_8)) {
+                    JsonElement json = new JsonParser().parse(r);
                     if (json.isJsonObject()) {
                         out.remove(id);
                         out.put(id, DataPacks.Sourced.of(json, s.format));
                     }
-                } catch (java.io.IOException | RuntimeException e) {
-                    com.exiledradio.backportcore.BackportCore.LOGGER.error("Could not read world data pack file {}.", s.file, e);
+                } catch (IOException | RuntimeException e) {
+                    BackportCore.LOGGER.error("Could not read world data pack file {}.", s.file, e);
                 }
             }
         }

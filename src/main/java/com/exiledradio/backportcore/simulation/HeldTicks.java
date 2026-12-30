@@ -35,8 +35,8 @@ import java.util.WeakHashMap;
 public final class HeldTicks {
 
     /** For the self-tests: ticks waiting now, and put back. */
-    public static volatile int held;
-    public static volatile long released;
+    private static volatile int held;
+    private static volatile long released;
 
     private static final Map<World, Long2ObjectOpenHashMap<ChunkTicks>> WORLDS = new WeakHashMap<World, Long2ObjectOpenHashMap<ChunkTicks>>();
 
@@ -207,5 +207,13 @@ public final class HeldTicks {
                 }
             }
         }
+    }
+
+    public static int held() {
+        return held;
+    }
+
+    public static long released() {
+        return released;
     }
 }

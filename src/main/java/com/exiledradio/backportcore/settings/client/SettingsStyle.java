@@ -1,8 +1,10 @@
 package com.exiledradio.backportcore.settings.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.settings.BiomeWeightsPage;
 import com.exiledradio.backportcore.settings.Family;
 import com.exiledradio.backportcore.settings.SettingsModel;
+import com.exiledradio.backportcore.worldgen.BiomeWeights;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -12,11 +14,14 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import org.lwjgl.opengl.GL11;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -57,7 +62,7 @@ final class SettingsStyle {
         if (key != null && I18n.hasKey(key)) {
             return I18n.format(key);
         }
-        com.exiledradio.backportcore.worldgen.BiomeWeights.Registered biome = com.exiledradio.backportcore.settings.BiomeWeightsPage.biome(e);
+        BiomeWeights.Registered biome = BiomeWeightsPage.biome(e);
         return words(biome != null ? biome.biome : e.name);
     }
 
@@ -75,7 +80,7 @@ final class SettingsStyle {
         if (I18n.hasKey(key)) {
             return lines(I18n.format(key));
         }
-        if (com.exiledradio.backportcore.settings.BiomeWeightsPage.biome(e) != null) {
+        if (BiomeWeightsPage.biome(e) != null) {
             // A biome's row: its own line (where it differs), then what every weight means.
             String own = e.langKey() + ".short";
             String all = lines(I18n.format("backportcore.settings.biomes.tooltip"));
@@ -140,7 +145,7 @@ final class SettingsStyle {
             case LIST:
                 return v.length == 0 ? I18n.format("backportcore.settings.list.empty") : String.join(", ", v);
             default:
-                if (e.bound != null && com.exiledradio.backportcore.settings.BiomeWeightsPage.biome(e) != null) {
+                if (e.bound != null && BiomeWeightsPage.biome(e) != null) {
                     return weight(v[0]);
                 }
                 return v[0];
@@ -251,6 +256,7 @@ final class SettingsStyle {
             try {
                 meta = Integer.parseInt(id.substring(at + 1));
             } catch (NumberFormatException ignored) {
+                // not a number after the @: the item without metadata
             }
         }
         Item item = item(name);
@@ -260,7 +266,7 @@ final class SettingsStyle {
             int colon = name.indexOf(':');
             String path = colon >= 0 ? name.substring(colon + 1) : name;
             String namespace = colon >= 0 ? name.substring(0, colon) : "minecraft";
-            for (com.exiledradio.backportcore.settings.Family.Member m : com.exiledradio.backportcore.settings.Family.MEMBERS) {
+            for (Family.Member m : Family.MEMBERS) {
                 if (!m.modid.equals(namespace) && (item = item(m.modid + ":" + path)) != null) {
                     break;
                 }
@@ -274,22 +280,22 @@ final class SettingsStyle {
     /** @return the registered item, or a registered block's item, by name; null for neither */
     private static Item item(String name) {
         Item item = Item.getByNameOrId(name);
-        if (item == null || item == net.minecraft.init.Items.AIR) {
+        if (item == null || item == Items.AIR) {
             Block block = Block.getBlockFromName(name);
             item = block == null ? null : Item.getItemFromBlock(block);
         }
-        return item == null || item == net.minecraft.init.Items.AIR ? null : item;
+        return item == null || item == Items.AIR ? null : item;
     }
 
     static void item(Minecraft mc, ItemStack stack, int x, int y) {
         // A model of several parts (a backpack) needs depth testing, or its back faces draw over its front.
         // Clearing depth afterwards keeps the icon from hiding panels drawn later at a lower z.
-        boolean depth = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
+        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         GlStateManager.enableDepth();
         RenderHelper.enableGUIStandardItemLighting();
         mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
         RenderHelper.disableStandardItemLighting();
-        GlStateManager.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
         if (!depth) {
             GlStateManager.disableDepth();
         }

@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.datapack.registry.MobVariants;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.mcfunction.arg.Slots;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -13,13 +14,19 @@ import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
+import net.minecraft.entity.monster.AbstractIllager;
+import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagString;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
@@ -41,7 +48,7 @@ public final class EntityTests {
 
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent event) {
-        net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (event.phase != TickEvent.Phase.END || server == null || server.getPlayerList() == null) {
             return;
         }
@@ -148,12 +155,12 @@ public final class EntityTests {
         NBTTagCompound tag = entity.writeToNBT(new NBTTagCompound());
         // Village & Pillage's raiders: PatrolLeader, and the raid's id in Forge's entity data.
         NBTBase id = find(tag, "RaidId");
-        boolean raid = id instanceof net.minecraft.nbt.NBTPrimitive && ((net.minecraft.nbt.NBTPrimitive) id).getInt() > 0;
+        boolean raid = id instanceof NBTPrimitive && ((NBTPrimitive) id).getInt() > 0;
         NBTBase leads = find(tag, "RaidLeader");
         boolean captain = tag.getBoolean("PatrolLeader")
-                || leads instanceof net.minecraft.nbt.NBTPrimitive && ((net.minecraft.nbt.NBTPrimitive) leads).getByte() != 0;
-        if (!raid && !tag.hasKey("PatrolLeader") && !(entity instanceof net.minecraft.entity.monster.AbstractIllager)
-                && !(entity instanceof net.minecraft.entity.monster.EntityWitch)) {
+                || leads instanceof NBTPrimitive && ((NBTPrimitive) leads).getByte() != 0;
+        if (!raid && !tag.hasKey("PatrolLeader") && !(entity instanceof AbstractIllager)
+                && !(entity instanceof EntityWitch)) {
             return false;
         }
         return raid == (t.has("has_raid") && t.get("has_raid").getAsBoolean())
@@ -169,8 +176,8 @@ public final class EntityTests {
             }
             String name = ModernLoot.name(e.getKey());
             if ("custom_name".equals(name)) {
-                if (!entity.hasCustomName() || !com.exiledradio.backportcore.mcfunction.text.Texts.build(e.getValue()).getUnformattedText()
-                        .equals(net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(entity.getCustomNameTag()))) {
+                if (!entity.hasCustomName() || !Texts.build(e.getValue()).getUnformattedText()
+                        .equals(TextFormatting.getTextWithoutFormattingCodes(entity.getCustomNameTag()))) {
                     return false;
                 }
                 continue;

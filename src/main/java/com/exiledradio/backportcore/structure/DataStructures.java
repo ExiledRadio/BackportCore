@@ -1,16 +1,15 @@
 package com.exiledradio.backportcore.structure;
 
-import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.locate.StructureLocate;
-import com.exiledradio.backportcore.terrain.TerrainHeights;
 import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.util.ResourceIds;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
@@ -20,13 +19,11 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.structure.MapGenStructureIO;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraft.world.gen.structure.template.TemplateManager;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
@@ -34,7 +31,6 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -60,7 +56,7 @@ import java.util.function.IntBinaryOperator;
  * ({@code concentric_rings}), other structure types (vanilla's hardcoded ones), structure ids a backport already
  * generates, and ids or sets in the config's blacklist.
  *
- * <p>Since 1.9.0 (Phase W1) a pack's {@code minecraft:jigsaw} structure under an id a backport or 1.12.2 already
+ * <p>Since 1.9.0 a pack's {@code minecraft:jigsaw} structure under an id a backport or 1.12.2 already
  * generates ({@code minecraft:stronghold}, {@code minecraft:pillager_outpost}) replaces that generator, as on later
  * versions ({@link StructureOverrides}): the pack's set places it, or 26.3's vanilla set where the pack has none
  * (its other members stay the old generators', and still win the draw where 26.3 would pick them). A pack's vanilla
@@ -76,24 +72,25 @@ public final class DataStructures {
 
     public static final String START_NAME = "BCData";
     public static final String PIECE_NAME = "BCDataPiece";
-
     /** 26.3's {@code JigsawStructure.MAX_TOTAL_STRUCTURE_RANGE}. */
     public static final int MAX_RANGE = 128;
-
-    private static final Map<ResourceLocation, JigsawDef> STRUCTURES = new LinkedHashMap<ResourceLocation, JigsawDef>();
-    private static final Map<ResourceLocation, SetDef> SETS = new LinkedHashMap<ResourceLocation, SetDef>();
+    static final Map<ResourceLocation, JigsawDef> STRUCTURES = new LinkedHashMap<ResourceLocation, JigsawDef>();
+    static final Map<ResourceLocation, SetDef> SETS = new LinkedHashMap<ResourceLocation, SetDef>();
     /** 26.3's vanilla sets' placements, for an exclusion zone around a set no file here has. */
-    private static final Map<ResourceLocation, DataPlacement> VANILLA_SETS = new LinkedHashMap<ResourceLocation, DataPlacement>();
+    static final Map<ResourceLocation, DataPlacement> VANILLA_SETS = new LinkedHashMap<ResourceLocation, DataPlacement>();
     /** 26.3's vanilla sets' members: id and weight, in file order. */
-    private static final Map<ResourceLocation, List<Member>> VANILLA_MEMBERS = new LinkedHashMap<ResourceLocation, List<Member>>();
-    private static final List<String> SKIPPED = new ArrayList<String>();
-    private static final Set<String> REPORTED = new HashSet<String>();
-    private static boolean spawnsRegistered;
+    static final Map<ResourceLocation, List<Member>> VANILLA_MEMBERS = new LinkedHashMap<ResourceLocation, List<Member>>();
+    static final List<String> SKIPPED = new ArrayList<String>();
+    static final Set<String> REPORTED = new HashSet<String>();
+    static boolean spawnsRegistered;
+    /** What the last load registered elsewhere, to take back; null before the first. */
+    @Nullable
+    private static RegistryMark mark;
+    /** The packs with world generation files the last load read, lowest first, each with those files' sizes and dates. */
+    private static List<String> loadedFrom = Collections.emptyList();
 
     private DataStructures() {
     }
-
-    // ---- what is read
 
     /** One {@code minecraft:jigsaw} structure: today's {@code JigsawStructure} and its {@code StructureSettings}. */
     public static final class JigsawDef {
@@ -121,8 +118,8 @@ public final class DataStructures {
         /** 1.12.2 dimensions it can start in: 0, -1, 1. */
         public final Set<Integer> dimensions;
         /** {@code spawn_overrides} by 1.12.2's creature type. */
-        final Map<EnumCreatureType, SpawnOverride> spawns;
-        /** True where this replaces the generator a backport or 1.12.2 has for the id (W1). */
+        final Map<EnumCreatureType, StructureSpawns.SpawnOverride> spawns;
+        /** True where this replaces the generator a backport or 1.12.2 has for the id. */
         boolean replaces;
 
         JigsawDef(ResourceLocation id, JsonObject s) {
@@ -132,7 +129,7 @@ public final class DataStructures {
                     ? TerrainAdaptation.Kind.valueOf(s.get("terrain_adaptation").getAsString().toUpperCase(Locale.ROOT))
                     : TerrainAdaptation.Kind.NONE;
             this.startPool = new ResourceLocation(s.get("start_pool").getAsString());
-            this.startJigsawName = s.has("start_jigsaw_name") ? ModernJigsaw.full(s.get("start_jigsaw_name").getAsString()) : null;
+            this.startJigsawName = s.has("start_jigsaw_name") ? ResourceIds.full(s.get("start_jigsaw_name").getAsString()) : null;
             this.size = s.get("size").getAsInt();
             if (this.size < 0 || this.size > 20) {
                 throw new IllegalArgumentException("size " + this.size + " is outside 0 to 20");
@@ -169,8 +166,8 @@ public final class DataStructures {
             }
             this.applyWaterlogging = !s.has("liquid_settings") || !"ignore_waterlogging".equals(s.get("liquid_settings").getAsString());
             this.step = s.has("step") ? StructureSteps.step(s.get("step").getAsString()) : StructureSteps.SURFACE_STRUCTURES;
-            this.dimensions = Collections.unmodifiableSet(dimensionsOf(this.biomes));
-            this.spawns = SpawnOverride.read(id, s.has("spawn_overrides") ? s.getAsJsonObject("spawn_overrides") : null);
+            this.dimensions = Collections.unmodifiableSet(DataStructureFiles.dimensionsOf(this.biomes));
+            this.spawns = StructureSpawns.SpawnOverride.read(id, s.has("spawn_overrides") ? s.getAsJsonObject("spawn_overrides") : null);
         }
 
         /** @return true if this replaces the generator a backport or 1.12.2 has for its id */
@@ -293,22 +290,22 @@ public final class DataStructures {
         return STRUCTURES.get(id);
     }
 
-    private static TerrainAdaptation.Kind adaptationOf(Start start) {
+    static TerrainAdaptation.Kind adaptationOf(Start start) {
         JigsawDef def = structure(new ResourceLocation(start.structure()));
         return def == null ? TerrainAdaptation.Kind.NONE : def.adaptation;
     }
 
     /** Whether a set can start anything in a world; a dimension the packs make has what its generator says. */
-    private static boolean in(SetDef set, World world) {
-        return in(set.dimensions, world) && com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.hasSet(world, set.id.toString());
+    static boolean in(SetDef set, World world) {
+        return in(set.dimensions, world) && PackWorlds.hasSet(world, set.id.toString());
     }
 
     /** Whether a world has a biome any structure of the set starts in: a pack may have hundreds of sets, each for one of its dozens of dimensions. */
-    private static boolean canStart(SetDef set, World world) {
+    static boolean canStart(SetDef set, World world) {
         BiomeLocate.Sampler own = world instanceof WorldServer && world.getChunkProvider() != null ? BiomeLocate.sampler((WorldServer) world) : null;
         Set<String> possible = own == null ? null : own.possible();
         for (JigsawDef d : set.structures) {
-            if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, d.biomes)
+            if (PackWorlds.canHave(world, d.biomes)
                     && (possible == null || !Collections.disjoint(d.biomes, possible))) {
                 return true;
             }
@@ -316,9 +313,9 @@ public final class DataStructures {
         return false;
     }
 
-    private static boolean in(Set<Integer> dimensions, World world) {
+    static boolean in(Set<Integer> dimensions, World world) {
         int number = world.provider.getDimension();
-        return dimensions.contains(number) || com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(world) != null;
+        return dimensions.contains(number) || PackWorlds.generator(world) != null;
     }
 
     /** @return the pack structure sets this world has, in the order they were read. Since 1.9.0. */
@@ -358,20 +355,20 @@ public final class DataStructures {
             return def.placement;
         }
         // Where packs make the worlds, their version of a set of the game's own structures counts.
-        DataPlacement packs = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.placement(set.toString());
+        DataPlacement packs = PackWorlds.placement(set.toString());
         return packs != null ? packs : VANILLA_SETS.get(set);
     }
 
     /** @return 26.3's own placement of a vanilla set ("villages"), whatever data packs change, or null */
     @Nullable
     public static synchronized DataPlacement vanillaPlacement(String set) {
-        readVanillaSets();
+        DataStructureFiles.readVanillaSets();
         return VANILLA_SETS.get(new ResourceLocation("minecraft", set));
     }
 
     /** @return the ids of the structures of a vanilla set, without the namespace, in order */
     public static synchronized List<String> vanillaMembers(String set) {
-        readVanillaSets();
+        DataStructureFiles.readVanillaSets();
         List<String> out = new ArrayList<String>();
         List<Member> members = VANILLA_MEMBERS.get(new ResourceLocation("minecraft", set));
         if (members != null) {
@@ -382,19 +379,11 @@ public final class DataStructures {
         return out;
     }
 
-    // ---- loading
-
     /** Registers the saved start and piece names. Init. */
     public static void registerSaveNames() {
         MapGenStructureIO.registerStructure(Start.class, START_NAME);
         MapGenStructureIO.registerStructureComponent(Piece.class, PIECE_NAME);
     }
-
-    /** What the last load registered elsewhere, to take back; null before the first. */
-    @Nullable
-    private static RegistryMark mark;
-    /** The packs with world generation files the last load read, lowest first, each with those files' sizes and dates. */
-    private static List<String> loadedFrom = Collections.emptyList();
 
     /** Reads and registers every structure set. Load complete, after every backport registered its own structures. */
     public static synchronized void load() {
@@ -404,9 +393,9 @@ public final class DataStructures {
         ScatteredStructure.mark(m);
         TerrainAdaptation.mark(m);
         mark = m;
-        loadedFrom = worldgenPacks();
+        loadedFrom = DataStructureFiles.worldgenPacks();
         try {
-            read();
+            DataStructureFiles.read();
         } finally {
             m.finish();
         }
@@ -420,7 +409,7 @@ public final class DataStructures {
      * @return true if it read again
      */
     public static synchronized boolean loadForWorld() {
-        if (mark == null || worldgenPacks().equals(loadedFrom)) {
+        if (mark == null || DataStructureFiles.worldgenPacks().equals(loadedFrom)) {
             return false;
         }
         mark.undo();
@@ -431,318 +420,6 @@ public final class DataStructures {
         ModernTemplate.clearCache();
         load();
         return true;
-    }
-
-    /**
-     * The packs in force that have files world generation reads, lowest first. Each with a stamp of those files, so a
-     * pack edited while the game runs is read again when a world opens, as today's game reads them.
-     */
-    private static List<String> worldgenPacks() {
-        List<String> out = new ArrayList<String>();
-        if (!com.exiledradio.backportcore.datapack.PackRepository.active()) {
-            return out;
-        }
-        List<com.exiledradio.backportcore.datapack.PackRepository.Pack> packs =
-                new ArrayList<com.exiledradio.backportcore.datapack.PackRepository.Pack>(
-                        com.exiledradio.backportcore.datapack.PackRepository.enabledGlobalPacks());
-        packs.addAll(DataPacks.openWorldPacks());
-        for (com.exiledradio.backportcore.datapack.PackRepository.Pack p : packs) {
-            StringBuilder stamp = null;
-            for (String f : p.files()) {
-                if (f.contains("/worldgen/") || f.contains("/structure/") || f.contains("/structures/")) {
-                    if (stamp == null) {
-                        stamp = new StringBuilder(p.file.getPath());
-                    }
-                    if (!p.file.isDirectory()) {
-                        stamp.append('|').append(p.file.length()).append('|').append(p.file.lastModified());
-                        break;
-                    }
-                    java.io.File file = new java.io.File(p.file, p.base + f);
-                    stamp.append('|').append(f).append('|').append(file.length()).append('|').append(file.lastModified());
-                }
-            }
-            if (stamp != null) {
-                out.add(stamp.toString());
-            }
-        }
-        return out;
-    }
-
-    private static void read() {
-        readVanillaSets();
-        StructureOverrides.clear();
-        ChunkMarks.register();
-        if (!CoreConfig.structure.dataStructures) {
-            BackportCore.LOGGER.info("Data-driven structures are off (structure.dataStructures).");
-            return;
-        }
-        DataPacks.scanDropIns();
-        JigsawPools.clearCache();
-        DataTags.clear();
-        Map<ResourceLocation, String> structureFiles = DataPacks.list("worldgen/structure", ".json");
-        Map<ResourceLocation, String> setFiles = DataPacks.list("worldgen/structure_set", ".json");
-        Set<String> family = new HashSet<String>(StructureLocate.ids());
-        Set<String> visited = new HashSet<String>();
-        for (Map.Entry<ResourceLocation, String> e : setFiles.entrySet()) {
-            ResourceLocation setId = e.getKey();
-            if (blacklisted(setId.toString())) {
-                skip(setId + ": blacklisted (structure.blacklist)");
-                continue;
-            }
-            JsonElement json = DataPacks.json(e.getValue());
-            if (json == null || !json.isJsonObject()) {
-                skip(setId + ": unreadable");
-                continue;
-            }
-            JsonObject set = json.getAsJsonObject();
-            DataPlacement placement;
-            try {
-                placement = DataPlacement.readAny(set.getAsJsonObject("placement"));
-            } catch (UnsupportedOperationException ex) {
-                skip(setId + ": placement " + ex.getMessage() + " is not supported");
-                continue;
-            } catch (RuntimeException ex) {
-                skip(setId + ": placement could not be read: " + ex);
-                continue;
-            }
-            List<JigsawDef> list = new ArrayList<JigsawDef>();
-            List<Integer> weights = new ArrayList<Integer>();
-            List<Member> members = new ArrayList<Member>();
-            boolean kept = false;
-            Set<String> listed = new HashSet<String>();
-            for (JsonElement entry : set.getAsJsonArray("structures")) {
-                JsonObject o = entry.getAsJsonObject();
-                ResourceLocation sid = new ResourceLocation(o.get("structure").getAsString());
-                listed.add(sid.toString());
-                visited.add(sid.toString());
-                int weight = o.has("weight") ? o.get("weight").getAsInt() : 1;
-                JigsawDef def = structure(sid, structureFiles, family);
-                if (def != null && weight > 0) {
-                    list.add(def);
-                    weights.add(weight);
-                    members.add(new Member(sid.toString(), weight, def, def.biomes));
-                } else if (def == null && weight > 0 && generatedElsewhere(sid, family)) {
-                    // Its old generator keeps it; it still takes its turn in this set's draw.
-                    members.add(new Member(sid.toString(), weight, null, vanillaBiomes(sid)));
-                    kept = true;
-                }
-            }
-            removeLeftOut(setId, listed, family);
-            if (list.isEmpty()) {
-                skip(setId + ": no structure of it is generated here");
-                continue;
-            }
-            SetDef def = new SetDef(setId, placement, list, weights, kept ? members : null);
-            SETS.put(setId, def);
-            register(def);
-        }
-        // A pack can override a vanilla structure with no set of its own (26.3's set places it), and a structure no set
-        // names does not generate but can be placed (/place structure): read those too.
-        for (ResourceLocation sid : structureFiles.keySet()) {
-            if (!visited.contains(sid.toString())) {
-                structure(sid, structureFiles, family);
-            }
-        }
-        deriveSets(family);
-        StructureSteps.setStructures(STRUCTURES.values());
-        tagStructures();
-        wrapKindLocators();
-        BackportCore.LOGGER.info("Data-driven structures: {} sets ({} structures) loaded, {} skipped.", SETS.size(), STRUCTURES.size(),
-                SKIPPED.size());
-        if (StructureOverrides.current().length > 0) {
-            BackportCore.LOGGER.info("Data pack structure overrides: {}.", StructureOverrides.describe());
-        }
-    }
-
-    /**
-     * Today's ids of what 1.12.2's own generators build, whether or not anything registered them for {@code /locate}
-     * (its temples and village types are found only by 1.12.2's names without a 1.13+ backport).
-     */
-    private static final Set<String> VANILLA_112 = new HashSet<String>(Arrays.asList("minecraft:stronghold", "minecraft:monument",
-            "minecraft:mansion", "minecraft:end_city", "minecraft:fortress", "minecraft:mineshaft", "minecraft:mineshaft_mesa",
-            "minecraft:desert_pyramid", "minecraft:jungle_pyramid", "minecraft:swamp_hut", "minecraft:igloo", "minecraft:village_plains",
-            "minecraft:village_desert", "minecraft:village_savanna", "minecraft:village_taiga"));
-
-    /** @return true if a backport or 1.12.2 generates this id */
-    private static boolean generatedElsewhere(ResourceLocation id, Set<String> family) {
-        String full = id.toString();
-        return VANILLA_112.contains(full) || family.contains(full) || Structures.has(full)
-                || ("minecraft".equals(id.getNamespace()) && Structures.has(id.getPath()));
-    }
-
-    /** A vanilla id's biomes, from its {@code has_structure} tag (26.3's names). */
-    static Set<String> vanillaBiomes(ResourceLocation id) {
-        String path = id.getPath();
-        switch (path) {
-            case "jungle_pyramid": path = "jungle_temple"; break;
-            case "fortress": path = "nether_fortress"; break;
-            case "monument": path = "ocean_monument"; break;
-            case "mansion": path = "woodland_mansion"; break;
-            default: break;
-        }
-        return DataTags.biomes(new com.google.gson.JsonPrimitive("#" + id.getNamespace() + ":has_structure/" + path));
-    }
-
-    /**
-     * A pack's set under a vanilla set's id replaces it: a vanilla member it does not list no longer generates, so the
-     * old generator of that member stops (W1).
-     */
-    private static void removeLeftOut(ResourceLocation setId, Set<String> listed, Set<String> family) {
-        List<Member> vanilla = VANILLA_MEMBERS.get(setId);
-        if (vanilla == null) {
-            return;
-        }
-        for (Member m : vanilla) {
-            if (!listed.contains(m.id) && generatedElsewhere(new ResourceLocation(m.id), family)) {
-                StructureOverrides.remove(m.id);
-                BackportCore.LOGGER.info("Data-driven structures: the pack's set {} leaves out {}; it no longer generates.", setId, m.id);
-            }
-        }
-    }
-
-    /**
-     * A replacing structure no pack set places goes on 26.3's vanilla set that lists it, with that set's other members
-     * kept by their old generators.
-     */
-    private static void deriveSets(Set<String> family) {
-        Set<String> placed = new HashSet<String>();
-        for (SetDef s : SETS.values()) {
-            for (JigsawDef d : s.structures) {
-                placed.add(d.id.toString());
-            }
-        }
-        for (JigsawDef def : new ArrayList<JigsawDef>(STRUCTURES.values())) {
-            String full = def.id.toString();
-            if (!def.replaces || placed.contains(full)) {
-                continue;
-            }
-            ResourceLocation vset = null;
-            for (Map.Entry<ResourceLocation, List<Member>> e : VANILLA_MEMBERS.entrySet()) {
-                for (Member m : e.getValue()) {
-                    if (m.id.equals(full)) {
-                        vset = e.getKey();
-                    }
-                }
-            }
-            if (vset == null) {
-                skip(full + ": no structure set places it (the pack has none, and 26.3 has none for it)");
-                continue;
-            }
-            if (SETS.containsKey(vset)) {
-                skip(full + ": the pack's set " + vset + " leaves it out");
-                continue;
-            }
-            JsonElement json = DataPacks.json("assets/backportcore/vanilla_structure_sets/" + vset.getPath() + ".json");
-            DataPlacement placement;
-            try {
-                placement = DataPlacement.readAny(json.getAsJsonObject().getAsJsonObject("placement"));
-            } catch (RuntimeException e) {
-                skip(full + ": 26.3's set " + vset + " could not be read: " + e);
-                continue;
-            }
-            List<JigsawDef> list = new ArrayList<JigsawDef>();
-            List<Integer> weights = new ArrayList<Integer>();
-            List<Member> members = new ArrayList<Member>();
-            boolean kept = false;
-            for (Member m : VANILLA_MEMBERS.get(vset)) {
-                JigsawDef d = STRUCTURES.get(new ResourceLocation(m.id));
-                if (d != null && d.replaces && !placed.contains(m.id)) {
-                    list.add(d);
-                    weights.add(m.weight);
-                    members.add(new Member(m.id, m.weight, d, d.biomes));
-                    placed.add(m.id);
-                } else if (generatedElsewhere(new ResourceLocation(m.id), family)) {
-                    members.add(new Member(m.id, m.weight, null, vanillaBiomes(new ResourceLocation(m.id))));
-                    kept = true;
-                }
-            }
-            SetDef set = new SetDef(vset, placement, list, weights, kept ? members : null);
-            SETS.put(vset, set);
-            register(set);
-            BackportCore.LOGGER.info("Data-driven structures: {} goes on 26.3's set {}.", list, vset);
-        }
-    }
-
-    /**
-     * A kind's own locator ({@link Structures}: dolphins, maps) of an id a pack replaced also finds the pack's: the
-     * nearer of the old generator's (in the chunks it keeps) and the pack's.
-     */
-    private static void wrapKindLocators() {
-        for (String id : StructureOverrides.replaced()) {
-            ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(id);
-            if (!"minecraft".equals(rl.getNamespace())) {
-                continue;
-            }
-            final String kind = rl.getPath();
-            final Structures.Locator old = Structures.locator(kind);
-            if (old == null) {
-                continue;
-            }
-            Structures.register(kind, (world, from, radius) -> {
-                BlockPos mine = old.nearest(world, from, radius);
-                BlockPos pack = null;
-                try {
-                    StructureLocate.Found f = StructureLocate.nearest(world, from, id, Math.max(1, radius / 16 + 1), false);
-                    pack = f == null ? null : f.pos;
-                } catch (StructureLocate.Unavailable e) {
-                    // None in this world.
-                }
-                if (mine == null || pack == null) {
-                    return mine != null ? mine : pack;
-                }
-                return from.distanceSq(mine) <= from.distanceSq(pack) ? mine : pack;
-            });
-        }
-    }
-
-    @Nullable
-    private static JigsawDef structure(ResourceLocation id, Map<ResourceLocation, String> files, Set<String> family) {
-        JigsawDef known = STRUCTURES.get(id);
-        if (known != null) {
-            return known;
-        }
-        String full = id.toString();
-        if (blacklisted(full)) {
-            skip(full + ": blacklisted (structure.blacklist)");
-            return null;
-        }
-        boolean elsewhere = generatedElsewhere(id, family);
-        String path = files.get(id);
-        if (elsewhere && path == null) {
-            skip(full + ": already generated by a backport or 1.12.2");
-            return null;
-        }
-        JsonElement json = path == null ? null : DataPacks.json(path);
-        if (json == null || !json.isJsonObject()) {
-            skip(full + ": no structure file");
-            return null;
-        }
-        JsonObject s = json.getAsJsonObject();
-        String type = ModernPalette.full(s.has("type") ? s.get("type").getAsString() : "");
-        if (!"minecraft:jigsaw".equals(type)) {
-            skip(full + (elsewhere ? ": the pack's " + type + " keeps the generator a backport or 1.12.2 has (only a jigsaw structure replaces one)"
-                    : ": structure type " + type + " is not data-driven"));
-            return null;
-        }
-        try {
-            JigsawDef def = new JigsawDef(id, s);
-            if (elsewhere) {
-                def.replaces = true;
-                StructureOverrides.replace(full);
-                BackportCore.LOGGER.info("Data-driven structures: the pack's {} replaces the generator a backport or 1.12.2 has.", full);
-            }
-            STRUCTURES.put(id, def);
-            return def;
-        } catch (RuntimeException ex) {
-            BackportCore.LOGGER.error("Structure {} could not be read.", id, ex);
-            skip(full + ": could not be read: " + ex);
-            return null;
-        }
-    }
-
-    private static void skip(String why) {
-        SKIPPED.add(why);
-        BackportCore.LOGGER.info("Data-driven structures: skipped {}", why);
     }
 
     /** @return true if the config's blacklist names the id (or {@code namespace:*}) */
@@ -759,110 +436,6 @@ public final class DataStructures {
             }
         }
         return false;
-    }
-
-    private static void readVanillaSets() {
-        if (!VANILLA_SETS.isEmpty()) {
-            return;
-        }
-        for (String name : new String[] {"ancient_cities", "buried_treasures", "desert_pyramids", "end_cities", "igloos",
-                "jungle_temples", "nether_complexes", "nether_fossils", "ocean_monuments", "ocean_ruins", "pillager_outposts",
-                "ruined_portals", "shipwrecks", "swamp_huts", "trail_ruins", "trial_chambers", "villages", "woodland_mansions",
-                "abandoned_camp", "mineshafts", "strongholds"}) {
-            JsonElement json = DataPacks.json("assets/backportcore/vanilla_structure_sets/" + name + ".json");
-            if (json == null) {
-                continue;
-            }
-            ResourceLocation id = new ResourceLocation("minecraft", name);
-            try {
-                List<Member> members = new ArrayList<Member>();
-                for (JsonElement e : json.getAsJsonObject().getAsJsonArray("structures")) {
-                    JsonObject o = e.getAsJsonObject();
-                    members.add(new Member(StructureLocate.normalize(o.get("structure").getAsString()),
-                            o.has("weight") ? o.get("weight").getAsInt() : 1, null, Collections.<String>emptySet()));
-                }
-                VANILLA_MEMBERS.put(id, members);
-            } catch (RuntimeException e) {
-                BackportCore.LOGGER.debug("Vanilla structure set {} lists no structures.", name);
-            }
-            try {
-                VANILLA_SETS.put(id, DataPlacement.readAny(json.getAsJsonObject().getAsJsonObject("placement")));
-            } catch (RuntimeException e) {
-                BackportCore.LOGGER.debug("Vanilla structure set {} has a placement Core does not read.", name);
-            }
-        }
-    }
-
-    private static void register(SetDef set) {
-        com.exiledradio.backportcore.worldgen.FlatWorlds.packSet(set.kind, set.id.toString());
-        for (JigsawDef def : set.structures) {
-            if (!"minecraft".equals(def.id.getNamespace())) {
-                com.exiledradio.backportcore.worldgen.FlatWorlds.packSet(def.id.toString(), set.id.toString());
-            }
-        }
-        ScatteredStructure.register(set.kind, world -> in(set, world) && canStart(set, world) ? new Generator(set) : null);
-        String[] ids = new String[set.structures.size()];
-        boolean replacing = false;
-        for (int i = 0; i < ids.length; i++) {
-            ids[i] = set.structures.get(i).id.toString();
-            replacing |= set.structures.get(i).replaces;
-        }
-        if (set.placement.rings() != null) {
-            // Not on a grid: each id gets a finder (it replaces 1.12.2's, for a replaced stronghold).
-            for (String id : ids) {
-                StructureLocate.finder(id, (world, from) -> ringsNearest(world, set, from, id));
-            }
-            StructureLocate.insideKind(set.kind, ids);
-        } else {
-            // A vanilla set's name a backport registered stays the backport's (its kept members); ours goes beside it.
-            String name = replacing && StructureLocate.hasSet(set.id.toString()) ? "backportcore:packs/" + set.id : set.id.toString();
-            StructureLocate.scattered(name, set.kind, (world, structure, x, z) -> {
-                Choice c = structure instanceof Generator ? ((Generator) structure).choose(world, x, z) : null;
-                return c == null ? null : c.def.id.toString();
-            }, set.placement.offsetX(), set.placement.offsetY(), set.placement.offsetZ(), ids);
-        }
-        if (set.structures.size() > 1) {
-            for (JigsawDef def : set.structures) {
-                final String id = def.id.toString();
-                Structures.register(id, (world, from, radius) -> {
-                    ScatteredStructure s = ScatteredStructure.of(world, set.kind);
-                    if (!(s instanceof Generator)) {
-                        return null;
-                    }
-                    Generator g = (Generator) s;
-                    if (set.placement.rings() != null) {
-                        return ringsNearest(world, set, from, id);
-                    }
-                    ChunkPos c = g.placement().nearest(world.getSeed(), from, radius, p -> {
-                        Choice choice = g.locatableAt(world, p.x, p.z) ? g.choose(world, p.x, p.z) : null;
-                        return choice != null && choice.def.id.toString().equals(id);
-                    });
-                    return c == null ? null : new BlockPos((c.x << 4) + 8, from.getY(), (c.z << 4) + 8);
-                });
-            }
-        }
-        // Each structure has its own (terrain_adaptation), so a set with several gets an entry for each.
-        for (TerrainAdaptation.Kind adaptation : set.adaptations) {
-            String name = adaptation == set.adaptations.iterator().next() ? set.kind
-                    : set.kind + "#" + adaptation.name().toLowerCase(Locale.ROOT);
-            TerrainAdaptation.register(name, adaptation, (world, cx, cz, out) -> {
-                ScatteredStructure s = ScatteredStructure.of(world, set.kind);
-                if (s instanceof Generator) {
-                    ((Generator) s).startsNear(world, cx, cz, start -> {
-                        if (start instanceof Start && adaptationOf((Start) start) == adaptation) {
-                            out.accept(start);
-                        }
-                    });
-                }
-            });
-        }
-        for (JigsawDef def : set.structures) {
-            if (!def.spawns.isEmpty() && !spawnsRegistered) {
-                spawnsRegistered = true;
-                MinecraftForge.EVENT_BUS.register(new Spawns());
-            }
-        }
-        BackportCore.LOGGER.info("Data-driven structure set {}: {} in dimensions {}.", set.id, set.structures, set.dimensions);
     }
 
     /**
@@ -892,47 +465,6 @@ public final class DataStructures {
         return null;
     }
 
-    /** Structure tags ({@code data/<ns>/tags/worldgen/structure}) for {@code /locate structure #tag}, with the loaded members. */
-    private static void tagStructures() {
-        Set<String> loaded = new HashSet<String>();
-        for (ResourceLocation id : STRUCTURES.keySet()) {
-            loaded.add(id.toString());
-        }
-        Set<ResourceLocation> tags = new LinkedHashSet<ResourceLocation>(DataPacks.list("tags/worldgen/structure", ".json").keySet());
-        if (!DataPacks.openWorldPacks().isEmpty()) {
-            tags.addAll(WorldFiles.list("tags/worldgen/structure", ".json").keySet());
-        }
-        for (ResourceLocation tag : tags) {
-            List<String> members = new ArrayList<String>();
-            for (String m : DataTags.members("worldgen/structure", tag.toString())) {
-                if (loaded.contains(m)) {
-                    members.add(m);
-                }
-            }
-            if (!members.isEmpty()) {
-                StructureLocate.tag(tag.toString(), members.toArray(new String[0]));
-            }
-        }
-    }
-
-    /** 1.12.2's dimensions a structure's biomes are in: the nether, the end, else the overworld. */
-    static Set<Integer> dimensionsOf(Set<String> biomes) {
-        Set<String> nether = new HashSet<String>(Arrays.asList("minecraft:nether_wastes", "minecraft:crimson_forest",
-                "minecraft:warped_forest", "minecraft:soul_sand_valley", "minecraft:basalt_deltas"));
-        Set<String> end = new HashSet<String>(Arrays.asList("minecraft:the_end", "minecraft:end_highlands", "minecraft:end_midlands",
-                "minecraft:small_end_islands", "minecraft:end_barrens"));
-        Set<Integer> out = new LinkedHashSet<Integer>();
-        for (String b : biomes) {
-            out.add(nether.contains(b) ? -1 : end.contains(b) ? 1 : 0);
-        }
-        if (out.isEmpty()) {
-            out.add(0);
-        }
-        return out;
-    }
-
-    // ---- choosing and laying out (26.3's ChunkGenerator.createStructures, JigsawStructure, JigsawPlacement)
-
     /** What starts in a chunk: the structure, its stub and the random it was made from (assembly draws on). */
     public static final class Choice {
         public final JigsawDef def;
@@ -951,97 +483,6 @@ public final class DataStructures {
         }
     }
 
-    /** The world's ground and biomes for one start, sampled lazily; loads no chunk. */
-    static final class Probe {
-        final World world;
-        private TerrainHeights heights;
-        private boolean heightsAsked;
-        private BiomeLocate.Sampler sampler;
-        private boolean samplerAsked;
-
-        Probe(World world) {
-            this.world = world;
-        }
-
-        @Nullable
-        private TerrainHeights heights() {
-            if (!this.heightsAsked) {
-                this.heightsAsked = true;
-                this.heights = TerrainHeights.forWorld(this.world);
-            }
-            return this.heights;
-        }
-
-        /** Today's {@code getFirstFreeHeight} of a heightmap type. */
-        int height(@Nullable String heightmap, int x, int z) {
-            TerrainHeights h = heights();
-            boolean floor = "OCEAN_FLOOR_WG".equals(heightmap) || "OCEAN_FLOOR".equals(heightmap);
-            if (h != null) {
-                return floor ? h.floor(x, z) : h.height(x, z);
-            }
-            Chunk c = this.world.getChunkProvider().getLoadedChunk(x >> 4, z >> 4);
-            return c == null ? this.world.getSeaLevel() : c.getHeightValue(x & 15, z & 15);
-        }
-
-        IntBinaryOperator surface() {
-            return (x, z) -> height("WORLD_SURFACE_WG", x, z);
-        }
-
-        @Nullable
-        String biome(int x, int y, int z) {
-            if (!this.samplerAsked) {
-                this.samplerAsked = true;
-                this.sampler = this.world instanceof WorldServer ? BiomeLocate.sampler((WorldServer) this.world) : null;
-            }
-            if (this.sampler != null) {
-                String id = this.sampler.biome(x, y, z);
-                if (id != null) {
-                    return id;
-                }
-            }
-            Biome b = this.world.getBiomeProvider().getBiome(new BlockPos(x, y, z), null);
-            return b == null ? null : BiomeLocate.id(b);
-        }
-
-        /** Today's {@code couldStructureExistInColumn}: some quart of the column has one of the biomes. */
-        boolean column(Set<String> biomes, int x, int z, int minY, int maxY) {
-            // 1.12.2's biomes have one per column; a generator's own sampler may have more.
-            if (biomes.contains(biome(x, 64, z))) {
-                return true;
-            }
-            if (this.sampler == null) {
-                return false;
-            }
-            for (int y = minY; y <= maxY; y += 4) {
-                if (biomes.contains(biome(x, y, z))) {
-                    return true;
-                }
-            }
-            return false;
-        }
-    }
-
-    /** The world's heights for the start height ({@code WorldGenerationContext}). */
-    static HeightProviders.Context context(World world) {
-        int min = WorldHeights.minY(world);
-        int max = WorldHeights.maxYExclusive(world);
-        boolean exact = false;
-        if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world)) {
-            // Those the pack's dimension has, also where this world has fewer: what starts there is the same.
-            int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.heights(world.provider.getDimension());
-            min = h[0];
-            max = h[1];
-            exact = true;
-        }
-        return new HeightProviders.Context(min, max - min, world.getSeaLevel(), exact);
-    }
-
-    /** The heights a start or a feature counts from: where data packs make the world, its terrain's and not the dimension's. */
-    static HeightProviders.Context terrain(World world) {
-        int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.terrain(world);
-        return h == null ? context(world) : new HeightProviders.Context(h[0], h[1], h[2], true);
-    }
-
     /**
      * 26.3's choice for a candidate chunk of the set's grid: the frequency and exclusion zone, then (for several
      * structures) weighted draws from {@code setLargeFeatureSeed}'s random, each structure tried with a fresh start
@@ -1051,83 +492,7 @@ public final class DataStructures {
      */
     @Nullable
     public static Choice choose(SetDef set, World world, int chunkX, int chunkZ) {
-        long seed = world.getSeed();
-        if (!set.placement.passesRestrictions(seed, chunkX, chunkZ, DataStructures::placementOf)) {
-            return null;
-        }
-        Probe probe = new Probe(world);
-        if (set.members != null) {
-            return chooseWithKept(set, world, chunkX, chunkZ, probe);
-        }
-        if (set.structures.size() == 1) {
-            return tryStart(set.structures.get(0), world, chunkX, chunkZ, probe);
-        }
-        List<JigsawDef> options = new ArrayList<JigsawDef>(set.structures);
-        List<Integer> weights = new ArrayList<Integer>(set.weights);
-        Random pick = StructureRandoms.start(seed, chunkX, chunkZ);
-        int total = 0;
-        for (int w : weights) {
-            total += w;
-        }
-        while (!options.isEmpty()) {
-            int choice = pick.nextInt(total);
-            int index = 0;
-            for (int w : weights) {
-                choice -= w;
-                if (choice < 0) {
-                    break;
-                }
-                index++;
-            }
-            Choice c = tryStart(options.get(index), world, chunkX, chunkZ, probe);
-            if (c != null) {
-                return c;
-            }
-            options.remove(index);
-            total -= weights.remove(index);
-        }
-        return null;
-    }
-
-    /**
-     * The draw of a set some of whose members their old generators keep: a kept member drawn that may start here (its
-     * biome) ends the draw with nothing for Core, as 26.3 would build that member there.
-     */
-    @Nullable
-    private static Choice chooseWithKept(SetDef set, World world, int chunkX, int chunkZ, Probe probe) {
-        List<Member> options = new ArrayList<Member>(set.members);
-        if (options.size() == 1) {
-            Member only = options.get(0);
-            return only.def == null ? null : tryStart(only.def, world, chunkX, chunkZ, probe);
-        }
-        Random pick = StructureRandoms.start(world.getSeed(), chunkX, chunkZ);
-        int total = 0;
-        for (Member m : options) {
-            total += m.weight;
-        }
-        while (!options.isEmpty()) {
-            int choice = pick.nextInt(total);
-            int index = 0;
-            for (Member m : options) {
-                choice -= m.weight;
-                if (choice < 0) {
-                    break;
-                }
-                index++;
-            }
-            Member m = options.get(index);
-            if (m.def != null) {
-                Choice c = tryStart(m.def, world, chunkX, chunkZ, probe);
-                if (c != null) {
-                    return c;
-                }
-            } else if (m.biomes.contains(probe.biome(chunkX << 4, 64, chunkZ << 4))) {
-                return null;
-            }
-            options.remove(index);
-            total -= m.weight;
-        }
-        return null;
+        return DataStructureStarts.choose(set, world, chunkX, chunkZ);
     }
 
     /**
@@ -1138,7 +503,7 @@ public final class DataStructures {
      */
     @Nullable
     public static Choice startOf(JigsawDef def, World world, int chunkX, int chunkZ) {
-        return tryStart(def, world, chunkX, chunkZ, new Probe(world));
+        return DataStructureStarts.startOf(def, world, chunkX, chunkZ);
     }
 
     /**
@@ -1148,125 +513,13 @@ public final class DataStructures {
      */
     @Nullable
     public static Choice startAnywhere(JigsawDef def, World world, int chunkX, int chunkZ) {
-        return stub(def, world, chunkX, chunkZ, StructureRandoms.start(world.getSeed(), chunkX, chunkZ), new Probe(world));
-    }
-
-    @Nullable
-    private static Choice tryStart(JigsawDef def, World world, int chunkX, int chunkZ, Probe probe) {
-        if (def.biomes.isEmpty() || !in(def.dimensions, world)
-                || !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, def.biomes)) {
-            return null;
-        }
-        // A replacing structure starts only in chunks made under the pack; older ones keep the old generator's (W1).
-        if (def.replaces && !ChunkMarks.generatedUnder(world, chunkX, chunkZ, def.id.toString())) {
-            return null;
-        }
-        Random random = StructureRandoms.start(world.getSeed(), chunkX, chunkZ);
-        Choice c = stub(def, world, chunkX, chunkZ, random, probe);
-        if (c == null) {
-            return null;
-        }
-        // Structure.findValidGenerationPoint: the biome at the stub's position.
-        String biome = probe.biome(c.position.getX(), c.position.getY(), c.position.getZ());
-        return biome != null && def.biomes.contains(biome) ? c : null;
-    }
-
-    /** {@code JigsawStructure.findGenerationPoint} and {@code JigsawPlacement.addPieces} up to the stub. */
-    @Nullable
-    static Choice stub(JigsawDef def, World world, int chunkX, int chunkZ, Random random, Probe probe) {
-        HeightProviders.Context terrain = terrain(world);
-        // Counted from the ground it is no height of the world: three blocks down is not moved up with today's deep ones.
-        int height = def.startHeight.sample(random, def.heightmap == null ? terrain
-                : new HeightProviders.Context(terrain.minY, terrain.height, terrain.seaLevel, true));
-        HeightProviders.Context ctx = context(world);
-        BlockPos position = new BlockPos(chunkX << 4, height, chunkZ << 4);
-        Map<String, String> aliases = def.aliases.resolve(world.getSeed(), position);
-        Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
-        String poolName = ModernJigsaw.full(def.startPool.toString());
-        String aliased = aliases.get(poolName);
-        // 26.3 takes the alias's pool where it exists, else the start pool itself.
-        JigsawPools.Pool pool = aliased == null ? null : JigsawPools.pool(new ResourceLocation(aliased));
-        if (pool == null) {
-            pool = JigsawPools.pool(new ResourceLocation(poolName));
-        }
-        if (pool == null || pool.size() == 0) {
-            if (REPORTED.add("pool " + def.id)) {
-                BackportCore.LOGGER.error("Structure {}: start pool {} is missing or empty.", def.id, poolName);
-            }
-            return null;
-        }
-        JigsawElement element = pool.random(random);
-        if (element.isEmpty()) {
-            return null;
-        }
-        BlockPos anchored = position;
-        if (def.startJigsawName != null) {
-            BlockPos anchor = ModernJigsaw.namedJoint(element, position, rotation, random, def.startJigsawName);
-            if (anchor == null) {
-                if (REPORTED.add("anchor " + def.id)) {
-                    BackportCore.LOGGER.error("No starting jigsaw {} found in start pool {}", def.startJigsawName, poolName);
-                }
-                return null;
-            }
-            anchored = anchor;
-        }
-        BlockPos local = anchored.subtract(position);
-        BlockPos adjusted = position.subtract(local);
-        Piece start = new Piece(element, adjusted, element.groundLevelDelta(), rotation, element.box(adjusted, rotation),
-                def.applyWaterlogging);
-        StructureBoundingBox box = start.getBoundingBox();
-        int centerX = (box.maxX + box.minX) / 2;
-        int centerZ = (box.maxZ + box.minZ) / 2;
-        int bottomY;
-        int minY = ctx.minY;
-        int maxY = ctx.minY + ctx.height - 1;
-        if (def.heightmap == null) {
-            bottomY = adjusted.getY();
-        } else {
-            if (!probe.column(def.biomes, centerX, centerZ, minY, maxY)) {
-                return null;
-            }
-            bottomY = position.getY() + probe.height(def.heightmap, centerX, centerZ);
-        }
-        int oldGround = box.minY + start.groundLevelDelta();
-        start.offset(0, bottomY - oldGround, 0);
-        if (def.paddingBottom != 0 || def.paddingTop != 0) {
-            StructureBoundingBox b = start.getBoundingBox();
-            int bottom = padding(def.paddingBottom, ctx, world);
-            int top = padding(def.paddingTop, ctx, world);
-            if (b.minY < minY + bottom || b.maxY > maxY - top) {
-                return null;
-            }
-        }
-        int centerY = bottomY + local.getY();
-        return new Choice(def, new BlockPos(centerX, centerY, centerZ), start, random, aliases);
-    }
-
-    /**
-     * A {@code dimension_padding} in this world. Packs write it for today's 384-block overworld (y -64 to 319); a world
-     * that does not reach y -64 (1.12.2's 256 blocks) scales it, as {@link HeightProviders.Context#absolute} moves heights.
-     */
-    static int padding(int padding, HeightProviders.Context ctx, World world) {
-        return ctx.minY <= -64 || com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world) ? padding : padding * ctx.height / 384;
+        return DataStructureStarts.startAnywhere(def, world, chunkX, chunkZ);
     }
 
     /** The pieces of a choice, the start piece first: {@link ModernJigsaw} with 26.3's rules. */
     public static List<Piece> assemble(Choice c, World world) {
-        JigsawDef def = c.def;
-        HeightProviders.Context ctx = context(world);
-        BlockPos p = c.position;
-        int h = def.maxHorizontal;
-        int v = def.maxVertical;
-        int low = Math.max(p.getY() - v, ctx.minY + padding(def.paddingBottom, ctx, world));
-        int highExclusive = Math.min(p.getY() + v + 1, ctx.minY + ctx.height - padding(def.paddingTop, ctx, world));
-        StructureBoundingBox bounds = new StructureBoundingBox(p.getX() - h, low, p.getZ() - h, p.getX() + h, highExclusive - 1, p.getZ() + h);
-        return ModernJigsaw.<Piece>of((e, pos, g, r, b) -> new Piece(e, pos, g, r, b, def.applyWaterlogging))
-                .maxDepth(def.size).expansionHack(def.expansionHack).priorities(true).namelessFeatures(true)
-                .aliases(c.aliases).surface(new Probe(world).surface())
-                .assemble(c.start, bounds, c.random);
+        return DataStructureStarts.assemble(c, world);
     }
-
-    // ---- the world's structure
 
     /** One set's structure in one world: Core's scattered driver lays it out and builds it. */
     public static final class Generator extends ScatteredStructure {
@@ -1482,7 +735,7 @@ public final class DataStructures {
 
         /** The spawn override at a position, or null. */
         @Nullable
-        synchronized SpawnOverride overrideAt(World world, BlockPos pos, EnumCreatureType type) {
+        synchronized StructureSpawns.SpawnOverride overrideAt(World world, BlockPos pos, EnumCreatureType type) {
             this.world = world;
             initializeStructureData(world);
             for (StructureStart s : this.structureMap.values()) {
@@ -1490,7 +743,7 @@ public final class DataStructures {
                     continue;
                 }
                 JigsawDef def = STRUCTURES.get(new ResourceLocation(((Start) s).structure));
-                SpawnOverride o = def == null ? null : def.spawns.get(type);
+                StructureSpawns.SpawnOverride o = def == null ? null : def.spawns.get(type);
                 if (o == null) {
                     continue;
                 }
@@ -1520,7 +773,7 @@ public final class DataStructures {
             Choice c = generator.choose(world, chunkX, chunkZ);
             if (c != null) {
                 this.structure = c.def.id.toString();
-                this.components.addAll(assemble(c, world));
+                this.components.addAll(DataStructureStarts.assemble(c, world));
             }
             updateBoundingBox();
         }
@@ -1641,75 +894,9 @@ public final class DataStructures {
         }
     }
 
-    // ---- spawn overrides
-
     /** @return a structure's {@code spawn_overrides} as read, by category (for the self-test). Since 1.9.0. */
     public static Map<EnumCreatureType, List<Biome.SpawnListEntry>> spawnOverrides(ResourceLocation id, @Nullable JsonObject o) {
-        Map<EnumCreatureType, List<Biome.SpawnListEntry>> out = new EnumMap<EnumCreatureType, List<Biome.SpawnListEntry>>(EnumCreatureType.class);
-        for (Map.Entry<EnumCreatureType, SpawnOverride> e : SpawnOverride.read(id, o).entrySet()) {
-            out.put(e.getKey(), e.getValue().spawns);
-        }
-        return out;
-    }
-
-    /** One category of a structure's {@code spawn_overrides}: inside its pieces (or its whole box) only these spawn. */
-    static final class SpawnOverride {
-        final boolean piece;
-        final List<Biome.SpawnListEntry> spawns;
-
-        SpawnOverride(boolean piece, List<Biome.SpawnListEntry> spawns) {
-            this.piece = piece;
-            this.spawns = spawns;
-        }
-
-        @SuppressWarnings("unchecked")
-        static Map<EnumCreatureType, SpawnOverride> read(ResourceLocation id, @Nullable JsonObject o) {
-            Map<EnumCreatureType, SpawnOverride> out = new EnumMap<EnumCreatureType, SpawnOverride>(EnumCreatureType.class);
-            if (o == null) {
-                return out;
-            }
-            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-                EnumCreatureType type;
-                switch (e.getKey()) {
-                    case "monster": type = EnumCreatureType.MONSTER; break;
-                    case "creature": type = EnumCreatureType.CREATURE; break;
-                    case "ambient": type = EnumCreatureType.AMBIENT; break;
-                    case "water_creature": type = EnumCreatureType.WATER_CREATURE; break;
-                    default: continue; // 1.12.2 has no axolotls, water_ambient, underground_water_creature or misc
-                }
-                JsonObject c = e.getValue().getAsJsonObject();
-                boolean piece = !"full".equals(c.has("bounding_box") ? c.get("bounding_box").getAsString() : "piece");
-                List<Biome.SpawnListEntry> list = new ArrayList<Biome.SpawnListEntry>();
-                for (JsonElement s : c.getAsJsonArray("spawns")) {
-                    JsonObject so = s.getAsJsonObject();
-                    String mob = ModernPalette.full(so.get("type").getAsString());
-                    // Renamed (vindicator), mapped by a backport, or a family mod's own (drowned).
-                    net.minecraftforge.fml.common.registry.EntityEntry entry = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(mob);
-                    Class<?> cls = entry == null ? null : entry.getEntityClass();
-                    if (cls == null || !EntityLiving.class.isAssignableFrom(cls)) {
-                        BackportCore.LOGGER.warn("Structure {}: spawn override mob {} is not in this game; it is left out.", id, mob);
-                        continue;
-                    }
-                    int min = so.has("minCount") ? so.get("minCount").getAsInt() : 1;
-                    int max = so.has("maxCount") ? so.get("maxCount").getAsInt() : 1;
-                    if (so.has("count")) {
-                        // 26.x: an int provider (a number, or uniform's min_inclusive/max_inclusive).
-                        JsonElement count = so.get("count");
-                        if (count.isJsonPrimitive()) {
-                            min = count.getAsInt();
-                            max = min;
-                        } else {
-                            JsonObject co = count.getAsJsonObject();
-                            min = co.has("min_inclusive") ? co.get("min_inclusive").getAsInt() : min;
-                            max = co.has("max_inclusive") ? co.get("max_inclusive").getAsInt() : max;
-                        }
-                    }
-                    list.add(new Biome.SpawnListEntry((Class<? extends EntityLiving>) cls, so.get("weight").getAsInt(), min, Math.max(min, max)));
-                }
-                out.put(type, new SpawnOverride(piece, list));
-            }
-            return out;
-        }
+        return StructureSpawns.spawnOverrides(id, o);
     }
 
     /** Today's {@code spawn_overrides}: the list of mobs that may spawn inside a structure replaces the biome's. */
@@ -1732,7 +919,7 @@ public final class DataStructures {
                 if (!(s instanceof Generator)) {
                     continue;
                 }
-                SpawnOverride o = ((Generator) s).overrideAt(world, event.getPos(), event.getType());
+                StructureSpawns.SpawnOverride o = ((Generator) s).overrideAt(world, event.getPos(), event.getType());
                 if (o != null) {
                     event.getList().clear();
                     event.getList().addAll(o.spawns);

@@ -3,12 +3,15 @@ package com.exiledradio.backportcore.datapack.registry;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.structure.WorldFiles;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonObject;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EntityDamageSourceIndirect;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
@@ -19,10 +22,14 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Today's damage types ({@code data/<ns>/damage_type/}, 1.19.4+) over 1.12.2's {@link DamageSource}.
@@ -84,7 +91,7 @@ public final class DamageTypes {
     private static final Map<String, String> FLAG_FIELDS = new LinkedHashMap<String, String>();
 
     /** For each flag tag a pack changed: the types it holds now. Null entries: no pack changed it. */
-    private static volatile Map<String, java.util.Set<String>> packFlags = new HashMap<String, java.util.Set<String>>();
+    private static volatile Map<String, Set<String>> packFlags = new HashMap<String, Set<String>>();
 
     static {
         String[] pairs = {
@@ -164,7 +171,7 @@ public final class DamageTypes {
         if (id != null) {
             return id;
         }
-        return DataRegistry.normalize(type.toLowerCase(java.util.Locale.ROOT));
+        return DataRegistry.normalize(type.toLowerCase(Locale.ROOT));
     }
 
     /** @return the type a source is, or null when no file or code names it */
@@ -190,7 +197,7 @@ public final class DamageTypes {
             return null;
         }
         DamageSource s = attacker == null ? new DamageSource(t.messageId)
-                : new net.minecraft.util.EntityDamageSource(t.messageId, attacker);
+                : new EntityDamageSource(t.messageId, attacker);
         for (Map.Entry<String, String> f : FLAG_FIELDS.entrySet()) {
             if (RegistryTags.contains("damage_type", f.getKey(), key, true)) {
                 set(s, f.getValue(), true);
@@ -209,7 +216,7 @@ public final class DamageTypes {
 
     /** After a load: which flag tags a pack changed, and the types each holds. */
     private static void applied() {
-        Map<String, java.util.Set<String>> flags = new HashMap<String, java.util.Set<String>>();
+        Map<String, Set<String>> flags = new HashMap<String, Set<String>>();
         for (String tag : FLAG_FIELDS.keySet()) {
             if (packTouched(tag)) {
                 flags.put(tag, RegistryTags.members("damage_type", tag, true));
@@ -221,14 +228,14 @@ public final class DamageTypes {
 
     /** @return true when a data pack (not a jar) has a file of this damage type tag */
     private static boolean packTouched(String tag) {
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(tag);
+        ResourceLocation rl = ResourceIds.of(tag);
         String path = "data/" + rl.getNamespace() + "/tags/damage_type/" + rl.getPath() + ".json";
         for (DataPacks.Sourced c : DataPacks.jsonAllSourced(path)) {
             if (c.format != null) {
                 return true;
             }
         }
-        return com.exiledradio.backportcore.structure.WorldFiles.dataSourced("tags/damage_type", rl, ".json") != null;
+        return WorldFiles.dataSourced("tags/damage_type", rl, ".json") != null;
     }
 
     private static boolean listening;
@@ -255,12 +262,12 @@ public final class DamageTypes {
 
     /** The flags of a source whose type's tags a pack changed: set as the tags now say, before the hit counts. */
     static void applyFlags(DamageSource source) {
-        Map<String, java.util.Set<String>> flags = packFlags;
+        Map<String, Set<String>> flags = packFlags;
         if (flags.isEmpty()) {
             return;
         }
         String id = of(source);
-        for (Map.Entry<String, java.util.Set<String>> e : flags.entrySet()) {
+        for (Map.Entry<String, Set<String>> e : flags.entrySet()) {
             String field = FLAG_FIELDS.get(e.getKey());
             boolean want = e.getValue().contains(id);
             if (get(source, field) != want) {
@@ -301,11 +308,11 @@ public final class DamageTypes {
 
     /** @return every mapping of 1.12.2's and the backports' source names, for dumps */
     public static synchronized List<String> mappings() {
-        List<String> out = new java.util.ArrayList<String>();
+        List<String> out = new ArrayList<String>();
         for (Map.Entry<String, String> e : LEGACY.entrySet()) {
             out.add(e.getKey() + " = " + e.getValue());
         }
-        java.util.Collections.sort(out);
+        Collections.sort(out);
         return out;
     }
 }

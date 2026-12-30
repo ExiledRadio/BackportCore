@@ -1,10 +1,27 @@
 # 1.9.5
 
+This update is for people who make packs and mods.
+
+*   **25 examples for pack and mod makers.** Small packs you can download, try and change into your own: recipes, items, enchantments, structures, dimensions, loot, menus, music discs and more, and one example mod. Most need no code. [See the examples](https://github.com/ExiledRadio/BackportCore/tree/main/docs/examples).
+*   **A clearer start for mod makers.** The [mod guide](https://github.com/ExiledRadio/BackportCore/blob/main/docs/API.md) covers old and new versions of ForgeGradle, and the code is tidied up and explained, for anyone who wants to read it or help.
+*   Fixed: in single player, a data pack's dialog showed as chat. It opens the real menu now, also for the host of an Open to LAN world.
+*   Fixed: a data pack's dialog closed after going back and forth between its pages a few times.
+*   Fixed: a data pack's own banner patterns were left out of banners made with item components, such as in `/modern give`, recipes and loot, and with `/modern setblock`.
+*   Fixed: a data pack's banner patterns could be missing after playing for a while, and their names showed as a raw key in tooltips.
+*   `/modern give` can now give a painting of your choice, such as `painting[painting/variant="mypack:sunset"]`.
+*   Fixed: on a server, players without Backport Core saw some messages as raw keys.
+*   Fixed: today's names for the note block sounds, such as `block.note_block.pling`, play in `/playsound`.
+*   Fixed: `/place structure` failed when you stood outside the structure's biomes.
+*   Fixed: `/datapack report` said that `removed_recipes.json` and trial spawner files were not read yet.
+*   Fixed: the log had a "Couldn't find resource table" warning for every loot table of a data pack.
+*   Fixed: `/backporttweaks smithing` left out data packs' smithing recipes.
 *   Fixed: in a world hosted from a player's own game (such as Open to LAN), another mod's message to several players could disconnect the friends ("refCnt: 0"). The mods that do this no longer kick anyone.
 *   Fixed: with ReplayMod, a replay could not be paused.
 *   Fixed: foods and drinks lost the resource pack's look while eaten, with Eating Animation.
 *   Fixed: the game could crash with the F3 screen open.
+*   **Android launchers:** the modern loading screen now shows on PojavLauncher, MojoLauncher and Fold Craft Launcher too.
 *   Fixed: on PojavLauncher and similar, the Mojang screen after loading did not show.
+*   Fixed: the music toast was missing for many of the newer tracks, such as Comforting Memories.
 
 # 1.9.4
 

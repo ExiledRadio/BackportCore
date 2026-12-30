@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.enchantment;
 
+import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
 
@@ -7,6 +8,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
@@ -24,14 +26,14 @@ import javax.annotation.Nullable;
  */
 public final class EffectConditions {
 
-    /** Item tests that read today's components (Phase 5); loot's item predicate until that lands. */
+    /** Tests an item against a predicate. Loot's item predicate, unless another is set. */
     public interface ItemTest {
-        boolean matches(JsonObject predicate, net.minecraft.item.ItemStack stack, @Nullable com.exiledradio.backportcore.datapack.PackFormat format);
+        boolean matches(JsonObject predicate, ItemStack stack, @Nullable PackFormat format);
     }
 
     private static volatile ItemTest itemTest = new ItemTest() {
         @Override
-        public boolean matches(JsonObject predicate, net.minecraft.item.ItemStack stack, @Nullable com.exiledradio.backportcore.datapack.PackFormat format) {
+        public boolean matches(JsonObject predicate, ItemStack stack, @Nullable PackFormat format) {
             return ModernLoot.itemMatches(predicate, stack, format);
         }
     };
@@ -39,7 +41,7 @@ public final class EffectConditions {
     private EffectConditions() {
     }
 
-    /** Phase 5's components codec takes over item tests here when it lands. */
+    /** Replaces the item test. Nothing in Core does. */
     public static void setItemTest(ItemTest test) {
         itemTest = test;
     }

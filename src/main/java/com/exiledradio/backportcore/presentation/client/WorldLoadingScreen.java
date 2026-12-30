@@ -1,8 +1,21 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
+
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.FloatBuffer;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.LoadingRevision;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.SpawnProgress;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.LoadingScreenRenderer;
@@ -18,16 +31,6 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GLContext;
-
-import java.io.IOException;
-import java.lang.reflect.Field;
-
 /**
  * The world-loading screen. 1.12.2 draws it through {@code Minecraft.loadingScreen} from inside
  * {@code launchIntegratedServer}'s wait loop (about five frames a second), not as a GUI screen, so Core puts
@@ -40,21 +43,21 @@ import java.lang.reflect.Field;
 public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     /** Frames drawn, by kind, for the client self-test. */
-    public static volatile int frames;
-    public static volatile int gridFrames;
-    public static volatile int dataFrames;
-    public static volatile LoadingRevision lastRevision;
+    private static volatile int frames;
+    static volatile int gridFrames;
+    static volatile int dataFrames;
+    private static volatile LoadingRevision lastRevision;
     /**
      * For the client self-test, of the frames that showed the grid: how many showed more chunks than the one before,
      * how many showed it before the spawn was set, the chunks and percentage the last one showed, and the time
      * between the first and the last.
      */
-    public static volatile int fillSteps;
-    public static volatile int gridBeforeSpawn;
-    public static volatile int lastTracked;
-    public static volatile int lastPercent;
-    public static volatile int gridShown;
-    public static volatile long gridSpanMs;
+    private static volatile int fillSteps;
+    private static volatile int gridBeforeSpawn;
+    private static volatile int lastTracked;
+    private static volatile int lastPercent;
+    private static volatile int gridShown;
+    private static volatile long gridSpanMs;
     private static long firstGridAt;
 
     /** Clears the counters above, for a self-test about to load a world. */
@@ -80,14 +83,14 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
             firstGridAt = now;
         }
         gridSpanMs = now - firstGridAt;
-        if (com.exiledradio.backportcore.presentation.SpawnProgress.center() == null) {
+        if (SpawnProgress.center() == null) {
             gridBeforeSpawn++;
         }
         int tracked = 0;
-        int r = com.exiledradio.backportcore.presentation.SpawnProgress.GRID_RADIUS;
+        int r = SpawnProgress.GRID_RADIUS;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
-                if (com.exiledradio.backportcore.presentation.SpawnProgress.status(dx, dz) != null) {
+                if (SpawnProgress.status(dx, dz) != null) {
                     tracked++;
                 }
             }
@@ -121,7 +124,8 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     /** Puts this in place of vanilla's loading screen, which 1.12.2 makes again on every window resize. */
     static void install(Minecraft mc) {
-        // Whether the look can reach a newer screen (an installed backport or the Look Version), not whether it shows now: the Look & Feel page can turn it on and off
+        // Whether the look can reach a newer screen (an installed backport or the Look Version), not whether it shows
+        // now: the Look & Feel page can turn it on and off
         // in game, and this draws 1.12.2's own while it is off.
         if (Presentation.loadingRevision(Presentation.lookTop(), Presentation.installed()) == LoadingRevision.CLASSIC || mc.loadingScreen == null) {
             return;
@@ -164,7 +168,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         this.title = message;
         if (message != null && message.equals(I18n.format("menu.loadingLevel"))) {
             // launchIntegratedServer, right after it starts the server thread: the last world's grid is gone.
-            com.exiledradio.backportcore.presentation.SpawnProgress.loadBegins();
+            SpawnProgress.loadBegins();
             drawnThisLoad = false;
         }
         super.displaySavingString(message);
@@ -197,7 +201,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
     /** True from the internal server's shutdown until the loading screen next shows a title. */
     private boolean saving;
     /** "Saving world" frames drawn, for the client self-test. */
-    public static volatile int savingFrames;
+    private static volatile int savingFrames;
 
     /**
      * One "Saving world" frame ({@code menu.savingLevel}) as the newest version's message screen: over 1.20.5's menu
@@ -213,16 +217,16 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         int width = resolution.getScaledWidth();
         int height = resolution.getScaledHeight();
         Framebuffer main = this.mc.getFramebuffer();
-        GlStateManager.clear(16640);
+        GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         main.bindFramebuffer(true);
         plainState();
-        GlStateManager.matrixMode(5889);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, resolution.getScaledWidth_double(), resolution.getScaledHeight_double(), 0.0D, 1000.0D, 3000.0D);
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.loadIdentity();
         GlStateManager.translate(0.0F, 0.0F, -2000.0F);
-        GlStateManager.clear(16640);
+        GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GlStateManager.enableTexture2D();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         VanillaRevisions.MessageScreen revision = VanillaRevisions.messageScreen();
@@ -293,7 +297,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     /** Sets the active unit's texture matrix back to the identity, noting it if it was not. */
     private static void plainTextureMatrix(StringBuilder off, String what) {
-        java.nio.FloatBuffer m = org.lwjgl.BufferUtils.createFloatBuffer(16);
+        FloatBuffer m = BufferUtils.createFloatBuffer(16);
         GL11.glGetFloat(GL11.GL_TEXTURE_MATRIX, m);
         for (int i = 0; i < 16; i++) {
             if (m.get(i) != (i % 5 == 0 ? 1.0F : 0.0F)) {
@@ -351,7 +355,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
             }
             return running.getBoolean(this.mc);
         } catch (Exception e) {
-            return false;
+            return false; // another mod changed the field: as if the game were closing
         }
     }
 
@@ -383,17 +387,17 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         if (OpenGlHelper.isFramebufferEnabled()) {
             this.framebuffer.framebufferClear();
         } else {
-            GlStateManager.clear(256);
+            GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
         }
         this.framebuffer.bindFramebuffer(false);
-        GlStateManager.matrixMode(5889);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, resolution.getScaledWidth_double(), resolution.getScaledHeight_double(), 0.0D, 100.0D, 300.0D);
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.loadIdentity();
         GlStateManager.translate(0.0F, 0.0F, -200.0F);
         if (!OpenGlHelper.isFramebufferEnabled()) {
-            GlStateManager.clear(16640);
+            GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         }
         try {
             if (!FMLClientHandler.instance().handleLoadingScreen(resolution)) {
@@ -413,5 +417,60 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         }
         this.mc.updateDisplay();
         Thread.yield();
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #gridFrames}. */
+    public static int gridFramesForTests() {
+        return gridFrames;
+    }
+
+    /** For Core's self-tests: {@link #dataFrames}. */
+    public static int dataFramesForTests() {
+        return dataFrames;
+    }
+
+    /** For Core's self-tests: {@link #lastRevision}. */
+    public static LoadingRevision lastRevisionForTests() {
+        return lastRevision;
+    }
+
+    /** For Core's self-tests: {@link #fillSteps}. */
+    public static int fillStepsForTests() {
+        return fillSteps;
+    }
+
+    /** For Core's self-tests: {@link #gridBeforeSpawn}. */
+    public static int gridBeforeSpawnForTests() {
+        return gridBeforeSpawn;
+    }
+
+    /** For Core's self-tests: {@link #lastTracked}. */
+    public static int lastTrackedForTests() {
+        return lastTracked;
+    }
+
+    /** For Core's self-tests: {@link #lastPercent}. */
+    public static int lastPercentForTests() {
+        return lastPercent;
+    }
+
+    /** For Core's self-tests: {@link #gridShown}. */
+    public static int gridShownForTests() {
+        return gridShown;
+    }
+
+    /** For Core's self-tests: {@link #gridSpanMs}. */
+    public static long gridSpanMsForTests() {
+        return gridSpanMs;
+    }
+
+    /** For Core's self-tests: {@link #savingFrames}. */
+    public static int savingFramesForTests() {
+        return savingFrames;
     }
 }

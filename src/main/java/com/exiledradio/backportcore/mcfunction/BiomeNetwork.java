@@ -1,6 +1,11 @@
 package com.exiledradio.backportcore.mcfunction;
 
+import com.exiledradio.backportcore.join.ClientViews;
+import com.exiledradio.backportcore.mcfunction.client.BiomeClient;
+import com.exiledradio.backportcore.worldgen.pack.host.Chunk112;
+
 import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.management.PlayerChunkMap;
 import net.minecraft.world.WorldServer;
@@ -42,17 +47,17 @@ public final class BiomeNetwork {
             return;
         }
         PlayerChunkMap map = world.getPlayerChunkMap();
-        for (net.minecraft.entity.player.EntityPlayer p : world.playerEntities) {
+        for (EntityPlayer p : world.playerEntities) {
             if (p instanceof EntityPlayerMP && ((EntityPlayerMP) p).connection != null && map.isPlayerWatchingChunk((EntityPlayerMP) p, chunk.x, chunk.z)) {
-                channel.sendTo(new Biomes(chunk.x, chunk.z, com.exiledradio.backportcore.worldgen.pack.host.Chunk112.ids(chunk)), (EntityPlayerMP) p);
+                channel.sendTo(new Biomes(chunk.x, chunk.z, Chunk112.ids(chunk)), (EntityPlayerMP) p);
             }
         }
     }
 
     /** To one who was just sent the chunk. A client that lacks packs' biomes has its nearest in the chunk's bytes. */
     public static void send(EntityPlayerMP player, Chunk chunk) {
-        if (channel != null && player.connection != null && com.exiledradio.backportcore.join.ClientViews.of(player.connection) == null) {
-            channel.sendTo(new Biomes(chunk.x, chunk.z, com.exiledradio.backportcore.worldgen.pack.host.Chunk112.ids(chunk)), player);
+        if (channel != null && player.connection != null && ClientViews.of(player.connection) == null) {
+            channel.sendTo(new Biomes(chunk.x, chunk.z, Chunk112.ids(chunk)), player);
         }
     }
 
@@ -104,7 +109,7 @@ public final class BiomeNetwork {
         public static final class Handler implements IMessageHandler<Biomes, IMessage> {
             @Override
             public IMessage onMessage(Biomes message, MessageContext ctx) {
-                com.exiledradio.backportcore.mcfunction.client.BiomeClient.receive(message);
+                BiomeClient.receive(message);
                 return null;
             }
         }

@@ -29,7 +29,7 @@ import java.util.TreeSet;
 import java.util.WeakHashMap;
 
 /**
- * Vanilla structures a data pack replaces or removes (Phase W1): a pack's {@code minecraft:stronghold},
+ * Vanilla structures a data pack replaces or removes: a pack's {@code minecraft:stronghold},
  * {@code minecraft:pillager_outpost}, {@code minecraft:village_plains}, ... made with today's jigsaw replaces the
  * generator that builds that id today, 1.12.2's or a backport's, as it does on later versions. A pack's vanilla
  * structure set that leaves a member out removes it.

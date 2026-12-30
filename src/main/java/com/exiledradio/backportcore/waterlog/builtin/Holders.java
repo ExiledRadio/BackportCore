@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.waterlog.builtin;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.tag.BlockTag;
+import com.exiledradio.backportcore.tag.Tags;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 
 import net.minecraft.block.*;
@@ -71,7 +73,7 @@ public final class Holders {
 
     /** @return whether any state of this block may hold water (fast: asked for every block drawn) */
     public static boolean holds(Block block) {
-        int generation = com.exiledradio.backportcore.tag.Tags.generation();
+        int generation = Tags.generation();
         if (generation != cacheGeneration) {
             CACHE.clear();
             cacheGeneration = generation;
@@ -92,7 +94,7 @@ public final class Holders {
     private static volatile int cacheGeneration = -1;
 
     private static boolean tagged(String tag, Block block) {
-        com.exiledradio.backportcore.tag.BlockTag t = com.exiledradio.backportcore.tag.Tags.block(tag);
+        BlockTag t = Tags.block(tag);
         return t != null && t.exists() && t.contains(block);
     }
 
@@ -137,7 +139,7 @@ public final class Holders {
         }
         if (tagged(TAG, block)) {
             // A tag entry may name some states only (metadata), as Core's tag files allow.
-            return com.exiledradio.backportcore.tag.Tags.block(TAG).contains(state);
+            return Tags.block(TAG).contains(state);
         }
         return !(block instanceof BlockSlab && ((BlockSlab) block).isDouble());
     }

@@ -1,11 +1,13 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.Layers;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
 import com.exiledradio.backportcore.worldgen.pack.gen.Vanilla;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -62,7 +64,7 @@ public final class Presets {
             String preset = options.trim();
             if (preset.startsWith("{")) {
                 try {
-                    JsonElement e = new com.google.gson.JsonParser().parse(preset).getAsJsonObject().get("preset");
+                    JsonElement e = new JsonParser().parse(preset).getAsJsonObject().get("preset");
                     preset = e != null && e.isJsonPrimitive() ? e.getAsString() : "";
                 } catch (RuntimeException e) {
                     preset = "";
@@ -94,7 +96,8 @@ public final class Presets {
         }
         if (!choice.startsWith(FLAT)) {
             JsonElement p = data.json("world_preset", choice);
-            return p != null && p.isJsonObject() && p.getAsJsonObject().has("dimensions") ? p.getAsJsonObject().getAsJsonObject("dimensions") : new JsonObject();
+            return p != null && p.isJsonObject() && p.getAsJsonObject().has("dimensions") ? p.getAsJsonObject().getAsJsonObject("dimensions")
+                    : new JsonObject();
         }
         JsonElement p = data.json("flat_level_generator_preset", choice.substring(FLAT.length()));
         JsonObject out = new JsonObject();
@@ -118,7 +121,7 @@ public final class Presets {
     static boolean packed(Layers data, @Nullable String choice) {
         return choice != null && !choice.isEmpty() && (choice.startsWith(FLAT)
                 ? data.packed("worldgen/flat_level_generator_preset").contains(choice.substring(FLAT.length()))
-                : data.packed("worldgen/world_preset").contains(Fns.id(choice)));
+                : data.packed("worldgen/world_preset").contains(ResourceIds.full(choice)));
     }
 
     /** What 26.4's own normal world has for a dimension, or null. */

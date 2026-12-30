@@ -110,7 +110,8 @@ public final class Template {
                 JsonArray p = b.getAsJsonArray("pos");
                 int[] q = ints(b.getAsJsonArray("blockPos"));
                 if (b.has("nbt")) {
-                    entities.add(new Entity(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble(), new Pos(q[0], q[1], q[2]), b.getAsJsonObject("nbt")));
+                    entities.add(new Entity(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble(), new Pos(q[0], q[1], q[2]),
+                            b.getAsJsonObject("nbt")));
                 }
             }
         }

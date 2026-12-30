@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.worldgen.FlatWorlds;
 
 import net.minecraft.util.math.BlockPos;
@@ -10,9 +11,12 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraft.world.gen.structure.MapGenStructure;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraftforge.fml.common.IWorldGenerator;
 import net.minecraftforge.fml.common.registry.GameRegistry;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -88,7 +92,7 @@ public abstract class ScatteredStructure extends MapGenStructure {
         this.saveName = saveName;
         this.placement = placement;
         // 1.12.2 makes room for a thousand starts, 24 KB; with a pack's structures there are thousands of these.
-        this.structureMap = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<StructureStart>();
+        this.structureMap = new Long2ObjectOpenHashMap<StructureStart>();
     }
 
     @Override
@@ -202,7 +206,7 @@ public abstract class ScatteredStructure extends MapGenStructure {
         }
         StructureStart known = this.structureMap.get(ChunkPos.asLong(found.x, found.z));
         if (known != null && known.getBoundingBox() != null) {
-            net.minecraft.world.gen.structure.StructureBoundingBox box = known.getBoundingBox();
+            StructureBoundingBox box = known.getBoundingBox();
             return new BlockPos((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2);
         }
         return new BlockPos((found.x << 4) + 8, from.getY(), (found.z << 4) + 8);
@@ -219,7 +223,7 @@ public abstract class ScatteredStructure extends MapGenStructure {
         if (rule != null ? rule.startAt(chunkX, chunkZ) == null : !canStartAt(world, chunkX, chunkZ)) {
             return false;
         }
-        // A data pack's structure replaces this one's id here (W1): the old generator starts none.
+        // A data pack's structure replaces this one's id here: the old generator starts none.
         if (!(this instanceof DataStructures.Generator) && !StructureOverrides.canSpawn(true, this, chunkX, chunkZ)) {
             return false;
         }
@@ -315,7 +319,7 @@ public abstract class ScatteredStructure extends MapGenStructure {
     /** @return a laid-out start's structure id, by the name rule its kind registered, or null */
     @Nullable
     protected String idOf(World world, StructureStart start) {
-        return com.exiledradio.backportcore.locate.StructureLocate.kindIdAt(this.kind, world, this, start.getChunkPosX(), start.getChunkPosZ());
+        return StructureLocate.kindIdAt(this.kind, world, this, start.getChunkPosX(), start.getChunkPosZ());
     }
 
     /** @return true if the position is inside a laid-out structure of this kind */

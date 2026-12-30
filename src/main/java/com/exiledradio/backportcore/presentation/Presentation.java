@@ -1,12 +1,15 @@
 package com.exiledradio.backportcore.presentation;
 
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.option.CycleOption;
 import com.exiledradio.backportcore.presentation.option.OptionScreen;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
 import com.exiledradio.backportcore.presentation.option.SliderOption;
+import com.exiledradio.backportcore.presentation.option.TextOption;
 import com.exiledradio.backportcore.presentation.option.ToggleOption;
 
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import org.apache.logging.log4j.LogManager;
@@ -17,8 +20,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.BooleanSupplier;
 
 /**
  * The look of the game follows the newest installed backport, as vanilla's would at that version: the
@@ -135,8 +141,8 @@ public final class Presentation {
      * the option list: Video Settings draws it ({@code FullscreenModes}). Only where 1.12.2's LWJGL 2 draws the
      * window, as Exclusive Fullscreen. Since Core 1.4.5.
      */
-    public static final com.exiledradio.backportcore.presentation.option.TextOption FULLSCREEN_RESOLUTION =
-            new com.exiledradio.backportcore.presentation.option.TextOption("backportcore:fullscreen_resolution", "options.fullscreen.resolution",
+    public static final TextOption FULLSCREEN_RESOLUTION =
+            new TextOption("backportcore:fullscreen_resolution", "options.fullscreen.resolution",
                     OptionScreen.VIDEO, "");
 
     /**
@@ -172,7 +178,7 @@ public final class Presentation {
     public static final ToggleOption OPERATOR_ITEMS_TAB = new ToggleOption("backportcore:operator_items_tab",
             "options.operatorItemsTab", OptionScreen.CONTROLS, false);
 
-    // ---- 1.4.5: the options rows 26.3 has that the family lacked (docs/SCREEN_AUDIT.md) ----
+    // ---- Since Core 1.4.5: the rows of 26.3's options screens that no backport brings ----
 
     /**
      * 1.19.4's Notification Time (Accessibility, after Chat Delay), 0.5x to 10x in tenths: how long toasts, subtitles
@@ -204,17 +210,17 @@ public final class Presentation {
      * its own in the option list: Music and Sounds draws it ({@code SoundDevices}), as Video Settings draws Fullscreen
      * Resolution. Opened by patch P52.
      */
-    public static final com.exiledradio.backportcore.presentation.option.TextOption SOUND_DEVICE =
-            new com.exiledradio.backportcore.presentation.option.TextOption("backportcore:sound_device", "options.audioDevice",
+    public static final TextOption SOUND_DEVICE =
+            new TextOption("backportcore:sound_device", "options.audioDevice",
                     OptionScreen.SOUNDS, "");
     /** 1.19's Directional Audio (Music and Sounds, beside Show Subtitles): OpenAL Soft's HRTF (patch P52). */
     public static final ToggleOption DIRECTIONAL_AUDIO = new ToggleOption("backportcore:directional_audio", "options.directionalAudio",
             OptionScreen.SOUNDS, false);
 
-    private static volatile java.util.function.BooleanSupplier directionalAudioPossible = () -> false;
+    private static volatile BooleanSupplier directionalAudioPossible = () -> false;
 
     /** Set by the client's sound code once it knows whether this game's OpenAL can do HRTF. */
-    public static void setDirectionalAudioPossible(java.util.function.BooleanSupplier possible) {
+    public static void setDirectionalAudioPossible(BooleanSupplier possible) {
         directionalAudioPossible = possible;
     }
 
@@ -332,7 +338,7 @@ public final class Presentation {
         NARRATOR_HOTKEY.since("1.20.2");
         NARRATOR_HOTKEY.after(HIDE_SPLASH_TEXTS.id());
         // Vanilla's Util.getOSType test (that method is client-only in 1.12.2).
-        NARRATOR_HOTKEY.tooltip(System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac")
+        NARRATOR_HOTKEY.tooltip(System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac")
                 ? "options.accessibility.narrator_hotkey.mac.tooltip" : "options.accessibility.narrator_hotkey.tooltip");
         registerOption(NARRATOR_HOTKEY);
         // 1.16.5's AccessibilityOptionsScreen order: narrator, subtitles, text background opacity, text background,
@@ -409,14 +415,14 @@ public final class Presentation {
         return found;
     }
 
-    private static volatile java.util.function.BooleanSupplier minecartImprovements = () -> false;
+    private static volatile BooleanSupplier minecartImprovements = () -> false;
 
     /**
      * Tells Core whether the world the player is in has 1.21.3's Minecart Improvements (the experiment; 1.12.2 has no
      * such worlds, so by default it never does): Rotate With Minecarts is greyed out otherwise, as vanilla's is, and
      * turns the camera with the cart only there. For a backport that adds the experiment. Since Core 1.4.5.
      */
-    public static void setMinecartImprovements(java.util.function.BooleanSupplier inWorld) {
+    public static void setMinecartImprovements(BooleanSupplier inWorld) {
         minecartImprovements = inWorld;
     }
 
@@ -461,8 +467,8 @@ public final class Presentation {
      * command suggestions (1.12.2's Tab completion stays)
      */
     @Nullable
-    public static com.exiledradio.backportcore.presentation.option.ToggleOption commandSuggestions() {
-        com.exiledradio.backportcore.presentation.option.ToggleOption found = null;
+    public static ToggleOption commandSuggestions() {
+        ToggleOption found = null;
         for (Contribution c : installed(LookArea.CHAT)) {
             if (c.commandSuggestions != null) {
                 found = c.commandSuggestions;
@@ -573,7 +579,7 @@ public final class Presentation {
         return VERSIONS.isEmpty() ? GameVersion.BASE : VERSIONS.lastKey();
     }
 
-    private static final java.util.TreeSet<GameVersion> REQUESTED_LOOKS = new java.util.TreeSet<GameVersion>();
+    private static final TreeSet<GameVersion> REQUESTED_LOOKS = new TreeSet<GameVersion>();
 
     /**
      * For mod and modpack authors: the game looks like {@code version} even when no backport of it is installed, from
@@ -602,7 +608,7 @@ public final class Presentation {
     @Nullable
     public static synchronized GameVersion requestedLook() {
         GameVersion top = REQUESTED_LOOKS.isEmpty() ? null : REQUESTED_LOOKS.last();
-        GameVersion set = lookCap(com.exiledradio.backportcore.CoreConfig.presentation.lookVersion);
+        GameVersion set = lookCap(CoreConfig.presentation.lookVersion);
         if (set != null && set.isAtLeast("1.13") && (top == null || set.compareTo(top) > 0)) {
             top = set;
         }
@@ -615,7 +621,7 @@ public final class Presentation {
      */
     public static GameVersion lookTop() {
         GameVersion installed = installedNewest();
-        if (net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isServer()) {
+        if (FMLCommonHandler.instance().getSide().isServer()) {
             return installed;
         }
         GameVersion asked = requestedLook();
@@ -665,7 +671,7 @@ public final class Presentation {
      */
     public static synchronized List<Contribution> installed() {
         GameVersion top = lookTop();
-        java.util.TreeSet<GameVersion> all = new java.util.TreeSet<GameVersion>(VERSIONS.keySet());
+        TreeSet<GameVersion> all = new TreeSet<GameVersion>(VERSIONS.keySet());
         all.addAll(CORE.keySet());
         List<Contribution> out = new ArrayList<Contribution>();
         for (GameVersion v : all) {
@@ -698,10 +704,10 @@ public final class Presentation {
 
     private static GameVersion look(@Nullable LookArea area) {
         GameVersion installed = lookTop();
-        if (net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isServer()) {
+        if (FMLCommonHandler.instance().getSide().isServer()) {
             return installed;
         }
-        com.exiledradio.backportcore.CoreConfig.LookAndFeelSettings s = com.exiledradio.backportcore.CoreConfig.lookAndFeel;
+        CoreConfig.LookAndFeelSettings s = CoreConfig.lookAndFeel;
         GameVersion v = resolveLook(installed, s.newerLook && (area == null || area.switchOn()), s.newestLook);
         GameVersion pack = packTextures;
         if (area == LookArea.TEXTURES && pack != null) {

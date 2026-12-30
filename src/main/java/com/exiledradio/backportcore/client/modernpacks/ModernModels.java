@@ -28,6 +28,7 @@ import net.minecraft.client.renderer.entity.RenderRabbit;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.EntityPigZombie;
 import net.minecraft.entity.passive.EntityBat;
@@ -123,7 +124,7 @@ public final class ModernModels {
     }
 
     /** @return whether {@code pack} (a pack in the game's list) is a modern view serving 1.12.2 texture {@code name} as its later file */
-    public static boolean servesLater(net.minecraft.client.resources.IResourcePack pack, String name) {
+    public static boolean servesLater(IResourcePack pack, String name) {
         return pack instanceof ModernPack && ((ModernPack) pack).later(name) != null;
     }
 

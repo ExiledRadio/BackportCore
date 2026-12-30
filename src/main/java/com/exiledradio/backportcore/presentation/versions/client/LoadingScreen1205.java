@@ -1,13 +1,19 @@
 package com.exiledradio.backportcore.presentation.versions.client;
 
+import org.lwjgl.opengl.GL11;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.util.List;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.LoadingRevision;
-import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.SpawnProgress;
 import com.exiledradio.backportcore.presentation.client.LoadingScreens;
 import com.exiledradio.backportcore.presentation.client.MenuBackground;
 import com.exiledradio.backportcore.presentation.client.PanoramaRenderer;
 import com.exiledradio.backportcore.presentation.versions.Look120;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
@@ -26,11 +32,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
-
-import java.io.File;
-import java.lang.reflect.Field;
-import java.util.List;
 
 /**
  * 1.20.5's world-loading screen (24w09a), the drawer of {@link LoadingRevision#PANORAMA_1_20_5} (Trails &amp; Tales
@@ -144,7 +145,7 @@ public final class LoadingScreen1205 implements LoadingScreens.Drawer {
             mc.getResourceManager().getResource(MENU_BACKGROUND).close();
             return true;
         } catch (Exception e) {
-            return false;
+            return false; // no such file in the loaded packs
         }
     }
 
@@ -205,7 +206,7 @@ public final class LoadingScreen1205 implements LoadingScreens.Drawer {
         fb.bindFramebufferTexture();
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_TEX);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
         buffer.pos(0.0D, height, 0.0D).tex(0.0D, 0.0D).endVertex();
         buffer.pos(width, height, 0.0D).tex(u, 0.0D).endVertex();
         buffer.pos(width, 0.0D, 0.0D).tex(u, v).endVertex();
@@ -228,7 +229,7 @@ public final class LoadingScreen1205 implements LoadingScreens.Drawer {
         GlStateManager.disableBlend();
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
         for (int gx = 0; gx < side; gx++) {
             for (int gz = 0; gz < side; gz++) {
                 int rgb = Look120.gridColor(SpawnProgress.status(gx - SpawnProgress.GRID_RADIUS, gz - SpawnProgress.GRID_RADIUS));

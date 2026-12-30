@@ -42,8 +42,8 @@ public final class Simplex extends Gradients {
         double x = px + this.ox;
         double y = py + this.oy;
         double s = (x + y) * F2;
-        int i = M.floor(x + s);
-        int j = M.floor(y + s);
+        int i = ModernMath.floor(x + s);
+        int j = ModernMath.floor(y + s);
         double t = (double) (i + j) * G2;
         double x0 = x - ((double) i - t);
         double y0 = y - ((double) j - t);
@@ -67,9 +67,9 @@ public final class Simplex extends Gradients {
         double y = py + this.oy;
         double z = pz + this.oz;
         double s = (x + y + z) * 0.3333333333333333D;
-        int i = M.floor(x + s);
-        int j = M.floor(y + s);
-        int k = M.floor(z + s);
+        int i = ModernMath.floor(x + s);
+        int j = ModernMath.floor(y + s);
+        int k = ModernMath.floor(z + s);
         double g3 = 0.16666666666666666D;
         double t = (double) (i + j + k) * g3;
         double x0 = x - ((double) i - t);

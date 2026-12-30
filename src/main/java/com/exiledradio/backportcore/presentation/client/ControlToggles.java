@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.option.CycleOption;
 
@@ -20,23 +23,23 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class ControlToggles {
 
+    /** 1.12.2's key code of a mouse button is the button less this. */
+    private static final int MOUSE_KEYS = 100;
+
     private boolean attack;
     private boolean use;
 
-    /** For the client self-test. */
-    public static volatile int toggles;
-
     @SubscribeEvent
     public void mouse(InputEvent.MouseInputEvent event) {
-        if (org.lwjgl.input.Mouse.getEventButtonState()) {
-            press(org.lwjgl.input.Mouse.getEventButton() - 100);
+        if (Mouse.getEventButtonState()) {
+            press(Mouse.getEventButton() - MOUSE_KEYS);
         }
     }
 
     @SubscribeEvent
     public void key(InputEvent.KeyInputEvent event) {
-        if (org.lwjgl.input.Keyboard.getEventKeyState() && !org.lwjgl.input.Keyboard.isRepeatEvent()) {
-            press(org.lwjgl.input.Keyboard.getEventKey());
+        if (Keyboard.getEventKeyState() && !Keyboard.isRepeatEvent()) {
+            press(Keyboard.getEventKey());
         }
     }
 
@@ -45,11 +48,9 @@ public final class ControlToggles {
         Minecraft mc = Minecraft.getMinecraft();
         if (on(Presentation.TOGGLE_ATTACK) && mc.gameSettings.keyBindAttack.getKeyCode() == code) {
             this.attack = !this.attack;
-            toggles++;
         }
         if (on(Presentation.TOGGLE_USE) && mc.gameSettings.keyBindUseItem.getKeyCode() == code) {
             this.use = !this.use;
-            toggles++;
         }
     }
 

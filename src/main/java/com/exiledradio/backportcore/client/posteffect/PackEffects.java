@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.client.modernpacks.ModernPack;
 import com.exiledradio.backportcore.client.modernpacks.ModernPacks;
 import com.exiledradio.backportcore.util.ResourceIds;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -19,6 +20,7 @@ import org.lwjgl.opengl.GL20;
 import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -41,7 +43,7 @@ public final class PackEffects {
     /** Id to a resource pack's file for it, or null. */
     private static final Map<String, Source> SOURCES = new HashMap<String, Source>();
     /** The game's own. */
-    private static final Set<String> FIVE = Collections.unmodifiableSet(new TreeSet<String>(java.util.Arrays.asList("minecraft:blur", "minecraft:creeper",
+    private static final Set<String> FIVE = Collections.unmodifiableSet(new TreeSet<String>(Arrays.asList("minecraft:blur", "minecraft:creeper",
             "minecraft:entity_outline", "minecraft:invert", "minecraft:spider")));
     private static final Frame FRAME = new Frame();
 
@@ -64,7 +66,10 @@ public final class PackEffects {
         }
     }
 
-    /** @return the effect {@code id} of the pack's version as Core has it, for a pack since 1.21.2 that changes a shader of such effects; else 1.12.2's own does */
+    /**
+     * @return the effect {@code id} of the pack's version as Core has it, for a pack since 1.21.2 that changes a shader
+     * of such effects; else 1.12.2's own does
+     */
     @Nullable
     private static Source own(String id) {
         if (!id.startsWith("minecraft:")) {
@@ -85,7 +90,8 @@ public final class PackEffects {
     private static Source read(ResourceLocation file, boolean modern) {
         try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
             ModernPack view = ModernPacks.viewNamed(r.getResourcePackName());
-            return view == null && modern ? null : new Source(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8), view == null ? -1 : view.newestFormat());
+            return view == null && modern ? null
+                    : new Source(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8), view == null ? -1 : view.newestFormat());
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -109,7 +115,8 @@ public final class PackEffects {
         }
         Set<String> changed = ModernPacks.files("shaders/program/", "");
         for (String f : changed) {
-            Source of = f.startsWith("minecraft:") ? read(new ResourceLocation("minecraft", "shaders/program/" + f.substring("minecraft:".length())), true) : null;
+            Source of = f.startsWith("minecraft:")
+                    ? read(new ResourceLocation("minecraft", "shaders/program/" + f.substring("minecraft:".length())), true) : null;
             if (of == null || of.format > 34 || !menu(id, of.format)) {
                 continue;
             }
@@ -130,13 +137,14 @@ public final class PackEffects {
         try {
             JsonObject root = new JsonParser().parse(text).getAsJsonObject();
             ChainFile c = ChainFile.read(id, root, format, new ShaderFiles(Minecraft.getMinecraft().getResourceManager()));
-            for (com.google.gson.JsonElement p : root.getAsJsonArray("passes")) {
+            for (JsonElement p : root.getAsJsonArray("passes")) {
                 if (changed.contains("minecraft:" + p.getAsJsonObject().get("name").getAsString() + ".json")) {
                     return true;
                 }
             }
             for (ChainFile.Pass p : c.passes) {
-                if (changed.contains(p.vertex.toString().replace(":program/", ":") + ".vsh") || changed.contains(p.fragment.toString().replace(":program/", ":") + ".fsh")) {
+                if (changed.contains(p.vertex.toString().replace(":program/", ":") + ".vsh")
+                        || changed.contains(p.fragment.toString().replace(":program/", ":") + ".fsh")) {
                     return true;
                 }
             }

@@ -1,6 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.density;
 
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 
 import java.util.Arrays;
 
@@ -49,7 +49,7 @@ final class Samplers {
                 case 2:
                     return v * v * v;
                 case 3:
-                    return M.sqrt(v);
+                    return ModernMath.sqrt(v);
                 case 4:
                     return v > 0.0F ? v : v * 0.5F;
                 case 5:
@@ -59,7 +59,7 @@ final class Samplers {
                 case 7:
                     return -v;
                 case 8:
-                    float k = M.clamp(v, -1.0F, 1.0F);
+                    float k = ModernMath.clamp(v, -1.0F, 1.0F);
                     return k / 2.0F - k * k * k / 24.0F;
                 case 9:
                     return (float) Math.log((double) v);
@@ -299,13 +299,13 @@ final class Samplers {
         public void fill(Ctx c, float[] out, Volume v) {
             this.in.fill(c, out, v);
             for (int i = 0; i < v.size; i++) {
-                out[i] = M.clamp(out[i], this.min, this.max);
+                out[i] = ModernMath.clamp(out[i], this.min, this.max);
             }
         }
 
         @Override
         public float at(Ctx c, int x, int y, int z) {
-            return M.clamp(this.in.at(c, x, y, z), this.min, this.max);
+            return ModernMath.clamp(this.in.at(c, x, y, z), this.min, this.max);
         }
     }
 
@@ -331,7 +331,7 @@ final class Samplers {
             this.second.fill(c, q, v);
             for (int i = 0; i < n; i++) {
                 float a = out[i];
-                out[i] = a == 0.0F ? p[i] : a == 1.0F ? q[i] : M.lerp(a, p[i], q[i]);
+                out[i] = a == 0.0F ? p[i] : a == 1.0F ? q[i] : ModernMath.lerp(a, p[i], q[i]);
             }
             c.give(p);
             c.give(q);
@@ -346,7 +346,7 @@ final class Samplers {
             if (a == 1.0F) {
                 return this.second.at(c, x, y, z);
             }
-            return M.lerp(a, this.first.at(c, x, y, z), this.second.at(c, x, y, z));
+            return ModernMath.lerp(a, this.first.at(c, x, y, z), this.second.at(c, x, y, z));
         }
     }
 
@@ -503,7 +503,7 @@ final class Samplers {
         }
 
         private float from(Ctx c, int x, int z, float most) {
-            int top = M.floor(most / (float) this.cell) * this.cell;
+            int top = ModernMath.floor(most / (float) this.cell) * this.cell;
             if (top > this.lower) {
                 for (int y = top; y >= this.lower; y -= this.cell) {
                     if (this.density.at(c, x, y, z) > 0.0F) {

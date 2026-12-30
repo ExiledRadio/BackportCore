@@ -1,5 +1,7 @@
 # CraftTweaker
 
+**Ready-made scripts:** [crafttweaker](examples/crafttweaker/).
+
 CraftTweaker 4.1 (1.12.2) can change the backports' own recipe lists through `mods.backport.*`. Crafting, furnace,
 ore dictionary and brewing recipes already work through CraftTweaker's own handlers.
 
@@ -181,9 +183,9 @@ These are loot tables, so use LootTweaker.
 | Backport mobs' drops | `<modid>:entities/*` |
 
 ```zenscript
-import loottweaker.vanilla.loot.LootTables;
+import loottweaker.LootTweaker;
 
-val barter = LootTables.getTable("netherupdatebackport:gameplay/piglin_bartering").getPool("barter");
+val barter = LootTweaker.getTable("netherupdatebackport:gameplay/piglin_bartering").getPool("barter");
 barter.removeEntry("gravel_16");
 barter.addItemEntry(<minecraft:gold_nugget>, 20);
 ```

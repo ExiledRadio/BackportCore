@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.util.ResourceIds;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 
@@ -7,6 +9,7 @@ import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * One block of a {@link ModernTemplate} on its way into the world, as a {@link TemplateProcessor}
@@ -39,7 +42,7 @@ public final class TemplateBlock {
 
     /** @return true if this is the named block (today's name; {@code minecraft:} may be left off) */
     public boolean is(String modernName) {
-        return this.name.equals(ModernPalette.full(modernName));
+        return this.name.equals(ResourceIds.full(modernName));
     }
 
     /** @return the file's properties, today's names and values, {@code waterlogged} included */
@@ -86,7 +89,7 @@ public final class TemplateBlock {
      */
     public TemplateBlock replacedBy(String modernState) {
         Map<String, String> p = new LinkedHashMap<String, String>();
-        String n = ModernPalette.full(Flattening.parse(modernState.trim(), p));
+        String n = ResourceIds.full(Flattening.parse(modernState.trim(), p));
         ModernPalette.Resolved r = ModernPalette.resolve(n, p, Integer.MAX_VALUE);
         return new TemplateBlock(n, p, r.state, r.tile, this.water || r.water);
     }
@@ -97,7 +100,7 @@ public final class TemplateBlock {
      */
     TemplateBlock become(String modernState, @Nullable NBTTagCompound tile) {
         Map<String, String> p = new LinkedHashMap<String, String>();
-        String n = ModernPalette.full(Flattening.parse(modernState.trim(), p));
+        String n = ResourceIds.full(Flattening.parse(modernState.trim(), p));
         ModernPalette.Resolved r = ModernPalette.resolve(n, p, Integer.MAX_VALUE);
         NBTTagCompound data = tile;
         if (r.tile != null) {
@@ -109,7 +112,7 @@ public final class TemplateBlock {
 
     /** @return true for the same block, properties and data */
     boolean same(TemplateBlock o) {
-        return this == o || this.name.equals(o.name) && this.props.equals(o.props) && java.util.Objects.equals(this.tile, o.tile);
+        return this == o || this.name.equals(o.name) && this.props.equals(o.props) && Objects.equals(this.tile, o.tile);
     }
 
     @Override

@@ -11,6 +11,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.CommandBlockBaseLogic;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -32,9 +33,11 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
@@ -91,41 +94,17 @@ public final class TestCommand extends CommandBase {
                 runWithBuildInfo(sender, world, Collections.<BlockPos>emptyList(), tests, args, 2);
                 return;
             }
-            case "runmultiple": {
-                need(args, 2, 3, sender);
-                List<GameTestInstance> tests = select(args[1]);
-                int amount = args.length > 2 ? parseInt(args[2]) : 1;
-                List<GameTestInstance> copies = new ArrayList<GameTestInstance>();
-                for (int i = 0; i < amount; i++) {
-                    copies.addAll(tests);
-                }
-                run(sender, world, Collections.<BlockPos>emptyList(), copies, GameTestInfo.RetryOptions.noRetries(), 0,
-                        GameTestRunner.DEFAULT_TESTS_PER_ROW);
+            case "runmultiple":
+                runMultiple(sender, world, args);
                 return;
-            }
             case "runthese":
             case "runclosest":
-            case "runthat": {
-                need(args, 1, 3, sender);
-                List<BlockPos> positions = sub.equals("runthese") ? allNearby(sender, world) : sub.equals("runclosest") ? nearest(sender, world)
-                        : lookedAt(sender, world);
-                run(sender, world, positions, Collections.<GameTestInstance>emptyList(), retry(args, 1), 0, GameTestRunner.DEFAULT_TESTS_PER_ROW);
+            case "runthat":
+                runPlaced(sender, world, sub, args);
                 return;
-            }
-            case "runfailed": {
-                need(args, 1, 6, sender);
-                // runfailed [numberOfTimes ...] or runfailed <onlyRequiredTests> [numberOfTimes ...]
-                boolean flag = args.length > 1 && ("true".equals(args[1]) || "false".equals(args[1]));
-                boolean onlyRequired = flag && parseBoolean(args[1]);
-                List<GameTestInstance> failed = new ArrayList<GameTestInstance>();
-                for (GameTestInstance t : FailedTestTracker.getLastFailedTests()) {
-                    if (!onlyRequired || t.required()) {
-                        failed.add(t);
-                    }
-                }
-                runWithBuildInfo(sender, world, Collections.<BlockPos>emptyList(), failed, args, flag ? 2 : 1);
+            case "runfailed":
+                runFailed(sender, world, args);
                 return;
-            }
             case "verify":
                 need(args, 2, 2, sender);
                 verify(sender, world, select(args[1]));
@@ -154,12 +133,9 @@ public final class TestCommand extends CommandBase {
                 need(args, 1, 1, sender);
                 clear(sender, world, allNearby(sender, world));
                 return;
-            case "clearall": {
-                need(args, 1, 2, sender);
-                int radius = args.length > 1 ? MathHelper.clamp(parseInt(args[1]), 0, MAX_CLEAR_RADIUS) : DEFAULT_CLEAR_RADIUS;
-                clear(sender, world, StructureUtils.findTestBlocks(sender.getPosition(), radius, world));
+            case "clearall":
+                clearAll(sender, world, args);
                 return;
-            }
             case "stop":
                 need(args, 1, 1, sender);
                 stopTests();
@@ -168,27 +144,12 @@ public final class TestCommand extends CommandBase {
                 need(args, 1, 2, sender);
                 showPos(sender, world, args.length > 1 ? args[1] : "pos");
                 return;
-            case "create": {
-                need(args, 2, 5, sender);
-                if (args.length == 4) {
-                    throw new WrongUsageException(getUsage(sender));
-                }
-                ResourceLocation id = id(args[1]);
-                int w = args.length > 2 ? parseInt(args[2]) : DEFAULT_SIZE;
-                int h = args.length > 3 ? parseInt(args[3]) : w;
-                int d = args.length > 4 ? parseInt(args[4]) : w;
-                createNewStructure(sender, world, id, w, h, d);
+            case "create":
+                create(sender, world, args);
                 return;
-            }
-            case "export": {
-                need(args, 2, 2, sender);
-                GameTestInstance t = GameTestRegistry.get(id(args[1]));
-                if (t == null) {
-                    throw new CommandException("argument.resource.not_found", args[1], REGISTRY);
-                }
-                TileEntityTestInstance.export(world, t.structure(), sender::sendMessage);
+            case "export":
+                exportOne(sender, world, args);
                 return;
-            }
             case "exportclosest":
                 need(args, 1, 1, sender);
                 export(sender, world, nearest(sender, world));
@@ -204,6 +165,72 @@ public final class TestCommand extends CommandBase {
             default:
                 throw new WrongUsageException(getUsage(sender));
         }
+    }
+
+    /** Every chosen test so many times over. */
+    private void runMultiple(ICommandSender sender, WorldServer world, String[] args) throws CommandException {
+        need(args, 2, 3, sender);
+        List<GameTestInstance> tests = select(args[1]);
+        int amount = args.length > 2 ? parseInt(args[2]) : 1;
+        List<GameTestInstance> copies = new ArrayList<GameTestInstance>();
+        for (int i = 0; i < amount; i++) {
+            copies.addAll(tests);
+        }
+        run(sender, world, Collections.<BlockPos>emptyList(), copies, GameTestInfo.RetryOptions.noRetries(), 0,
+                GameTestRunner.DEFAULT_TESTS_PER_ROW);
+    }
+
+    /** The tests that failed last time. */
+    private void runFailed(ICommandSender sender, WorldServer world, String[] args) throws CommandException {
+        need(args, 1, 6, sender);
+        // runfailed [numberOfTimes ...] or runfailed <onlyRequiredTests> [numberOfTimes ...]
+        boolean flag = args.length > 1 && ("true".equals(args[1]) || "false".equals(args[1]));
+        boolean onlyRequired = flag && parseBoolean(args[1]);
+        List<GameTestInstance> failed = new ArrayList<GameTestInstance>();
+        for (GameTestInstance t : FailedTestTracker.getLastFailedTests()) {
+            if (!onlyRequired || t.required()) {
+                failed.add(t);
+            }
+        }
+        runWithBuildInfo(sender, world, Collections.<BlockPos>emptyList(), failed, args, flag ? 2 : 1);
+    }
+
+    /** A new test structure of a size. */
+    private void create(ICommandSender sender, WorldServer world, String[] args) throws CommandException {
+        need(args, 2, 5, sender);
+        if (args.length == 4) {
+            throw new WrongUsageException(getUsage(sender));
+        }
+        ResourceLocation id = id(args[1]);
+        int w = args.length > 2 ? parseInt(args[2]) : DEFAULT_SIZE;
+        int h = args.length > 3 ? parseInt(args[3]) : w;
+        int d = args.length > 4 ? parseInt(args[4]) : w;
+        createNewStructure(sender, world, id, w, h, d);
+    }
+
+    /** One test's structure, by its id. */
+    private void exportOne(ICommandSender sender, WorldServer world, String[] args) throws CommandException {
+        need(args, 2, 2, sender);
+        GameTestInstance t = GameTestRegistry.get(id(args[1]));
+        if (t == null) {
+            throw new CommandException("argument.resource.not_found", args[1], REGISTRY);
+        }
+        TileEntityTestInstance.export(world, t.structure(), sender::sendMessage);
+    }
+
+    /** Removes every test within a radius. */
+    private void clearAll(ICommandSender sender, WorldServer world, String[] args) throws CommandException {
+        need(args, 1, 2, sender);
+        int radius = args.length > 1 ? MathHelper.clamp(parseInt(args[1]), 0, MAX_CLEAR_RADIUS) : DEFAULT_CLEAR_RADIUS;
+        clear(sender, world, StructureUtils.findTestBlocks(sender.getPosition(), radius, world));
+    }
+
+    /** Tests that stand in the world: all near, the nearest, or the one looked at. */
+    private void runPlaced(ICommandSender sender, WorldServer world, String sub, String[] args) throws CommandException {
+        need(args, 1, 3, sender);
+        List<BlockPos> positions = sub.equals("runthese") ? allNearby(sender, world) : sub.equals("runclosest") ? nearest(sender, world)
+                : lookedAt(sender, world);
+        run(sender, world, positions, Collections.<GameTestInstance>emptyList(), retry(args, 1), 0, GameTestRunner.DEFAULT_TESTS_PER_ROW);
     }
 
     private void need(String[] args, int min, int max, ICommandSender sender) throws WrongUsageException {
@@ -395,7 +422,7 @@ public final class TestCommand extends CommandBase {
         sender.sendMessage(new TextComponentTranslation("commands.test.locate.started"));
         BlockPos from = sender.getPosition();
         int count = 0;
-        java.util.Set<ResourceLocation> wanted = new java.util.HashSet<ResourceLocation>();
+        Set<ResourceLocation> wanted = new HashSet<ResourceLocation>();
         for (GameTestInstance t : tests) {
             wanted.add(t.id());
         }
@@ -622,8 +649,8 @@ public final class TestCommand extends CommandBase {
             return;
         }
         // As 1.12.2's notifyListener tells the sender: by the sendCommandFeedback rule, a command block by its output.
-        boolean feedback = sender instanceof net.minecraft.tileentity.CommandBlockBaseLogic
-                ? ((net.minecraft.tileentity.CommandBlockBaseLogic) sender).shouldTrackOutput()
+        boolean feedback = sender instanceof CommandBlockBaseLogic
+                ? ((CommandBlockBaseLogic) sender).shouldTrackOutput()
                 : sender.getServer() == null || sender.getServer().worlds[0].getGameRules().getBoolean("sendCommandFeedback");
         if (feedback) {
             ITextComponent c = new TextComponentTranslation(key, args);

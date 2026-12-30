@@ -1,0 +1,15 @@
+{
+  "type": "backportcore:add_item",
+  "conditions": [
+    {
+      "condition": "backportcore:table_id",
+      "table_id": "minecraft:entities/cow"
+    }
+  ],
+  "item": "backportexample:marble",
+  "count": {
+    "min": 1,
+    "max": 3
+  },
+  "chance": 0.5
+}

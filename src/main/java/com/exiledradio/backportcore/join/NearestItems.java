@@ -32,6 +32,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.Locale;
+
 /**
  * The vanilla 1.12.2 item nearest to one a client does not know: a block's nearest block, else an item used the same way.
  *
@@ -79,19 +81,24 @@ final class NearestItems {
             return block(NearestBlocks.of(state));
         }
         if (item instanceof ItemSword) {
-            return new ItemStack(tool(((ItemSword) item).getToolMaterialName(), Items.WOODEN_SWORD, Items.STONE_SWORD, Items.IRON_SWORD, Items.GOLDEN_SWORD, Items.DIAMOND_SWORD));
+            return new ItemStack(tool(((ItemSword) item).getToolMaterialName(), Items.WOODEN_SWORD, Items.STONE_SWORD, Items.IRON_SWORD,
+                    Items.GOLDEN_SWORD, Items.DIAMOND_SWORD));
         }
         if (item instanceof ItemPickaxe) {
-            return new ItemStack(tool(((ItemPickaxe) item).getToolMaterialName(), Items.WOODEN_PICKAXE, Items.STONE_PICKAXE, Items.IRON_PICKAXE, Items.GOLDEN_PICKAXE, Items.DIAMOND_PICKAXE));
+            return new ItemStack(tool(((ItemPickaxe) item).getToolMaterialName(), Items.WOODEN_PICKAXE, Items.STONE_PICKAXE, Items.IRON_PICKAXE,
+                    Items.GOLDEN_PICKAXE, Items.DIAMOND_PICKAXE));
         }
         if (item instanceof ItemAxe) {
-            return new ItemStack(tool(((ItemAxe) item).getToolMaterialName(), Items.WOODEN_AXE, Items.STONE_AXE, Items.IRON_AXE, Items.GOLDEN_AXE, Items.DIAMOND_AXE));
+            return new ItemStack(tool(((ItemAxe) item).getToolMaterialName(), Items.WOODEN_AXE, Items.STONE_AXE, Items.IRON_AXE, Items.GOLDEN_AXE,
+                    Items.DIAMOND_AXE));
         }
         if (item instanceof ItemSpade) {
-            return new ItemStack(tool(((ItemSpade) item).getToolMaterialName(), Items.WOODEN_SHOVEL, Items.STONE_SHOVEL, Items.IRON_SHOVEL, Items.GOLDEN_SHOVEL, Items.DIAMOND_SHOVEL));
+            return new ItemStack(tool(((ItemSpade) item).getToolMaterialName(), Items.WOODEN_SHOVEL, Items.STONE_SHOVEL, Items.IRON_SHOVEL,
+                    Items.GOLDEN_SHOVEL, Items.DIAMOND_SHOVEL));
         }
         if (item instanceof ItemHoe) {
-            return new ItemStack(tool(((ItemHoe) item).getMaterialName(), Items.WOODEN_HOE, Items.STONE_HOE, Items.IRON_HOE, Items.GOLDEN_HOE, Items.DIAMOND_HOE));
+            return new ItemStack(tool(((ItemHoe) item).getMaterialName(), Items.WOODEN_HOE, Items.STONE_HOE, Items.IRON_HOE, Items.GOLDEN_HOE,
+                    Items.DIAMOND_HOE));
         }
         if (item instanceof ItemArmor) {
             return new ItemStack(armor(((ItemArmor) item).armorType, ((ItemArmor) item).getArmorMaterial()));
@@ -141,8 +148,9 @@ final class NearestItems {
     }
 
     private static Item tool(String material, Item wood, Item stone, Item iron, Item gold, Item diamond) {
-        String m = material == null ? "" : material.toUpperCase(java.util.Locale.ROOT);
-        return m.contains("WOOD") ? wood : m.contains("STONE") ? stone : m.contains("GOLD") ? gold : m.contains("DIAMOND") || m.contains("NETHERITE") ? diamond : iron;
+        String m = material == null ? "" : material.toUpperCase(Locale.ROOT);
+        return m.contains("WOOD") ? wood : m.contains("STONE") ? stone : m.contains("GOLD") ? gold : m.contains("DIAMOND") || m.contains("NETHERITE")
+                ? diamond : iron;
     }
 
     private static Item armor(EntityEquipmentSlot slot, ItemArmor.ArmorMaterial material) {

@@ -13,7 +13,8 @@ import org.objectweb.asm.tree.MethodNode;
  * That sheet has 16 places, and the types the backports add ({@code map.MapIcons}) have their own sprites, so with
  * enough of them it read past the sheet's end. The exception ended its start-up step before the minimap was built; the
  * minimap was then first built by the HUD, where building it asks for it, without end (StackOverflowError in every
- * world). It now goes through the types that are on the sheet.
+ * world). It now goes through the types that are on the sheet: {@code TextureCache}'s {@code MapDecoration.Type.values()}
+ * becomes {@code MapIcons.onSheet()}.
  */
 public final class JourneyMapMarkersTransformer implements IClassTransformer {
 

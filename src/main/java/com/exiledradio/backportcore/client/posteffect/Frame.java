@@ -9,7 +9,9 @@ import net.minecraft.util.math.MathHelper;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
@@ -23,7 +25,8 @@ import java.util.Map;
 /** What every pass of a frame may read: 26.4's {@code Globals}, the world's depth, a copy of the target drawn on. */
 final class Frame {
 
-    private static final String BLIT = "#version 150\nin vec4 Position;\nout vec2 uv;\nvoid main(){uv=Position.xy;gl_Position=vec4(Position.xy*2.0-1.0,0.0,1.0);}\n";
+    private static final String BLIT = "#version 150\nin vec4 Position;\nout vec2 uv;\n"
+            + "void main(){uv=Position.xy;gl_Position=vec4(Position.xy*2.0-1.0,0.0,1.0);}\n";
     private static final String DEPTH = "#version 150\nuniform sampler2D D;\nin vec2 uv;\nout vec4 c;\nvoid main(){c=vec4(1.0-texture(D,uv).r,0.0,0.0,1.0);}\n";
 
     private Map<String, double[]> values = Collections.emptyMap();
@@ -102,7 +105,8 @@ final class Frame {
         }
         if (this.reverse == null && !this.reverseFailed) {
             List<String> errors = new ArrayList<String>();
-            this.reverse = ShaderProgram.link(GlslSource.of(BLIT), GlslSource.of(DEPTH), Collections.<String, String>emptyMap(), new String[] {"Position"}, errors);
+            this.reverse = ShaderProgram.link(GlslSource.of(BLIT), GlslSource.of(DEPTH), Collections.<String, String>emptyMap(),
+                    new String[] {"Position"}, errors);
             this.reverseFailed = this.reverse == null;
         }
         if (this.reverseFailed) {
@@ -116,11 +120,11 @@ final class Frame {
         }
         int program = ShaderProgram.current();
         this.reverse.use();
-        this.reverse.sampler("D", GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE) - org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        this.reverse.sampler("D", GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE) - GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.depth);
         this.reversed.bind();
         Chain.draw(1.0F, 1.0F);
-        org.lwjgl.opengl.GL20.glUseProgram(program);
+        GL20.glUseProgram(program);
         this.reversedNow = true;
         return this.reversed.texture;
     }

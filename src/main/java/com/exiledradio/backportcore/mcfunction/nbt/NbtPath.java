@@ -14,6 +14,7 @@ import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.nbt.NBTTagIntArray;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTPrimitive;
+import net.minecraft.nbt.NBTUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -322,7 +323,7 @@ public final class NbtPath {
 
     /** True when every key of the pattern is in the tag with a matching value (lists: every pattern element found). */
     public static boolean matches(NBTBase pattern, NBTBase tag) {
-        return net.minecraft.nbt.NBTUtil.areNBTEquals(pattern, tag, true);
+        return NBTUtil.areNBTEquals(pattern, tag, true);
     }
 
     // ---- nodes

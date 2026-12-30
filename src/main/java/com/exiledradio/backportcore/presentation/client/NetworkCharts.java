@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 1.20.2's F3 + 3 (23w31a): the network charts, the bandwidth received (bottom left) and the ping (bottom right), where
  * F3 + 2's charts go and never with them. Core's own key from 1.20.2, with no F3 + Q line (as vanilla's), turning the
- * debug screen on with it. T&amp;T Backport's Core request 10.9.
+ * debug screen on with it.
  *
  * <ul>
  *   <li><b>Bandwidth</b>: every byte the client's connection receives, counted by a Netty handler at the front of its
@@ -51,9 +51,9 @@ public final class NetworkCharts {
     private static boolean shown;
     private static boolean lagometerWas;
     /** For the client self-test: frames drawn, and pongs and pings sent. */
-    public static volatile int frames;
-    public static volatile int pongs;
-    public static volatile int pings;
+    private static volatile int frames;
+    private static volatile int pongs;
+    private static volatile int pings;
 
     private NetworkCharts() {
     }
@@ -72,10 +72,10 @@ public final class NetworkCharts {
                 }
             }
         });
-        PingNetwork.onPong = time -> {
+        PingNetwork.setPongHandler(time -> {
             PING.log(Minecraft.getSystemTime() - time);
             pongs++;
-        };
+        });
     }
 
     /**
@@ -251,5 +251,20 @@ public final class NetworkCharts {
 
     private static void vLine(int x, int y1, int y2, int color) {
         Gui.drawRect(x, y1 + 1, x + 1, y2, color);
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #pongs}. */
+    public static int pongsForTests() {
+        return pongs;
+    }
+
+    /** For Core's self-tests: {@link #pings}. */
+    public static int pingsForTests() {
+        return pings;
     }
 }

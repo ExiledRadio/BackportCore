@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.smithing.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
+import com.exiledradio.backportcore.worn.client.WornEquipment;
 
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
@@ -86,7 +87,7 @@ final class TrimmedArmorLayer extends LayerBipedArmor {
             } catch (ReflectiveOperationException e) {
                 throw new RuntimeException("Armor trims: renderArmorLayer", e);
             }
-            if (com.exiledradio.backportcore.worn.client.WornEquipment.babyDone()) {
+            if (WornEquipment.babyDone()) {
                 continue;
             }
             ItemStack stack = entity.getItemStackFromSlot(slot);

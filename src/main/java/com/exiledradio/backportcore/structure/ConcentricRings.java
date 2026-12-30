@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.locate.BiomeLocate;
+import com.exiledradio.backportcore.worldgen.FlatWorlds;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import com.google.gson.JsonObject;
 
@@ -67,8 +69,9 @@ public final class ConcentricRings {
 
     /** Where a data pack's world has its middle, as today's: what its noise settings' spawn target finds; else the spawn. */
     public static ChunkPos origin(World world) {
-        ChunkPos own = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.origin(world);
-        return own != null ? own : world.provider.getDimension() == 0 && world.getWorldInfo().isInitialized() ? new ChunkPos(world.getSpawnPoint()) : new ChunkPos(0, 0);
+        ChunkPos own = PackWorlds.origin(world);
+        return own != null ? own : world.provider.getDimension() == 0 && world.getWorldInfo().isInitialized() ? new ChunkPos(world.getSpawnPoint())
+                : new ChunkPos(0, 0);
     }
 
     static ConcentricRings read(JsonObject p) {
@@ -103,8 +106,8 @@ public final class ConcentricRings {
             }
         }
         List<ChunkPos> told = this == ORIGIN ? Collections.singletonList(origin(world))
-                : com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.rings(world, this);
-        if (told == null && com.exiledradio.backportcore.worldgen.FlatWorlds.modern(world)) {
+                : PackWorlds.rings(world, this);
+        if (told == null && FlatWorlds.modern(world)) {
             told = generate(0L, null, BiomeLocate.id(world.getBiomeProvider().getBiome(BlockPos.ORIGIN)));
         }
         if (told != null) {

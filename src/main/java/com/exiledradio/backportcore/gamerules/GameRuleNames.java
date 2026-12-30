@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -386,7 +387,7 @@ public final class GameRuleNames {
         }
         checked = true;
         List<String> under = new ArrayList<String>();
-        for (Map.Entry<String, String> e : new java.util.TreeMap<String, String>(ADDED).entrySet()) {
+        for (Map.Entry<String, String> e : new TreeMap<String, String>(ADDED).entrySet()) {
             under.add(e.getKey() + " (" + e.getValue() + ") = " + storedName(e.getKey()));
         }
         List<String> own = new ArrayList<String>();

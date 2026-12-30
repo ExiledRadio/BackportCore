@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.supply.tile;
 import com.exiledradio.backportcore.shared.campfire.BlockCampfire;
 import com.exiledradio.backportcore.shared.campfire.TileEntityCampfire;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
+import com.exiledradio.backportcore.supply.tile.client.SuppliedTilesClient;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockTorch;
@@ -11,6 +12,8 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -20,6 +23,7 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -71,7 +75,7 @@ public final class SuppliedLights {
                 z += 0.27D * back.getZOffset();
             }
             world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, x, y, z, 0.0D, 0.0D, 0.0D);
-            com.exiledradio.backportcore.supply.tile.client.SuppliedTilesClient.flame(world, x, y, z, this.soul);
+            SuppliedTilesClient.flame(world, x, y, z, this.soul);
         }
     }
 
@@ -109,7 +113,7 @@ public final class SuppliedLights {
                 soil = ForgeRegistries.BLOCKS.containsKey(nu) ? ForgeRegistries.BLOCKS.getValue(nu) : null;
             }
             Item item = soil == null ? null : Item.getItemFromBlock(soil);
-            if (item != null && item != net.minecraft.init.Items.AIR) {
+            if (item != null && item != Items.AIR) {
                 drops.add(new ItemStack(item));
             }
         }
@@ -120,8 +124,8 @@ public final class SuppliedLights {
         }
 
         @Override
-        public ItemStack getPickBlock(IBlockState state, net.minecraft.util.math.RayTraceResult target, World world, BlockPos pos,
-                                      net.minecraft.entity.player.EntityPlayer player) {
+        public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos,
+                                      EntityPlayer player) {
             return new ItemStack(this);
         }
     }

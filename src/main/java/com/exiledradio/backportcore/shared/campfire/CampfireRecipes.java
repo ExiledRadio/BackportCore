@@ -1,7 +1,10 @@
 package com.exiledradio.backportcore.shared.campfire;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.tweak.RecipeTweaks;
+import com.exiledradio.backportcore.tweak.TweakRecipe;
 
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
@@ -11,7 +14,9 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What a campfire cooks, and into what.
@@ -81,8 +86,8 @@ public final class CampfireRecipes {
             return ItemStack.EMPTY;
         }
         // Scripts' changes (mods.backport.Campfire, kept by Backport Core) go over the rule and the config.
-        ItemStack out = com.exiledradio.backportcore.tweak.RecipeTweaks.result(
-                com.exiledradio.backportcore.tweak.RecipeTweaks.CAMPFIRE_RECIPES, input, ownResult(input));
+        ItemStack out = RecipeTweaks.result(
+                RecipeTweaks.CAMPFIRE_RECIPES, input, ownResult(input));
         return out.isEmpty() ? ItemStack.EMPTY : sized(out);
     }
 
@@ -115,10 +120,10 @@ public final class CampfireRecipes {
      *         (Backport Core's campfire recipe book reads it, so its recipes unlock and toast as 1.14's
      *         {@code campfire_cooking} do)
      */
-    public static java.util.Map<ItemStack, ItemStack> recipes() {
+    public static Map<ItemStack, ItemStack> recipes() {
         load();
-        java.util.Map<ItemStack, ItemStack> out = new java.util.LinkedHashMap<ItemStack, ItemStack>();
-        for (java.util.Map.Entry<ItemStack, ItemStack> e : FurnaceRecipes.instance().getSmeltingList().entrySet()) {
+        Map<ItemStack, ItemStack> out = new LinkedHashMap<ItemStack, ItemStack>();
+        for (Map.Entry<ItemStack, ItemStack> e : FurnaceRecipes.instance().getSmeltingList().entrySet()) {
             ItemStack r = result(e.getKey());
             if (!r.isEmpty()) {
                 out.put(e.getKey(), r);
@@ -131,8 +136,8 @@ public final class CampfireRecipes {
                 out.put(in, r);
             }
         }
-        for (com.exiledradio.backportcore.tweak.TweakRecipe recipe
-                : com.exiledradio.backportcore.tweak.RecipeTweaks.CAMPFIRE_RECIPES.added()) {
+        for (TweakRecipe recipe
+                : RecipeTweaks.CAMPFIRE_RECIPES.added()) {
             for (ItemStack in : recipe.input.getMatchingStacks()) {
                 ItemStack r = result(in);
                 if (!in.isEmpty() && !r.isEmpty()) {
@@ -144,19 +149,19 @@ public final class CampfireRecipes {
     }
 
     /** {@code /backporttweaks campfire [item]}: what one item cooks into, or every recipe. */
-    public static java.util.List<String> probe(String[] args) {
-        java.util.List<String> out = new java.util.ArrayList<String>();
-        java.util.Map<ItemStack, ItemStack> all = new java.util.LinkedHashMap<ItemStack, ItemStack>();
+    public static List<String> probe(String[] args) {
+        List<String> out = new ArrayList<String>();
+        Map<ItemStack, ItemStack> all = new LinkedHashMap<ItemStack, ItemStack>();
         if (args.length > 0) {
-            ItemStack in = com.exiledradio.backportcore.tweak.RecipeTweaks.stack(args[0]);
+            ItemStack in = RecipeTweaks.stack(args[0]);
             all.put(in, result(in));
         } else {
             all.putAll(recipes());
         }
-        for (java.util.Map.Entry<ItemStack, ItemStack> e : all.entrySet()) {
+        for (Map.Entry<ItemStack, ItemStack> e : all.entrySet()) {
             if (!e.getValue().isEmpty()) {
-                out.add(com.exiledradio.backportcore.tweak.RecipeTweaks.describe(e.getKey()) + " -> "
-                        + com.exiledradio.backportcore.tweak.RecipeTweaks.describe(e.getValue()));
+                out.add(RecipeTweaks.describe(e.getKey()) + " -> "
+                        + RecipeTweaks.describe(e.getValue()));
             }
         }
         return out;
@@ -231,7 +236,7 @@ public final class CampfireRecipes {
             }
         }
         Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(name));
-        if (item == null || item == net.minecraft.init.Items.AIR) {
+        if (item == null || item == Items.AIR) {
             return null;
         }
         return new Key(item, meta);

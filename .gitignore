@@ -23,7 +23,6 @@ __pycache__/
 /docs/CREATIVE_TABS.md
 /docs/DEDUP_AUDIT.md
 /docs/HUD_COMPAT.md
-/docs/PATCHES.md
 /docs/PLAN_1_5_0.md
 /docs/PLAN_DATA_PACKS.md
 /docs/PLAN_MODERN_BLOCKS.md
@@ -35,3 +34,12 @@ __pycache__/
 
 /docs/dev/
 tools/catalog/diff.txt
+
+# Working notes stay off GitHub
+/PLAN.md
+*_PLAN.md
+/docs/PLAN.md
+/docs/curseforge/SCREENSHOTS.md
+/docs/curseforge/PHOTOS.md
+/reddit-post.md
+/discord-teaser.md

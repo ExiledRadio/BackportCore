@@ -1,0 +1,66 @@
+{
+  "type": "minecraft:multi_action",
+  "title": {
+    "text": "Server Menu"
+  },
+  "body": [
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "minecraft:compass"
+      },
+      "description": {
+        "contents": {
+          "text": "Pick what you want to do."
+        }
+      }
+    }
+  ],
+  "columns": 2,
+  "actions": [
+    {
+      "label": {
+        "text": "Rules"
+      },
+      "action": {
+        "type": "minecraft:show_dialog",
+        "dialog": "mydialogs:rules"
+      }
+    },
+    {
+      "label": {
+        "text": "Send feedback"
+      },
+      "action": {
+        "type": "minecraft:show_dialog",
+        "dialog": "mydialogs:feedback"
+      }
+    },
+    {
+      "label": {
+        "text": "Website"
+      },
+      "tooltip": {
+        "text": "Opens your browser"
+      },
+      "action": {
+        "type": "minecraft:open_url",
+        "url": "https://github.com/ExiledRadio/BackportCore"
+      }
+    },
+    {
+      "label": {
+        "text": "My seed"
+      },
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "/seed"
+      }
+    }
+  ],
+  "exit_action": {
+    "label": {
+      "text": "Close"
+    }
+  }
+}

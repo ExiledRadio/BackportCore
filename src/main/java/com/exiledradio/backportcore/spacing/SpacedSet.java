@@ -2,14 +2,17 @@ package com.exiledradio.backportcore.spacing;
 
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraftforge.fml.common.IWorldGenerator;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * One managed structure set: another mod's structure placed on today's {@code random_spread} grid. The same shape as
@@ -71,9 +74,9 @@ public final class SpacedSet {
     boolean everyChunk;
     /** A biome check beside the ids (a mod's own biome rules), or null. */
     @Nullable
-    java.util.function.Predicate<net.minecraft.world.biome.Biome> biomeTest;
+    Predicate<Biome> biomeTest;
     /** {@code WorldGenerator} classes gated by {@link FeatureGates}: each runs only in this set's starts. */
-    java.util.List<String> features = java.util.Collections.emptyList();
+    List<String> features = Collections.emptyList();
 
     SpacedSet(String id, ScatteredPlacement grid, float frequency, Set<String> biomes, Set<String> biomesExcluded,
               Set<Integer> dimensions, @Nullable String exclusionSet, int exclusionChunks, @Nullable String generatorClass,

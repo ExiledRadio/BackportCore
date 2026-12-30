@@ -1,17 +1,22 @@
 package com.exiledradio.backportcore.client.modernpacks;
 
 import java.lang.reflect.Method;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 import javax.vecmath.Matrix4f;
 import javax.vecmath.Point3f;
 
 import org.apache.commons.lang3.tuple.Pair;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import com.exiledradio.backportcore.BackportCore;
@@ -33,7 +38,9 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 import net.minecraftforge.client.ForgeHooksClient;
@@ -134,7 +141,7 @@ public final class PackItemModel implements IBakedModel {
         return out;
     }
 
-    private static final java.util.Set<String> SAID = new java.util.HashSet<>();
+    private static final Set<String> SAID = new HashSet<>();
 
     private void complain(String what, RuntimeException e) {
         if (SAID.add(what + stack.getItem().getRegistryName())) {
@@ -281,7 +288,7 @@ public final class PackItemModel implements IBakedModel {
             }
             GlStateManager.translate(0.5F, 0.5F, 0.5F);
             mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-            mc.getRenderItem().renderItem(new ItemStack(net.minecraft.init.Blocks.STONE),
+            mc.getRenderItem().renderItem(new ItemStack(Blocks.STONE),
                     mc.getRenderItem().getItemModelMesher().getModelManager().getMissingModel());
             return;
         }
@@ -295,7 +302,7 @@ public final class PackItemModel implements IBakedModel {
             ItemStack s = l.stack;
             if (s.getItem() != stack.getItem() && stack.hasTagCompound()) {
                 s = s.copy();
-                net.minecraft.nbt.NBTTagCompound tag = stack.getTagCompound().copy();
+                NBTTagCompound tag = stack.getTagCompound().copy();
                 tag.removeTag("BCComponents");
                 s.setTagCompound(tag);
             }
@@ -464,8 +471,8 @@ public final class PackItemModel implements IBakedModel {
 
     /** Draws no further than the slot: today's menus draw an item into a square of its own. */
     private static final class Scissor {
-        private static final java.nio.FloatBuffer BUF = org.lwjgl.BufferUtils.createFloatBuffer(16);
-        private static final java.nio.IntBuffer PORT = org.lwjgl.BufferUtils.createIntBuffer(16);
+        private static final FloatBuffer BUF = BufferUtils.createFloatBuffer(16);
+        private static final IntBuffer PORT = BufferUtils.createIntBuffer(16);
 
         static boolean push() {
             float[] v = matrix(GL11.GL_MODELVIEW_MATRIX);

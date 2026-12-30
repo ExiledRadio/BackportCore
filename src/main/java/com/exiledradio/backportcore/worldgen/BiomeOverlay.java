@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.worldgen;
 
+import java.util.Arrays;
+
 import javax.annotation.Nullable;
 
 import net.minecraft.world.biome.Biome;
@@ -22,7 +24,7 @@ public final class BiomeOverlay {
     }
 
     public static synchronized void register(Source source) {
-        Source[] s = java.util.Arrays.copyOf(sources, sources.length + 1);
+        Source[] s = Arrays.copyOf(sources, sources.length + 1);
         s[s.length - 1] = source;
         sources = s;
     }

@@ -2,11 +2,14 @@ package com.exiledradio.backportcore.goat;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.CreativePlacement;
+import com.exiledradio.backportcore.recipe.PackRecipes;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.util.BackportCheck;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -63,8 +66,8 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
 public final class Goats {
 
-    public static final String CAVES_AND_CLIFFS = "cavesandcliffsbackport";
-    public static final String WILD_UPDATE = "wildupdatebackport";
+    public static final String CAVES_AND_CLIFFS = ModIds.CAVES_AND_CLIFFS;
+    public static final String WILD_UPDATE = ModIds.WILD_UPDATE;
 
     /** {@code backportcore:goat}, Core's entity id 3 (the boats have 0 and 1, the falling speleothem 2). */
     public static final ResourceLocation GOAT = new ResourceLocation(BackportCore.MOD_ID, "goat");
@@ -93,7 +96,7 @@ public final class Goats {
     /** 1.19's horn snapping, from the update that owns goat horns. */
     public interface HornSnapping {
         /** @return true for a block in 1.19's {@code #snaps_goat_horn} */
-        boolean snapsHorn(net.minecraft.block.state.IBlockState state);
+        boolean snapsHorn(IBlockState state);
 
         /** @return true when goat horns exist in this game (a goat only loses a horn it can drop) */
         boolean hornsOn();
@@ -152,7 +155,7 @@ public final class Goats {
         ResourceLocation id = new ResourceLocation(BackportCore.MOD_ID, path);
         SoundEvent event = new SoundEvent(id);
         // Made when whichever backport asks first is the active mod: named directly, so FML doesn't warn.
-        com.exiledradio.backportcore.recipe.PackRecipes.forceName(event, id);
+        PackRecipes.forceName(event, id);
         SOUNDS.add(event);
         return event;
     }
@@ -386,6 +389,6 @@ public final class Goats {
 
     /** @return true for a honey block: Buzzy Bees' or Core's supplied one */
     static boolean isHoney(Block block) {
-        return block != Blocks.AIR && (block == block("buzzybeesbackport", "honey_block") || block == SuppliedBlocks.block("honey_block"));
+        return block != Blocks.AIR && (block == block(ModIds.BUZZY_BEES, "honey_block") || block == SuppliedBlocks.block("honey_block"));
     }
 }

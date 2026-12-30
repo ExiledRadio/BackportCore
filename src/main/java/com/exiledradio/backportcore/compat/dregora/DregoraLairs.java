@@ -6,6 +6,7 @@ import java.util.Random;
 import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mirror;
@@ -22,6 +23,7 @@ import net.minecraft.world.gen.structure.template.Template;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.fml.common.IWorldGenerator;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 
 /**
  * RLCraft Dregora turns off Ice and Fire's own gorgon temples and cyclops caves and places its own from its OTG preset
@@ -31,7 +33,7 @@ import net.minecraftforge.fml.common.IWorldGenerator;
  * when Ice and Fire's own setting is on (it does them itself then), and only in the overworld.
  */
 public final class DregoraLairs implements IWorldGenerator {
-    private static final ResourceLocation GORGON_TEMPLE = new ResourceLocation("iceandfire", "gorgon_temple");
+    private static final ResourceLocation GORGON_TEMPLE = new ResourceLocation(ModIds.ICE_AND_FIRE, "gorgon_temple");
 
     private final Object config;
     private final Field gorgonOn;
@@ -66,10 +68,11 @@ public final class DregoraLairs implements IWorldGenerator {
             } catch (ReflectiveOperationException | ClassCastException e) {
                 BackportCore.LOGGER.warn("Dregora: Ice and Fire's cyclops cave not found; no cyclops caves in other world types.");
             }
-            net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(
+            GameRegistry.registerWorldGenerator(
                     new DregoraLairs(worldgen, worldgen.getClass(), cave), 10);
         } catch (ReflectiveOperationException | RuntimeException e) {
-            BackportCore.LOGGER.warn("Dregora: Ice and Fire's world generation settings not found; no gorgon temples or cyclops caves in other world types.", e);
+            BackportCore.LOGGER.warn("Dregora: Ice and Fire's world generation settings not found; no gorgon temples or cyclops caves in other world types.",
+                    e);
         }
     }
 

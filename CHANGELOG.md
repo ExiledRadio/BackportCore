@@ -1,5 +1,16 @@
 # 1.9.5
 
+*   [Examples](docs/examples/README.md): 25 small packs and mods that work as they are, each with a page and a zip (`tools/examples.py`).
+*   Dialogs in single player open the real screen (`WorldPackSync.hasClient`): the local game's own player was taken for one without Core. The
+    host of a LAN world too; a player without Core still gets chat.
+*   A pack's own banner patterns in `banner_patterns` item components, `set_banner_pattern`, block entity `patterns` (`/modern setblock`,
+    `/data`, today's templates) and the way back (`BannerPatterns.hash`, `idOfHash`): only vanilla's were known.
+*   Sounds asked for by today's name play under this game's (`client.modernpacks.PackSounds.onPlay`): `/playsound minecraft:block.note_block.pling`.
+    `/modern stopsound` stops them.
+*   `/place structure` builds in any biome: the check of the column's biomes was still asked.
+*   `/datapack report`: `backportcore/removed_recipes.json` is read; `trial_spawner/` is read by Tricky Trials Backport, or needs it.
+*   No "Couldn't find resource table" warning for a loot table a pack or a backport has (P142, `PackLootTables.warnMissing`).
+*   `/backporttweaks smithing` lists recipes with a template (data packs', mods').
 *   Eating Animation (its 1.12.2 port): the stages of food and drinks are drawn from the resource pack's own picture of the item
     (`client.EatingStages`, `StagePainter`), so a potion or food keeps the pack's look while it is used. A pack with stages of its own keeps them.
 *   Fixed: with F3 open the game could close (NullPointerException in `World.countEntities`): the mob counts are taken from a copy of the
@@ -8,11 +19,23 @@
     start) the Mojang screen after loading did not show: `PackScreen` took it for a pack's own start screen.
 *   A mod's packet given to several players at once no longer disconnects friends in a world hosted from a player's own game ("refCnt: 0"):
     the host gets a copy (P471, `join.HostPackets`), so the host's game frees its own and not the one the others share.
+*   Fixed: a data pack's banner patterns could be missing in a game that had run for a while, as were new map markers: Java had already compiled
+    the list of all of them (P472).
+*   Fixed: the tooltip of a banner or shield showed a raw key (`item.banner.mypack/sun.blue`) for a data pack's pattern: its name from the resource
+    pack was looked for under the pattern's old file name (`PackBannerPatterns.Names`).
+*   The `painting/variant` item component (`/modern give @s painting[painting/variant="mypack:sunset"]`), kept where Tricky Trials reads it.
+*   No "P111 ... patch skipped" warning in a dedicated server's log: the method it changes only draws, and a server has none.
+*   Players with Forge and without Core read Core's messages in words, not as keys (`commands.dialog.show.single`), and a dialog in chat has the
+    text beside its items too.
+*   Fixed: two dialogs that lead to each other (a menu, its page and Back) closed after four steps: dialogs are written into the one sent only
+    four deep. Those still named below that go along in a table (`Dialogs.withNamed`).
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
 *   Android launchers (PojavLauncher, MojoLauncher, Fold Craft Launcher): the start's window shows there too (P470, `MainThreadStart`). They have one graphics
     context, so the game's own thread draws it, between two classes, resources or Forge steps; the bars and anvil never jump (`StartDrawer.ease`).
     Two starts in a row that end early turn it off for one start, and for good if that one gets through (`StartGuard`).
+*   The music toast shows for every track the backports play: 26 of them had no name in the language files, and a track without a name got
+    no toast.
 
 # 1.9.4
 
@@ -139,7 +162,7 @@
 
 *   **Data packs' world generation**: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
     presets, in the forms of 1.18.2 to 26.4 (biomes and features of 1.16 and 1.17 too), generated as 26.4 does from the same seed
-    (`worldgen.pack`, P192). Worlds no pack changes generate as before. docs/DATA_PACKS.md lists what is not as in 26.4.
+    (`worldgen.pack`, P473; P192 before 1.9.5). Worlds no pack changes generate as before. docs/DATA_PACKS.md lists what is not as in 26.4.
     *   Packs' dimensions are reached with `/execute in`, functions and portals, and have their own height, light, sky, fog, clouds, sounds, rules
         and timelines. Packs' biomes are known to `/locate biome`, `/fillbiome`, `/execute if biome`, predicates, loot and advancements.
     *   Packs' `world_preset` and `flat_level_generator_preset` are offered on Create New World, and to servers as `level-type`.
@@ -707,7 +730,6 @@
     advancement. The goat's leap now also refuses Core's supplied honey block, not only Buzzy Bees'.
 *   Patch P101 (`asm/SpawnEggAliasTransformer`, `ownership/EntityAliases`): a spawn egg naming an entity a world
     remapped (an old goat egg) hatches, colors and names as the entity's current name; the egg's tag is unchanged.
-*   `docs/DEDUP_AUDIT.md`: the family's remaining duplicate code and assets, with risk and effort for each.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
     candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's
@@ -975,7 +997,7 @@ In progress: see docs/PLAN_1_5_0.md.
     *   Walls under a honey block (26.4 Pre-Release 2's `#wall_side_shape_override`): from 26.4 they read its outline
         (tall sides, no post on a straight run); before 26.4 its collision, as vanilla (low sides, post kept). Before,
         Core's walls went tall under honey at every version.
-*   Modern blocks supplied by Core (`supply/`, docs/PLAN_MODERN_BLOCKS.md slices 1 and 2). `structure/ModernBlockScan`
+*   Modern blocks supplied by Core (`supply/`). `structure/ModernBlockScan`
     reads every block name the structure files would place (`.nbt` palettes and jigsaw final states in `data/` and
     `assets/`, processor outputs in `data/*/worldgen/`, in mod jars and drop-in packs), brought up to date and cached
     against each jar's size and date. `config/backportcore/modern_blocks_report.txt` says what this game places for
@@ -1082,7 +1104,7 @@ In progress: see docs/PLAN_1_5_0.md.
 
 # 1.4.7
 
-*   Every backport feels like its version on its own: Core now owns each update's look and feel that is not tied to one backport's content, and applies it up to the newest installed backport (`Presentation.core(version)`, `presentation/versions/LookNNN`; `docs/CORE_FEEL.md` lists what moved). Caves & Cliffs alone has 1.13's command suggestions, 1.14's Scroll Sensitivity, 1.15's Sneak and Sprint toggles and 1.16's F3 + F4. Music and panoramas stay in the backports.
+*   Every backport feels like its version on its own: Core now owns each update's look and feel that is not tied to one backport's content, and applies it up to the newest installed backport (`Presentation.core(version)`, `presentation/versions/LookNNN`). Caves & Cliffs alone has 1.13's command suggestions, 1.14's Scroll Sensitivity, 1.15's Sneak and Sprint toggles and 1.16's F3 + F4. Music and panoramas stay in the backports.
 *   Moved in: 1.13's Biome Blend (P68), Command Suggestions, F3 + C, F3 + I, F3 text and furnace recipe book (Update Aquatic); 1.14's Scroll Sensitivity, Discrete Scrolling, F3 + N, F3 + Esc and F3 chunk line (Village & Pillage); 1.15's Sneak and Sprint Hold/Toggle, window title and F3 text (Buzzy Bees); 1.16's Entity Distance, Distortion Effects (P70, P71), FOV Effects, F3 + F4 game mode switcher, F3 + N and F3 text (Nether Update); 1.18's Hide Lightning Flashes, Autosave Indicator, clouds at 192, fog and F3 rows (Caves & Cliffs); 1.19.4's Damage Tilt, Glint Speed and Glint Strength (P73 to P75) and F3 allocation rate (Wild Update); 1.20's window icon, Ctrl + scroll GUI Scale, F3 + 1 and F3 + 2, 1.20.5's Menu Background Blur, loading and dimension screens, shield pose and Ctrl + pick block (P76) (Trails & Tales); 1.21.x's Reduce FPS When, High Contrast Block Outlines, Invert Mouse X, Sprint Window, Save Unsent Chats, air bubbles, rarity tooltips, fog and loading screen (Tricky Trials). With them each version's title and startup logos, widgets, check box, Accessibility icon, multiplayer warning, splashes, wording and changed defaults.
 *   Options keep their backports' ids, so saved values carry over. Buzzy Bees' Sneak and Sprint toggles move from its config to the options.
 *   Older backport jars still work with this Core: an older jar's copy of an option Core owns follows Core's (`PresentationOption.mirror`: one button, one value); an F3 text, fog or music step of the same version and name is left out (`OrderedSteps`); Core leaves its own event handler or patch off while the older jar's class is on the class path (`LegacyCopies`).
@@ -1172,7 +1194,7 @@ In progress: see docs/PLAN_1_5_0.md.
     1.19.4's light dirt before 1.20.5, the blurred panorama and the tab sprites a backport supplies (else drawn) from
     1.20.5; "Allow Commands" from 1.20.5; the selected tab's label over its background from 1.21.11. Escape goes
     back, Ctrl + Tab changes tabs. 13 new lang keys, 26.3's words in 18 languages.
-*   26.3's menus (`docs/SCREEN_AUDIT.md` gaps 1 to 4 and 13), each from the version that brought it:
+*   26.3's menus, each from the version that brought it:
     *   1.20.5's header and footer (`client/HeaderFooterLayout`, a documented helper for any screen): the title centered
         in a 33-high header, Done (200 wide) or a row of buttons 8 apart in a 33-high footer, the contents between.
         Skin Customization, Music & Sounds and Chat Settings become 26.3's scrolling lists of their own buttons (rows
@@ -1196,7 +1218,7 @@ In progress: see docs/PLAN_1_5_0.md.
         Minecraft Realms in full (Forge 1.12.2 shortened it).
     *   New lang keys in 18 languages (Online Options, Telemetry Data, Credits & Attribution, from Mojang's files).
 
-*   The options rows and screens 26.3 has that the family lacked (`docs/SCREEN_AUDIT.md` items 12, 14, 15, 16 and 22),
+*   The options rows and screens 26.3 has that the family lacked,
     each Core's own option from the version that added it, with vanilla's text in 18 languages:
     *   1.19.4's accessibility onboarding: on the first start the welcome screen with Narrator, Music & Sounds...,
         Accessibility Settings... and Language..., once, before the title screen.
@@ -1341,7 +1363,7 @@ In progress: see docs/PLAN_1_5_0.md.
     when a world that has them loads, so saved boats keep their wood, chest and passengers. Using a boat is
     `entity_place`.
 
-*   Game Drops Backport's requests (its `docs/CORE_REQUESTS.md`): patch P41, a jukebox's comparator signal from the
+*   Game Drops Backport's requests: patch P41, a jukebox's comparator signal from the
     disc's own `int comparatorSignal()` (found by name; `mechanics/JukeboxSignal`); `GameEventTags.addDampener(Block)`;
     `GameEvent.BOUNCE` (frequency 2, in 1.20's vibration and warden lists); `StructureLocate.nearest(world, from,
     idOrTag, rings, skipClaimed[, claim])` and `locate.StructureClaims` (26.3's `exploration_map` search radius and
@@ -1415,8 +1437,7 @@ In progress: see docs/PLAN_1_5_0.md.
     `resonate_1`-`15`) and tags, chosen by `GameEvents.require(version, switch)`; mount/dismount, 1.20's
     equip/unequip and wolf-shake emitters; `GameEventTags.addResonator`; `SensorActivation`.
 *   Ownership: Wild Update Backport's sculk sensor (Trails & Tales Backport copies it).
-*   **The backports' requests** (Trails & Tales Backport's `CORE_REQUESTS.md` 10.5, 10.6, 10.8 and 11.2; Wild Update
-    Backport's 10; T&T's 10.2 and 10.9, added while this was built):
+*   **The backports' requests** (Trails & Tales and Wild Update):
     *   **1.20.5's menus** (P31, `presentation.client.MenuBackground`): no dirt. Outside a world menus are the panorama,
         blurred, under `menu_background.png`; inside one the world, blurred, under `inworld_menu_background.png` (the
         pause menu too). Container, book and sign screens keep the gradient. Every list (`GuiSlot`) draws
@@ -1497,7 +1518,7 @@ In progress: see docs/PLAN_1_5_0.md.
 *   **`/locate biome`**: today's biome form of `/locate` (`locate.BiomeLocate`), by today's ids (1.12.2's biomes as
     an upgraded world names them, the backports' biomes by their modern names), with 26.x's search, reply and
     tab completion; tags and a generator's own biomes through `BiomeLocate.tag` and `source`.
-*   **The backports' requests** (Tricky Trials Backport's `CORE_REQUESTS.md`, and the same asks from others):
+*   **The backports' requests** (Tricky Trials, and the same from others):
     *   Ownership: Caves & Cliffs Backport's tuff and copper set are in `BlockOwnership`'s table; a per-name
         `provides` switch; an owner may hand its own block to a pseudo-owner (`modid:switched_off`). New
         `ItemOwnership` for items and effects (copper ingot, raw copper, honeycomb, the ominous bottle, Bad Omen).

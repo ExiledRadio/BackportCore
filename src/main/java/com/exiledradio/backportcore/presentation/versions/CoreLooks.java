@@ -1,5 +1,9 @@
 package com.exiledradio.backportcore.presentation.versions;
 
+import com.exiledradio.backportcore.presentation.Contribution;
+import com.exiledradio.backportcore.presentation.Presentation;
+import net.minecraft.util.ResourceLocation;
+
 /**
  * Backport Core's own version-feel pieces (Core 1.4.7): what each update changed beyond its content that is useful
  * whichever backport is installed, moved out of the backport that brought it, so that a backport on its own (Caves &amp;
@@ -7,7 +11,6 @@ package com.exiledradio.backportcore.presentation.versions;
  * version's pieces are registered with {@code Presentation.core(version)} and apply up to the newest installed
  * version. Since Core 1.5.0 Core also has each version's title panorama and overlay ({@link #panoramas()}), so a pack's
  * Look Version shows the real title screen with no backport installed. Music stays in the backports.
- * {@code docs/CORE_FEEL.md} lists what moved.
  */
 public final class CoreLooks {
 
@@ -50,10 +53,10 @@ public final class CoreLooks {
     private static void panoramas() {
         for (String[] p : PANORAMAS) {
             String base = "backportcore:look/" + p[0] + "/textures/gui/title/background/";
-            com.exiledradio.backportcore.presentation.Contribution c = com.exiledradio.backportcore.presentation.Presentation.core(p[0])
+            Contribution c = Presentation.core(p[0])
                     .panorama(base + "panorama_");
             if (!p[1].isEmpty()) {
-                c.panoramaOverlay(new net.minecraft.util.ResourceLocation(base + "panorama_overlay.png"));
+                c.panoramaOverlay(new ResourceLocation(base + "panorama_overlay.png"));
             }
         }
     }

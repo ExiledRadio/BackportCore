@@ -1,7 +1,9 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
@@ -43,7 +45,7 @@ public final class TitleLogo {
     @Nullable
     static GameVersion sourceVersion(String path) {
         GameVersion found = null;
-        for (Contribution c : Presentation.installed(com.exiledradio.backportcore.presentation.LookArea.TITLE)) {
+        for (Contribution c : Presentation.installed(LookArea.TITLE)) {
             if (c.replacedAssets().containsKey(path)) {
                 found = c.version();
             }
@@ -72,11 +74,11 @@ public final class TitleLogo {
             return VanillaRevisions.TitleLogo.CLASSIC;
         }
         try (IResource r = mc.getResourceManager().getResource(new ResourceLocation(LOGO))) {
-            if (!(com.exiledradio.backportcore.BackportCore.MOD_ID + ":vanilla_by_version").equals(r.getResourcePackName())) {
+            if (!(BackportCore.MOD_ID + ":vanilla_by_version").equals(r.getResourcePackName())) {
                 return VanillaRevisions.TitleLogo.CLASSIC;
             }
         } catch (Exception e) {
-            return VanillaRevisions.TitleLogo.CLASSIC;
+            return VanillaRevisions.TitleLogo.CLASSIC; // no logo file: 1.12.2's own
         }
         return VanillaRevisions.TitleLogo.LOGO_1_20;
     }

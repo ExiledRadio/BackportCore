@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.shared;
 
+import com.exiledradio.backportcore.waterlog.Waterloggable;
+
 import net.minecraft.block.BlockButtonWood;
 import net.minecraft.block.BlockPressurePlate;
 import net.minecraft.block.BlockTrapDoor;
@@ -31,7 +33,7 @@ public final class BlockWoodRedstone {
     }
 
     /** {@code <wood>_trapdoor}: oak's {@code new BlockTrapDoor(Material.WOOD).setHardness(3.0F)}. */
-    public static class Trapdoor extends BlockTrapDoor implements com.exiledradio.backportcore.waterlog.Waterloggable {
+    public static class Trapdoor extends BlockTrapDoor implements Waterloggable {
 
         public final Wood wood;
 

@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.text.ITextComponent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -54,7 +55,7 @@ final class BlockEntityFunctions {
     private static String plainName(String name) {
         if (name.startsWith("{") || name.startsWith("\"")) {
             try {
-                net.minecraft.util.text.ITextComponent c = net.minecraft.util.text.ITextComponent.Serializer.jsonToComponent(name);
+                ITextComponent c = ITextComponent.Serializer.jsonToComponent(name);
                 if (c != null) {
                     return c.getUnformattedText();
                 }
@@ -248,7 +249,7 @@ final class BlockEntityFunctions {
         NBTTagList out = new NBTTagList();
         for (int i = 0; i < old.tagCount(); i++) {
             NBTTagCompound s = old.getCompoundTagAt(i);
-            ItemStack item = ModernLoot.functions(modifier, new ItemStack(s), ctx);
+            ItemStack item = PackLootFunctions.functions(modifier, new ItemStack(s), ctx);
             if (item != null && !item.isEmpty()) {
                 NBTTagCompound w = item.writeToNBT(new NBTTagCompound());
                 if (!bundle) {

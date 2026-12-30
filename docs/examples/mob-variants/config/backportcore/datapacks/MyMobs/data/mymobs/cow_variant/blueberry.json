@@ -1,0 +1,16 @@
+{
+  "asset_id": "mymobs:entity/cow/blueberry",
+  "model": "normal",
+  "spawn_conditions": [
+    {
+      "priority": 2,
+      "condition": {
+        "type": "minecraft:biome",
+        "biomes": [
+          "minecraft:plains",
+          "minecraft:forest"
+        ]
+      }
+    }
+  ]
+}

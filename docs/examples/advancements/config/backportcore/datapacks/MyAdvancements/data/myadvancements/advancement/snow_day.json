@@ -1,0 +1,35 @@
+{
+  "parent": "myadvancements:night_shift",
+  "display": {
+    "icon": {
+      "id": "minecraft:snowball"
+    },
+    "title": {
+      "text": "Snow Day"
+    },
+    "description": {
+      "text": "Visit a snowy biome"
+    },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "criteria": {
+    "snow": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": {
+            "biomes": [
+              "minecraft:snowy_plains",
+              "minecraft:snowy_taiga",
+              "minecraft:ice_spikes"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "rewards": {
+    "function": "myadvancements:snow_day"
+  }
+}

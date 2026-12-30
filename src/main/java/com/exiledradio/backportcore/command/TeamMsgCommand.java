@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.command;
 
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
+import net.minecraft.command.CommandResultStats;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.Entity;
@@ -82,7 +83,7 @@ public final class TeamMsgCommand extends CommandBase {
             }
         }
         // 26.3's result: the players told.
-        sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, receivers.size());
+        sender.setCommandStat(CommandResultStats.Type.QUERY_RESULT, receivers.size());
         if (receivers.isEmpty()) {
             return;
         }

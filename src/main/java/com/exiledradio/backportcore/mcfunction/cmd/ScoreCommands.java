@@ -9,13 +9,18 @@ import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType;
 import com.exiledradio.backportcore.brigadier.exceptions.SimpleCommandExceptionType;
 import com.exiledradio.backportcore.mcfunction.Errors;
+import com.exiledradio.backportcore.mcfunction.ModernStats;
+import com.exiledradio.backportcore.mcfunction.ScoreSync;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
 import com.exiledradio.backportcore.mcfunction.arg.Objectives;
+import com.exiledradio.backportcore.mcfunction.arg.Selector;
+import com.exiledradio.backportcore.mcfunction.arg.Teams;
 import com.exiledradio.backportcore.mcfunction.arg.Things;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 
@@ -37,12 +42,14 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.event.HoverEvent;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.WorldSavedData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +71,7 @@ import static com.exiledradio.backportcore.mcfunction.cmd.Commands.msg;
 public final class ScoreCommands {
 
     static final SimpleCommandExceptionType EXISTS = Errors.simple("An objective already exists by that name");
-    static final com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType BAD_CRITERION = Errors.dynamic("Unknown criterion '%s'");
+    static final DynamicCommandExceptionType BAD_CRITERION = Errors.dynamic("Unknown criterion '%s'");
     static final SimpleCommandExceptionType NOT_TRIGGER = Errors.simple("That objective is not a 'trigger' objective");
     static final SimpleCommandExceptionType ONLY_TRIGGER = Errors.simple("You can only trigger objectives that are 'trigger' type");
     static final SimpleCommandExceptionType LOCKED = Errors.simple("You cannot trigger this objective yet");
@@ -72,7 +79,7 @@ public final class ScoreCommands {
     static final SimpleCommandExceptionType DISPLAY_EMPTY = Errors.simple("Nothing changed. That display slot is already empty");
     static final SimpleCommandExceptionType SWAP_SAME = Errors.simple("Can't swap a score with itself");
     static final SimpleCommandExceptionType DIVIDE_ZERO = Errors.simple("Can't divide by zero");
-    static final com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType UNKNOWN_TEAM = Errors.dynamic("Unknown team '%s'");
+    static final DynamicCommandExceptionType UNKNOWN_TEAM = Errors.dynamic("Unknown team '%s'");
 
     private ScoreCommands() {
     }
@@ -163,7 +170,7 @@ public final class ScoreCommands {
             case "custom": {
                 String id = strip(value);
                 // today's statistics 1.12.2 never kept: Core keeps them (ModernStats)
-                String added = com.exiledradio.backportcore.mcfunction.ModernStats.legacyId(id);
+                String added = ModernStats.legacyId(id);
                 if (added != null) {
                     return added;
                 }
@@ -176,7 +183,7 @@ public final class ScoreCommands {
                     return null;
                 }
                 // a block 1.12.2 keeps no statistic for (it has no item: wheat, carrots): Core's (ModernStats)
-                String own = com.exiledradio.backportcore.mcfunction.ModernStats.minedId(b);
+                String own = ModernStats.minedId(b);
                 return own != null ? own : "stat.mineBlock." + b.getRegistryName().toString().replace(':', '.');
             }
             case "crafted":
@@ -303,7 +310,7 @@ public final class ScoreCommands {
         @Override
         public void markDirty() {
             super.markDirty();
-            com.exiledradio.backportcore.mcfunction.ScoreSync.changed();
+            ScoreSync.changed();
         }
 
         /** Every objective's extras, as clients draw them. */
@@ -321,7 +328,22 @@ public final class ScoreCommands {
 
     public static void register(CommandDispatcher<Source> d) {
         LiteralArgumentBuilder<Source> sb = literal("scoreboard").requires(level(2));
-        sb.then(literal("objectives")
+        sb.then(objectives());
+
+        sb.then(players());
+        d.register(sb);
+
+        d.register(literal("trigger").then(argument("objective", Objectives.objective())
+                .executes(ctx -> trigger(ctx, null, 1))
+                .then(literal("add").then(argument("value", IntegerArgumentType.integer())
+                        .executes(ctx -> trigger(ctx, "add", IntegerArgumentType.getInteger(ctx, "value")))))
+                .then(literal("set").then(argument("value", IntegerArgumentType.integer())
+                        .executes(ctx -> trigger(ctx, "set", IntegerArgumentType.getInteger(ctx, "value")))))));
+    }
+
+    /** {@code scoreboard objectives}: list, add, remove, setdisplay and modify. */
+    private static LiteralArgumentBuilder<Source> objectives() {
+        return literal("objectives")
                 .then(literal("list").executes(ScoreCommands::listObjectives))
                 .then(literal("add").then(argument("objective", Ids.name()).then(argument("criteria", criterionArg())
                         .executes(ctx -> add(ctx, null))
@@ -355,7 +377,8 @@ public final class ScoreCommands {
                             ScoreObjective o = Objectives.get(ctx, "objective");
                             boolean on = BoolArgumentType.getBool(ctx, "value");
                             Extras.get(ctx.getSource().server).objective(o.getName()).setBoolean("display_auto_update", on);
-                            ctx.getSource().success(msg(on ? "Enabled display auto-update for objective %s" : "Disabled display auto-update for objective %s", Objectives.name(o)), true);
+                            ctx.getSource().success(msg(on ? "Enabled display auto-update for objective %s"
+                                    : "Disabled display auto-update for objective %s", Objectives.name(o)), true);
                             return 0;
                         })))
                         .then(numberFormat(literal("numberformat"), (ctx, f) -> {
@@ -369,8 +392,11 @@ public final class ScoreCommands {
                                 ctx.getSource().success(msg("Changed default number format of objective %s", Objectives.name(o)), true);
                             }
                             return 0;
-                        })))));
+                        }))));
+    }
 
+    /** {@code scoreboard players}: the scores of holders. */
+    private static LiteralArgumentBuilder<Source> players() {
         LiteralArgumentBuilder<Source> players = literal("players");
         players.then(literal("list").executes(ScoreCommands::listHolders)
                 .then(argument("target", EntityArg.holder(false)).executes(ScoreCommands::listScores)));
@@ -412,7 +438,8 @@ public final class ScoreCommands {
             return n;
         }))));
         players.then(literal("operation").then(argument("targets", EntityArg.holder(true)).then(argument("targetObjective", Objectives.objective())
-                .then(argument("operation", Misc.operation()).then(argument("source", EntityArg.holder(true)).then(argument("sourceObjective", Objectives.objective())
+                .then(argument("operation", Misc.operation())
+                        .then(argument("source", EntityArg.holder(true)).then(argument("sourceObjective", Objectives.objective())
                         .executes(ScoreCommands::operation)))))));
         LiteralArgumentBuilder<Source> display = literal("display");
         display.then(literal("name").then(argument("targets", EntityArg.holder(true)).then(argument("objective", Objectives.objective())
@@ -421,13 +448,7 @@ public final class ScoreCommands {
         display.then(literal("numberformat").then(argument("targets", EntityArg.holder(true)).then(numberFormat(argument("objective", Objectives.objective()),
                 (ctx, f) -> holderExtra(ctx, "number_format", f)))));
         players.then(display);
-        sb.then(players);
-        d.register(sb);
-
-        d.register(literal("trigger").then(argument("objective", Objectives.objective())
-                .executes(ctx -> trigger(ctx, null, 1))
-                .then(literal("add").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "add", IntegerArgumentType.getInteger(ctx, "value")))))
-                .then(literal("set").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "set", IntegerArgumentType.getInteger(ctx, "value")))))));
+        return players;
     }
 
     /** The extras of {@code /team} over Core's {@code /team}: {@code join} and {@code leave} with today's selectors. */
@@ -439,7 +460,7 @@ public final class ScoreCommands {
                             if (s.entity == null) {
                                 throw Errors.NOT_ENTITY.create();
                             }
-                            return join(ctx, java.util.Collections.singletonList(com.exiledradio.backportcore.mcfunction.arg.Selector.holderName(s.entity)));
+                            return join(ctx, Collections.singletonList(Selector.holderName(s.entity)));
                         })
                         .then(argument("members", EntityArg.holder(true)).executes(ctx -> join(ctx, EntityArg.holders(ctx, "members"))))))
                 .then(literal("leave").then(argument("members", EntityArg.holder(true)).executes(ctx -> {
@@ -463,7 +484,7 @@ public final class ScoreCommands {
     private static int join(CommandContext<Source> ctx, Collection<String> names) throws CommandSyntaxException {
         String team = ctx.getArgument("team", String.class);
         Scoreboard b = Objectives.board(ctx.getSource());
-        ScorePlayerTeam t = com.exiledradio.backportcore.mcfunction.arg.Teams.find(b, ctx.getSource().server, team);
+        ScorePlayerTeam t = Teams.find(b, ctx.getSource().server, team);
         if (t == null) {
             throw UNKNOWN_TEAM.create(team);
         }
@@ -500,7 +521,7 @@ public final class ScoreCommands {
     /** An objective as today's feedback names it: its display name in brackets, its own name on hovering. */
     private static ITextComponent shown(ScoreObjective o) {
         ITextComponent c = new TextComponentString(Commands.bracket(o.getDisplayName()));
-        c.getStyle().setHoverEvent(new net.minecraft.util.text.event.HoverEvent(net.minecraft.util.text.event.HoverEvent.Action.SHOW_TEXT,
+        c.getStyle().setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                 new TextComponentString(Objectives.name(o))));
         return c;
     }
@@ -562,8 +583,10 @@ public final class ScoreCommands {
     private static ArgumentBuilder<Source, ?> numberFormat(ArgumentBuilder<Source, ?> node, FormatSink sink) {
         return node.executes(ctx -> sink.accept(ctx, null))
                 .then(literal("blank").executes(ctx -> sink.accept(ctx, "blank")))
-                .then(literal("fixed").then(argument("contents", Texts.component()).executes(ctx -> sink.accept(ctx, "fixed " + Texts.component(ctx, "contents")))))
-                .then(literal("styled").then(argument("style", Texts.component()).executes(ctx -> sink.accept(ctx, "styled " + Texts.component(ctx, "style")))));
+                .then(literal("fixed").then(argument("contents", Texts.component())
+                        .executes(ctx -> sink.accept(ctx, "fixed " + Texts.component(ctx, "contents")))))
+                .then(literal("styled").then(argument("style", Texts.component())
+                        .executes(ctx -> sink.accept(ctx, "styled " + Texts.component(ctx, "style")))));
     }
 
     // ---- players
@@ -601,7 +624,8 @@ public final class ScoreCommands {
                         return v * names.size();
                     }
                     ctx.getSource().success(names.size() == 1
-                            ? msg(word.equals("add") ? "Added %s to %s for %s (now %s)" : "Removed %s from %s for %s (now %s)", v, shown(o), describe(names), last)
+                            ? msg(word.equals("add") ? "Added %s to %s for %s (now %s)" : "Removed %s from %s for %s (now %s)", v, shown(o), describe(names),
+                                    last)
                             : msg(word.equals("add") ? "Added %s to %s for %s" : "Removed %s from %s for %s", v, shown(o), describe(names)), true);
                     return sum;
                 }))));
@@ -722,7 +746,8 @@ public final class ScoreCommands {
         }
         e.setTag("scores", per);
         Extras.get(ctx.getSource().server).markDirty();
-        ctx.getSource().success(msg(key.equals("name") ? "Changed the display name of %s in %s" : "Changed the number format of %s in %s", describe(names), shown(o)), true);
+        ctx.getSource().success(msg(key.equals("name") ? "Changed the display name of %s in %s" : "Changed the number format of %s in %s", describe(names),
+                shown(o)), true);
         return names.size();
     }
 

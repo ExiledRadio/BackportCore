@@ -4,7 +4,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.density.Ctx;
 import com.exiledradio.backportcore.worldgen.pack.density.Sampler;
 import com.exiledradio.backportcore.worldgen.pack.density.Volume;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 
 import java.util.Arrays;
@@ -117,7 +117,7 @@ final class Aquifer {
         int out = Integer.MIN_VALUE;
         for (int x = 0; x < v.sizeX; x++) {
             for (int z = 0; z < v.sizeZ; z++) {
-                int y = M.floor(values[v.index(x, 0, z)]);
+                int y = ModernMath.floor(values[v.index(x, 0, z)]);
                 this.surface.put(key(v.x(x), v.z(z)), y);
                 out = Math.max(out, y);
             }
@@ -131,7 +131,7 @@ final class Aquifer {
         Long key = key(x, z);
         Integer y = this.surface.get(key);
         if (y == null) {
-            y = M.floor(this.of[5].at(this.ctx, x, 0, z));
+            y = ModernMath.floor(this.of[5].at(this.ctx, x, 0, z));
             this.surface.put(key, y);
         }
         return y;
@@ -318,15 +318,15 @@ final class Aquifer {
         if ((double) this.of[4].at(this.ctx, x, y, z) > 0.0D) {
             return NOWHERE;
         }
-        double near = underSea ? M.clampedMap((double) (lowest + 8 - y), 0.0D, 64.0D, 1.0D, 0.0D) : 0.0D;
-        double v = M.clamp((double) this.of[1].at(this.ctx, x, y, z), -1.0D, 1.0D);
-        if (v - M.map(near, 1.0D, 0.0D, -0.3D, 0.8D) > 0.0D) {
+        double near = underSea ? ModernMath.clampedMap((double) (lowest + 8 - y), 0.0D, 64.0D, 1.0D, 0.0D) : 0.0D;
+        double v = ModernMath.clamp((double) this.of[1].at(this.ctx, x, y, z), -1.0D, 1.0D);
+        if (v - ModernMath.map(near, 1.0D, 0.0D, -0.3D, 0.8D) > 0.0D) {
             return plain.y;
         }
-        if (v - M.map(near, 1.0D, 0.0D, -0.8D, 0.4D) > 0.0D) {
+        if (v - ModernMath.map(near, 1.0D, 0.0D, -0.8D, 0.4D) > 0.0D) {
             int cell = Math.floorDiv(y, 40);
             double spread = (double) (this.of[2].at(this.ctx, Math.floorDiv(x, 16), cell, Math.floorDiv(z, 16)) * 10.0F);
-            return Math.min(lowest, cell * 40 + 20 + M.quantize(spread, 3));
+            return Math.min(lowest, cell * 40 + 20 + ModernMath.quantize(spread, 3));
         }
         return NOWHERE;
     }

@@ -9,6 +9,7 @@ import net.minecraft.util.SoundCategory;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -266,10 +267,10 @@ public final class ModernSounds {
                 continue;
             }
             if (c.replace != null) {
-                now = new ArrayList<Entry>(java.util.Arrays.asList(c.replace));
+                now = new ArrayList<Entry>(Arrays.asList(c.replace));
             }
             if (c.add != null) {
-                now.addAll(java.util.Arrays.asList(c.add));
+                now.addAll(Arrays.asList(c.add));
             }
             for (int i = 0; i < now.size(); i++) {
                 if (c.volume >= 0.0F) {

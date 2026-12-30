@@ -21,14 +21,14 @@ public final class UndergroundBiomesClient {
     }
 
     public static void init() {
-        UndergroundBiomes.redraw = k -> {
+        UndergroundBiomes.setRedraw(k -> {
             Minecraft mc = Minecraft.getMinecraft();
             if (mc.world != null && k[3] > k[2]) {
                 int x = (int) k[0] << 4, z = (int) k[1] << 4;
                 // One past each side: the 3 by 3 color blend reaches into the neighbors.
                 mc.world.markBlockRangeForRenderUpdate(x - 1, (int) k[2] - 1, z - 1, x + 16, (int) k[3], z + 16);
             }
-        };
+        });
         DebugText.add("1.18", "underground biome name", lines -> {
             Minecraft mc = Minecraft.getMinecraft();
             Entity e = mc.getRenderViewEntity();

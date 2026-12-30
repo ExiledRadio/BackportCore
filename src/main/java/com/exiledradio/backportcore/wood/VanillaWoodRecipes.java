@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.wood;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -32,7 +33,7 @@ public final class VanillaWoodRecipes {
     }
 
     public static synchronized void narrowToOak(IForgeRegistry<IRecipe> registry) {
-        if (done || Loader.isModLoaded("villagerbackport")) {
+        if (done || Loader.isModLoaded(ModIds.VILLAGE_AND_PILLAGE)) {
             return;
         }
         done = true;

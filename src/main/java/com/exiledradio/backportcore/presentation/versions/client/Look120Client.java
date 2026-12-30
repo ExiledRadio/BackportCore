@@ -61,8 +61,7 @@ public final class Look120Client {
 
     private static final float PI = (float) Math.PI;
 
-    /** Counters for the client self-test. */
-    public static volatile int guiScaleScrolls;
+    /** For the client self-test: whether the window has today's icon, and the held blocks posed. */
     public static volatile boolean iconSet;
     public static volatile int blockPosed;
 
@@ -145,7 +144,6 @@ public final class Look120Client {
             mc.gameSettings.saveOptions();
             ScaledResolution resolution = new ScaledResolution(mc);
             event.getGui().setWorldAndResolution(mc, resolution.getScaledWidth(), resolution.getScaledHeight());
-            guiScaleScrolls++;
         }
     }
 

@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.block;
 
+import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFenceGate;
@@ -14,6 +15,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IStringSerializable;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -99,7 +103,7 @@ public class ModernWall extends Block implements Waterloggable {
     }
 
     @Override
-    public IBlockState withRotation(IBlockState state, net.minecraft.util.Rotation rotation) {
+    public IBlockState withRotation(IBlockState state, Rotation rotation) {
         IBlockState out = state;
         for (EnumFacing f : EnumFacing.HORIZONTALS) {
             out = out.withProperty(side(rotation.rotate(f)), state.getValue(side(f)));
@@ -108,7 +112,7 @@ public class ModernWall extends Block implements Waterloggable {
     }
 
     @Override
-    public IBlockState withMirror(IBlockState state, net.minecraft.util.Mirror mirror) {
+    public IBlockState withMirror(IBlockState state, Mirror mirror) {
         IBlockState out = state;
         for (EnumFacing f : EnumFacing.HORIZONTALS) {
             out = out.withProperty(side(mirror.mirror(f)), state.getValue(side(f)));
@@ -223,7 +227,7 @@ public class ModernWall extends Block implements Waterloggable {
      * {@code #wall_side_shape_override} (the honey block, by name, whichever mod adds it)
      */
     public static boolean sideShapeOverride(IBlockState above) {
-        net.minecraft.util.ResourceLocation name = above.getBlock().getRegistryName();
+        ResourceLocation name = above.getBlock().getRegistryName();
         return name != null && "honey_block".equals(name.getPath());
     }
 
@@ -233,7 +237,7 @@ public class ModernWall extends Block implements Waterloggable {
      * each side, so a wall under it stays low and keeps its post).
      */
     public static boolean sideShapeOutline() {
-        return com.exiledradio.backportcore.presentation.Presentation.installedNewest().isAtLeast(SIDE_SHAPE_OVERRIDE_SINCE);
+        return Presentation.installedNewest().isAtLeast(SIDE_SHAPE_OVERRIDE_SINCE);
     }
 
     /** The version whose walls take a tagged block's outline (26.4 Pre-Release 2's {@code wall_side_shape_override}). */

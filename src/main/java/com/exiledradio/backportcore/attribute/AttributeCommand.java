@@ -24,9 +24,13 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.FakePlayer;
 
 import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -118,7 +122,7 @@ public final class AttributeCommand extends CommandBase {
      * here. Packs reset a player's attributes every tick.
      */
     @Nullable
-    private static java.util.Map<String, Double> playerBases;
+    private static Map<String, Double> playerBases;
 
     /** The base a new entity of the same kind starts with (1.21.4's {@code base reset}). */
     private static double defaultBase(EntityLivingBase target, IAttributeInstance attribute) {
@@ -140,8 +144,8 @@ public final class AttributeCommand extends CommandBase {
         return base == null ? attribute.getAttribute().getDefaultValue() : base;
     }
 
-    private static java.util.Map<String, Double> bases(EntityLivingBase fresh) {
-        java.util.Map<String, Double> out = new java.util.HashMap<String, Double>();
+    private static Map<String, Double> bases(EntityLivingBase fresh) {
+        Map<String, Double> out = new HashMap<String, Double>();
         for (IAttributeInstance i : fresh.getAttributeMap().getAllAttributes()) {
             out.put(i.getAttribute().getName(), i.getBaseValue());
         }
@@ -159,7 +163,7 @@ public final class AttributeCommand extends CommandBase {
                         target.getDisplayName());
             }
             double amount = parseDouble(args[5]);
-            int operation = java.util.Arrays.asList(OPERATIONS).indexOf(args[6].toLowerCase(Locale.ROOT));
+            int operation = Arrays.asList(OPERATIONS).indexOf(args[6].toLowerCase(Locale.ROOT));
             if (operation < 0) {
                 throw new WrongUsageException(getUsage(sender));
             }
@@ -196,7 +200,7 @@ public final class AttributeCommand extends CommandBase {
         try {
             return UUID.fromString(id);
         } catch (IllegalArgumentException notUuid) {
-            return UUID.nameUUIDFromBytes(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8));
         }
     }
 

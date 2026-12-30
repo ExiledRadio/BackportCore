@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.horse.client;
 
 import com.exiledradio.backportcore.util.BackportCheck;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
@@ -26,9 +27,9 @@ import javax.annotation.Nullable;
 public final class MapFaces {
 
     /** Village &amp; Pillage's villager without clothes, which its layer draws over a blanked vanilla skin. */
-    private static final ResourceLocation VILLAGER = new ResourceLocation("villagerbackport", "textures/entity/villager/villager.png");
+    private static final ResourceLocation VILLAGER = new ResourceLocation(ModIds.VILLAGE_AND_PILLAGE, "textures/entity/villager/villager.png");
     /** Tricky Trials' mooshroom, whose model binds its own texture when drawn. */
-    private static final ResourceLocation MOOSHROOM = new ResourceLocation("trickytrialsbackport", "textures/entity/cow/red_mooshroom.png");
+    private static final ResourceLocation MOOSHROOM = new ResourceLocation(ModIds.TRICKY_TRIALS, "textures/entity/cow/red_mooshroom.png");
     private static Method texture;
 
     private MapFaces() {

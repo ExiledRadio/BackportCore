@@ -2,12 +2,17 @@ package com.exiledradio.backportcore.shared.campfire;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.CreativePlacement;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraftforge.event.RegistryEvent;
@@ -17,6 +22,8 @@ import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
@@ -26,7 +33,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
- * 1.14's campfire, Backport Core's since 1.5.1 ({@code backportcore:campfire}; docs/SHARED_BLOCKS.md): Village &amp;
+ * 1.14's campfire, Backport Core's since 1.5.1 ({@code backportcore:campfire}): Village &amp;
  * Pillage Backport's block, tile entity, cooking and smoke, moved here unchanged, because Buzzy Bees Backport needs it
  * too (a lit campfire under a hive calms bees) and kept its own copy, {@code buzzybeesbackport:campfire}, whenever V&amp;P
  * was absent. A world that had either one opened with the other stopped at Forge's missing-blocks prompt.
@@ -49,7 +56,7 @@ public final class CampfireContent {
     public static final ResourceLocation ID = new ResourceLocation(BackportCore.MOD_ID, "campfire");
 
     /** Older tile entity ids, each loaded as Core's ({@link Legacy}). */
-    public static final String[] OLD_MODS = {"villagerbackport", "buzzybeesbackport"};
+    public static final String[] OLD_MODS = {ModIds.VILLAGE_AND_PILLAGE, ModIds.BUZZY_BEES};
 
     @Nullable
     public static BlockCampfire campfire;
@@ -101,7 +108,7 @@ public final class CampfireContent {
 
     @Nullable
     private static synchronized Settings current() {
-        Settings vp = SETTINGS.get("villagerbackport");
+        Settings vp = SETTINGS.get(ModIds.VILLAGE_AND_PILLAGE);
         if (vp != null) {
             return vp;
         }
@@ -171,11 +178,11 @@ public final class CampfireContent {
 
         GameRegistry.registerTileEntity(TileEntityCampfire.class, ID);
         for (String mod : OLD_MODS) {
-            Class<? extends TileEntityCampfire> legacy = mod.equals("villagerbackport") ? LegacyVillagerBackport.class
+            Class<? extends TileEntityCampfire> legacy = mod.equals(ModIds.VILLAGE_AND_PILLAGE) ? LegacyVillagerBackport.class
                     : LegacyBuzzyBees.class;
             // Straight to the tile registry: GameRegistry's prefix check warns "Potentially Dangerous alternative prefix"
             // for every alias that isn't Core's, and these old mods' ids are deliberate (old worlds' tiles).
-            net.minecraft.tileentity.TileEntity.register(new ResourceLocation(mod, "campfire").toString(), legacy);
+            TileEntity.register(new ResourceLocation(mod, "campfire").toString(), legacy);
         }
     }
 
@@ -191,13 +198,13 @@ public final class CampfireContent {
 
     /** 1.14's recipe: three sticks and a coal or charcoal over three logs. */
     @SubscribeEvent
-    public static void registerRecipes(RegistryEvent.Register<net.minecraft.item.crafting.IRecipe> event) {
+    public static void registerRecipes(RegistryEvent.Register<IRecipe> event) {
         if (campfire == null) {
             return;
         }
-        event.getRegistry().register(new net.minecraftforge.oredict.ShapedOreRecipe(ID, new net.minecraft.item.ItemStack(campfire),
+        event.getRegistry().register(new ShapedOreRecipe(ID, new ItemStack(campfire),
                 " S ", "SCS", "LLL", 'S', "stickWood", 'L', "logWood",
-                'C', new net.minecraft.item.ItemStack(net.minecraft.init.Items.COAL, 1, net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE))
+                'C', new ItemStack(Items.COAL, 1, OreDictionary.WILDCARD_VALUE))
                 .setRegistryName(ID));
     }
 

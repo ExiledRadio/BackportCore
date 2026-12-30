@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.client.modernpacks;
 
 import java.awt.image.BufferedImage;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
@@ -82,7 +84,7 @@ final class LegacyModFolders implements IResourcePack {
      * @param modern packs read as later versions (left out: their own view serves the backports)
      */
     static void bridge(Map<String, FallbackResourceManager> domains, List<IResourcePack> picked, Map<IResourcePack, Integer> rank,
-            Set<IResourcePack> modern, java.util.function.Function<FallbackResourceManager, List<IResourcePack>> packsOf) {
+            Set<IResourcePack> modern, Function<FallbackResourceManager, List<IResourcePack>> packsOf) {
         List<String> used = new ArrayList<>();
         for (IResourcePack p : picked) {
             if (modern.contains(p)) {
@@ -146,7 +148,7 @@ final class LegacyModFolders implements IResourcePack {
     public InputStream getInputStream(ResourceLocation location) throws IOException {
         ResourceLocation d = donor(location);
         if (d == null) {
-            throw new java.io.FileNotFoundException(location.toString());
+            throw new FileNotFoundException(location.toString());
         }
         return pack.getInputStream(d);
     }

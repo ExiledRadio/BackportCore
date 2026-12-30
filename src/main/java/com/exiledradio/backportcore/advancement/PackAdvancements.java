@@ -1,22 +1,31 @@
 package com.exiledradio.backportcore.advancement;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.catalog.Entry;
 import com.exiledradio.backportcore.datapack.PackFiles;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.codec.DecodeException;
 import com.exiledradio.backportcore.datapack.component.Components;
 import com.exiledradio.backportcore.locate.BiomeLocate;
+import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
+import com.exiledradio.backportcore.predicate.ModernPredicates;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
+import com.exiledradio.backportcore.util.ResourceIds;
+import com.exiledradio.backportcore.worldgen.pack.host.PackDimension;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import net.minecraft.advancements.Advancement;
@@ -25,6 +34,7 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.potion.Potion;
@@ -35,13 +45,23 @@ import net.minecraftforge.advancements.critereon.ItemPredicates;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Data packs' advancements ({@code data/<ns>/advancement/}, 1.13-1.20's {@code advancements/}), in every format from
@@ -63,10 +83,10 @@ public final class PackAdvancements {
     private static final String[] FOLDERS = {"advancement", "advancements"};
 
     /** For the report and the self-test. */
-    public static volatile int loaded;
-    public static volatile int replaced;
+    private static volatile int loaded;
+    private static volatile int replaced;
     /** Per advancement id: what was left out or made impossible. */
-    public static final Map<String, List<String>> NOTES = Collections.synchronizedMap(new java.util.TreeMap<String, List<String>>());
+    public static final Map<String, List<String>> NOTES = Collections.synchronizedMap(new TreeMap<String, List<String>>());
     public static final List<String> SKIPPED = Collections.synchronizedList(new ArrayList<String>());
 
     private PackAdvancements() {
@@ -97,7 +117,7 @@ public final class PackAdvancements {
      * Each pack advancement's reward function (today's id), which Core's command engine runs as the player when the
      * advancement is done ({@code mcfunction.ModernFunctions}). Since 1.9.0.
      */
-    public static final Map<ResourceLocation, ResourceLocation> REWARD_FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<ResourceLocation, ResourceLocation>();
+    public static final Map<ResourceLocation, ResourceLocation> REWARD_FUNCTIONS = new ConcurrentHashMap<ResourceLocation, ResourceLocation>();
 
     private static void add(Map<ResourceLocation, Advancement.Builder> map) {
         REWARD_FUNCTIONS.clear();
@@ -129,14 +149,14 @@ public final class PackAdvancements {
             try {
                 JsonObject legacy = convert(f.json.getAsJsonObject(), f.format, notes);
                 if (legacy.has("parent") && legacy.get("parent").isJsonPrimitive()) {
-                    ResourceLocation to = renamed.get(full(legacy.get("parent").getAsString()));
+                    ResourceLocation to = renamed.get(ResourceIds.full(legacy.get("parent").getAsString()));
                     if (to != null) {
                         legacy.addProperty("parent", to.toString());
                     }
                 }
                 Advancement.Builder b = AdvancementManager.GSON.fromJson(legacy, Advancement.Builder.class);
                 if (legacy.has("parent") && legacy.get("parent").isJsonPrimitive()) {
-                    parents.put(id, com.exiledradio.backportcore.util.ResourceIds.of(legacy.get("parent").getAsString()));
+                    parents.put(id, ResourceIds.of(legacy.get("parent").getAsString()));
                 }
                 if (map.put(id, b) != null) {
                     replaced++;
@@ -145,7 +165,7 @@ public final class PackAdvancements {
                 if (modern.has("rewards") && modern.get("rewards").isJsonObject()
                         && modern.getAsJsonObject("rewards").has("function")) {
                     String fn = modern.getAsJsonObject("rewards").get("function").getAsString();
-                    REWARD_FUNCTIONS.put(id, com.exiledradio.backportcore.util.ResourceIds.of(fn));
+                    REWARD_FUNCTIONS.put(id, ResourceIds.of(fn));
                 }
                 loaded++;
             } catch (JsonParseException | IllegalArgumentException | Unread ex) {
@@ -172,15 +192,15 @@ public final class PackAdvancements {
         }
     }
 
-    private static final org.apache.logging.log4j.Logger VANILLA_LOG = org.apache.logging.log4j.LogManager.getLogger("minecraft/AdvancementTree");
+    private static final Logger VANILLA_LOG = LogManager.getLogger("minecraft/AdvancementTree");
 
     /**
      * Pack advancements whose parent is missing, or is itself one of these, sorted. Today's game drops them all and
      * logs one {@code Couldn't load advancements: [ids]} line ({@code AdvancementTree.addAll}); 1.12.2 would log one
      * line per advancement instead. Since 1.9.0.
      */
-    public static List<ResourceLocation> orphans(java.util.Collection<ResourceLocation> known, Map<ResourceLocation, ResourceLocation> parents) {
-        java.util.Set<ResourceLocation> out = new java.util.TreeSet<ResourceLocation>();
+    public static List<ResourceLocation> orphans(Collection<ResourceLocation> known, Map<ResourceLocation, ResourceLocation> parents) {
+        Set<ResourceLocation> out = new TreeSet<ResourceLocation>();
         boolean changed = true;
         while (changed) {
             changed = false;
@@ -199,19 +219,19 @@ public final class PackAdvancements {
      * {@code netherupdatebackport:nether/find_bastion}): a pack's advancement or parent of that id means that one.
      * Only a {@code minecraft} id that neither 1.12.2 nor a pack has, and that exactly one other namespace has.
      */
-    public static Map<String, ResourceLocation> renamed(java.util.Collection<ResourceLocation> known, Map<ResourceLocation, JsonElement> packs) {
+    public static Map<String, ResourceLocation> renamed(Collection<ResourceLocation> known, Map<ResourceLocation, JsonElement> packs) {
         Map<String, List<ResourceLocation>> byPath = new HashMap<String, List<ResourceLocation>>();
         for (ResourceLocation id : known) {
             if (!"minecraft".equals(id.getNamespace())) {
                 byPath.computeIfAbsent(id.getPath(), k -> new ArrayList<ResourceLocation>()).add(id);
             }
         }
-        java.util.Set<String> wanted = new java.util.HashSet<String>();
+        Set<String> wanted = new HashSet<String>();
         for (Map.Entry<ResourceLocation, JsonElement> e : packs.entrySet()) {
             wanted.add(e.getKey().toString());
             JsonElement j = e.getValue();
             if (j.isJsonObject() && j.getAsJsonObject().has("parent") && j.getAsJsonObject().get("parent").isJsonPrimitive()) {
-                wanted.add(full(j.getAsJsonObject().get("parent").getAsString()));
+                wanted.add(ResourceIds.full(j.getAsJsonObject().get("parent").getAsString()));
             }
         }
         Map<String, ResourceLocation> out = new HashMap<String, ResourceLocation>();
@@ -268,8 +288,8 @@ public final class PackAdvancements {
             if (d.has(key)) {
                 // 1.12.2's reader knows neither fallbacks nor today's styles.
                 boolean text = "title".equals(key) || "description".equals(key);
-                out.add(key, text ? new com.google.gson.JsonParser().parse(com.exiledradio.backportcore.mcfunction.text.Texts.toJson(
-                        com.exiledradio.backportcore.mcfunction.text.Texts.build(d.get(key)))) : d.get(key));
+                out.add(key, text ? new JsonParser().parse(Texts.toJson(
+                        Texts.build(d.get(key)))) : d.get(key));
             }
         }
         if (d.has("background")) {
@@ -290,7 +310,7 @@ public final class PackAdvancements {
         ItemStack stack = icon.has("id") || icon.has("item") ? Components.stack(icon, format) : ItemStack.EMPTY;
         if (stack.isEmpty()) {
             notes.add("icon " + item + " is not here: a barrier instead");
-            stack = new ItemStack(net.minecraft.init.Blocks.BARRIER);
+            stack = new ItemStack(Blocks.BARRIER);
         }
         JsonObject legacyIcon = new JsonObject();
         legacyIcon.addProperty("item", String.valueOf(stack.getItem().getRegistryName()));
@@ -322,7 +342,7 @@ public final class PackAdvancements {
             out.add("recipes", recipes);
         }
         if (r.has("function")) {
-            if (!com.exiledradio.backportcore.CoreConfig.dataPacks.functions) {
+            if (!CoreConfig.dataPacks.functions) {
                 notes.add("reward function " + r.get("function").getAsString() + " is not run (dataPacks.functions is off)");
             }
         }
@@ -376,8 +396,9 @@ public final class PackAdvancements {
     }
 
     private static JsonObject criterion(String name, JsonObject c, @Nullable PackFormat format, List<String> notes) {
-        String trigger = full(ModernLoot.string(c, "trigger", ""));
-        JsonObject conditions = singleConditions(c.has("conditions") && c.get("conditions").isJsonObject() ? c.getAsJsonObject("conditions") : new JsonObject());
+        String trigger = ResourceIds.full(ModernLoot.string(c, "trigger", ""));
+        JsonObject conditions = singleConditions(c.has("conditions") && c.get("conditions").isJsonObject() ? c.getAsJsonObject("conditions")
+                : new JsonObject());
         try {
             JsonObject out = new JsonObject();
             out.addProperty("trigger", trigger);
@@ -407,7 +428,7 @@ public final class PackAdvancements {
         }
     }
 
-    private static final java.util.Set<String> CONDITIONS = new java.util.HashSet<String>(java.util.Arrays.asList("entity_properties",
+    private static final Set<String> CONDITIONS = new HashSet<String>(Arrays.asList("entity_properties",
             "all_of", "any_of", "alternative", "inverted", "reference", "random_chance", "location_check", "entity_scores",
             "damage_source_properties", "weather_check", "time_check", "value_check"));
 
@@ -530,7 +551,8 @@ public final class PackAdvancements {
                 return new JsonPrimitive(dimension(v.getAsString()));
             case POTION:
                 // {"potions": id or [id]}, as some packs write it
-                return new JsonPrimitive(potion(one(v.isJsonObject() && v.getAsJsonObject().has("potions") ? v.getAsJsonObject().get("potions") : v, "potion")));
+                return new JsonPrimitive(potion(one(v.isJsonObject() && v.getAsJsonObject().has("potions") ? v.getAsJsonObject().get("potions") : v,
+                        "potion")));
             case RECIPE: {
                 ResourceLocation id = new ResourceLocation(v.getAsString());
                 if (CraftingManager.getRecipe(id) == null) {
@@ -541,10 +563,10 @@ public final class PackAdvancements {
             case EFFECTS: {
                 JsonObject out = new JsonObject();
                 for (Map.Entry<String, JsonElement> e : v.getAsJsonObject().entrySet()) {
-                    if (Potion.getPotionFromResourceLocation(full(e.getKey())) == null) {
+                    if (Potion.getPotionFromResourceLocation(ResourceIds.full(e.getKey())) == null) {
                         throw new Unread("no effect " + e.getKey());
                     }
-                    out.add(full(e.getKey()), e.getValue());
+                    out.add(ResourceIds.full(e.getKey()), e.getValue());
                 }
                 return out;
             }
@@ -744,7 +766,7 @@ public final class PackAdvancements {
                 case "tags": // 1.19.4: [{"id": "minecraft:is_projectile", "expected": true}]
                     for (JsonElement t : e.getValue().getAsJsonArray()) {
                         JsonObject to = t.getAsJsonObject();
-                        String flag = DAMAGE_TAGS.get(full(to.get("id").getAsString()));
+                        String flag = DAMAGE_TAGS.get(ResourceIds.full(to.get("id").getAsString()));
                         if (flag == null) {
                             throw new Unread("damage tag " + to.get("id").getAsString());
                         }
@@ -760,12 +782,8 @@ public final class PackAdvancements {
 
     // ---- ids
 
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
-    }
-
     private static String dimension(String id) {
-        switch (full(id)) {
+        switch (ResourceIds.full(id)) {
             case "minecraft:overworld":
                 return "overworld";
             case "minecraft:the_nether":
@@ -773,7 +791,7 @@ public final class PackAdvancements {
             case "minecraft:the_end":
                 return "the_end";
             default:
-                com.exiledradio.backportcore.worldgen.pack.host.PackDimension pack = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(full(id));
+                PackDimension pack = PackWorlds.dimension(ResourceIds.full(id));
                 if (pack != null) {
                     return pack.slot().getName();
                 }
@@ -782,7 +800,7 @@ public final class PackAdvancements {
     }
 
     private static String biome(String id) {
-        String want = full(id);
+        String want = ResourceIds.full(id);
         for (Biome b : ForgeRegistries.BIOMES) {
             if (want.equals(BiomeLocate.id(b))) {
                 return String.valueOf(b.getRegistryName());
@@ -798,16 +816,16 @@ public final class PackAdvancements {
 
     /** Today's structure ids to 1.12.2's structure names. */
     private static String structure(String id) {
-        String name = com.exiledradio.backportcore.predicate.ModernPredicates.legacyStructure(id);
+        String name = ModernPredicates.legacyStructure(id);
         // 1.12.2 knows no village type, nor which temple; Core's own trigger does.
-        if (name == null || com.exiledradio.backportcore.locate.StructureLocate.canTellInside(id)) {
+        if (name == null || StructureLocate.canTellInside(id)) {
             throw new Unread("structure " + id);
         }
         return name;
     }
 
     static String potion(String id) {
-        ResourceLocation rl = new ResourceLocation(full(id));
+        ResourceLocation rl = new ResourceLocation(ResourceIds.full(id));
         if (PotionType.REGISTRY.containsKey(rl)) {
             return rl.toString();
         }
@@ -819,11 +837,11 @@ public final class PackAdvancements {
     }
 
     /** Variant-like properties 1.12.2 keeps in metadata (stone's variant, wool's color): what tells two blocks apart. */
-    private static final java.util.Set<String> VARIANTS = new java.util.HashSet<String>(java.util.Arrays.asList("variant", "type", "color"));
+    private static final Set<String> VARIANTS = new HashSet<String>(Arrays.asList("variant", "type", "color"));
 
     /** @return 1.12.2's state for today's block id, as the pack's release names it */
     private static IBlockState block(String id, @Nullable PackFormat format) {
-        String name = full(id);
+        String name = ResourceIds.full(id);
         Entry today = format == null ? Catalog.block(name) : Catalog.at(format).block(name);
         ModernPalette.Resolved r = ModernPalette.resolveUpToDate(today == null ? name : today.id, Collections.<String, String>emptyMap());
         if (r.state == null || r.via != null && r.via.startsWith("stand-in")) {
@@ -865,7 +883,7 @@ public final class PackAdvancements {
             if (json.has("format")) {
                 try {
                     f = PackFormat.CODEC.decode(json.get("format"), "format");
-                } catch (RuntimeException | com.exiledradio.backportcore.datapack.codec.DecodeException e) {
+                } catch (RuntimeException | DecodeException e) {
                     f = null;
                 }
             }
@@ -876,5 +894,13 @@ public final class PackAdvancements {
         public boolean test(ItemStack stack) {
             return ModernLoot.itemMatches(this.predicate, stack, this.format);
         }
+    }
+
+    public static int loaded() {
+        return loaded;
+    }
+
+    public static int replaced() {
+        return replaced;
     }
 }

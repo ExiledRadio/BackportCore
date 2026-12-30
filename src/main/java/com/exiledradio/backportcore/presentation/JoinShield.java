@@ -39,8 +39,8 @@ public final class JoinShield {
     private static volatile long shieldEnds;
 
     /** For the self-test: the joining player's living ticks skipped and the damage cancelled on the server. */
-    public static volatile int ticksHeld;
-    public static volatile int damageCancelled;
+    private static volatile int ticksHeld;
+    private static volatile int damageCancelled;
 
     private JoinShield() {
     }
@@ -117,5 +117,15 @@ public final class JoinShield {
                 damageCancelled++;
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #ticksHeld}. */
+    public static int ticksHeldForTests() {
+        return ticksHeld;
+    }
+
+    /** For Core's self-tests: {@link #damageCancelled}. */
+    public static int damageCancelledForTests() {
+        return damageCancelled;
     }
 }

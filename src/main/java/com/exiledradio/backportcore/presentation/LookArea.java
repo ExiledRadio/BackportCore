@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.presentation;
 
 import com.exiledradio.backportcore.CoreConfig;
 
+import java.util.Locale;
+
 /**
  * The parts of the game's look and feel that can be turned off one by one, back to 1.12.2's, from Core's Look &amp; Feel
  * page ({@code CoreConfig.lookAndFeel}). Each resolves at its own version ({@link Presentation#newest(LookArea)}): the
@@ -21,7 +23,8 @@ public enum LookArea {
     /** The splash text list. */
     SPLASHES("splashes"),
     /** Menu backgrounds, buttons, the pause and death screens, the world list, Create New World and the multiplayer warning. */
-    MENUS("menus", "1.13", "1.14", "1.15", "1.15.2", "1.16", "1.17", "1.19.1", "1.19.4", "1.20", "1.20.2", "1.20.5", "1.21", "1.21.2", "1.21.6", "1.21.9", "1.21.11", "26.4"),
+    MENUS("menus", "1.13", "1.14", "1.15", "1.15.2", "1.16", "1.17", "1.19.1", "1.19.4", "1.20", "1.20.2", "1.20.5", "1.21", "1.21.2", "1.21.6",
+            "1.21.9", "1.21.11", "26.4"),
     /** The newer options screens (Accessibility, Mouse, Controls, Key Binds) and the options on them. */
     OPTIONS("optionsScreens", "1.14", "1.16", "1.16.4", "1.18", "1.19.3", "1.19.4", "1.20.2", "1.20.5", "1.21.9"),
     /** Video Settings: its layout, its removed and added options. */
@@ -113,7 +116,7 @@ public enum LookArea {
      *         (blocks, items, mobs) textures
      */
     public static LookArea ofAsset(String path) {
-        String p = path.toLowerCase(java.util.Locale.ROOT);
+        String p = path.toLowerCase(Locale.ROOT);
         if (p.startsWith("textures/gui/title/mojang")) {
             return STARTUP;
         }

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.terrain;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.DecorationRegion;
+import com.exiledradio.backportcore.util.BackportCheck;
 
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
@@ -127,7 +128,7 @@ public final class WorldHeights {
                 }
             } catch (Exception e) {
                 // Fall through: generation stays inside that mod's 0 to 255 scope.
-                com.exiledradio.backportcore.util.BackportCheck.failedOnce("heights:fullHeight", "could not open"
+                BackportCheck.failedOnce("heights:fullHeight", "could not open"
                         + " Farmer's Future Delight's full-height scope; structures placed in its legacy scope stay"
                         + " within y 0 to 255.", e);
             }
@@ -151,6 +152,7 @@ public final class WorldHeights {
             try {
                 return (Integer) ccMinY.invoke(null, world);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return 0;
             }
         }
@@ -158,6 +160,7 @@ public final class WorldHeights {
             try {
                 return (Boolean) cbUsesExtendedHeight.invoke(null, world) ? (Integer) cbMinY.invoke(null) : 0;
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return 0;
             }
         }
@@ -181,6 +184,7 @@ public final class WorldHeights {
             try {
                 return (Integer) ccMaxY.invoke(null, world);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return world.getHeight();
             }
         }
@@ -214,6 +218,7 @@ public final class WorldHeights {
             try {
                 return (Integer) ccSlot.invoke(null, world, y);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return -1;
             }
         }
@@ -224,6 +229,7 @@ public final class WorldHeights {
             try {
                 return (Integer) cbSectionIndex.invoke(null, y);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return -1;
             }
         }
@@ -246,6 +252,7 @@ public final class WorldHeights {
         try {
             return (Boolean) ccIsExtended.invoke(null, world);
         } catch (Exception ignored) {
+            // The other mod cannot say, so as in a world of the usual height.
             return false;
         }
     }

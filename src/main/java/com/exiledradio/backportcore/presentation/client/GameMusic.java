@@ -1,7 +1,11 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.OrderedSteps;
+import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.sound.client.SoundLevels;
+import com.exiledradio.backportcore.worldgen.pack.host.client.PackSounds;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
@@ -96,7 +100,7 @@ public final class GameMusic {
         void choose(Situation situation);
     }
 
-    private static final OrderedSteps<Step> STEPS = new OrderedSteps<Step>(com.exiledradio.backportcore.presentation.LookArea.MUSIC);
+    private static final OrderedSteps<Step> STEPS = new OrderedSteps<Step>(LookArea.MUSIC);
     private static boolean tried;
     @Nullable
     private static volatile SoundEvent underWater;
@@ -115,7 +119,7 @@ public final class GameMusic {
         return underWater;
     }
     /** For the client self-test. */
-    public static volatile String lastChoice;
+    private static volatile String lastChoice;
 
     private GameMusic() {
     }
@@ -142,11 +146,11 @@ public final class GameMusic {
             step.choose(s);
             // Its files are not on this PC (not downloaded yet): "playing" it is silence, then another ten minutes'
             // wait. The track before this step plays, cutting off another only where the step's would.
-            if (s.choice.event != before.event && com.exiledradio.backportcore.sound.client.SoundLevels.filesMissing(s.choice.name())) {
+            if (s.choice.event != before.event && SoundLevels.filesMissing(s.choice.name())) {
                 s.choice = new Track(before.event, before.minDelay, before.maxDelay, before.replaceCurrent && s.choice.replaceCurrent);
             }
         }
-        com.exiledradio.backportcore.worldgen.pack.host.client.PackSounds.music(s);
+        PackSounds.music(s);
         lastChoice = s.choice.toString();
         return s.choice;
     }
@@ -181,7 +185,7 @@ public final class GameMusic {
                 return false;
             }
             field.set(mc, new CoreTicker(mc));
-            BackportCore.LOGGER.info("Presentation: in-game music follows {}", STEPS.names(com.exiledradio.backportcore.presentation.Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.MUSIC)));
+            BackportCore.LOGGER.info("Presentation: in-game music follows {}", STEPS.names(Presentation.newest(LookArea.MUSIC)));
             return true;
         } catch (Exception e) {
             BackportCore.LOGGER.warn("Presentation: could not replace the music ticker; the versions' music is not applied.", e);
@@ -308,6 +312,11 @@ public final class GameMusic {
 
     /** For tests: the names of the steps at the newest version. */
     public static List<String> names() {
-        return STEPS.names(com.exiledradio.backportcore.presentation.Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.MUSIC));
+        return STEPS.names(Presentation.newest(LookArea.MUSIC));
+    }
+
+    /** For Core's self-tests: {@link #lastChoice}. */
+    public static String lastChoiceForTests() {
+        return lastChoice;
     }
 }

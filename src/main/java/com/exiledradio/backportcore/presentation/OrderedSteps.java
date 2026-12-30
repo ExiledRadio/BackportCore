@@ -1,8 +1,11 @@
 package com.exiledradio.backportcore.presentation;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import javax.annotation.Nullable;
 
 /**
  * Steps that run in version order (and in the order they were added within a version), each seeing what the
@@ -32,7 +35,7 @@ public final class OrderedSteps<T> {
     private volatile List<T> cache = Collections.emptyList();
     private volatile GameVersion builtFor;
     private int added;
-    @javax.annotation.Nullable
+    @Nullable
     private final LookArea area;
 
     /** Steps that run at the version the whole look resolves at ({@link Presentation#newest()}). */
@@ -41,22 +44,22 @@ public final class OrderedSteps<T> {
     }
 
     /** Steps of one part of the look: they run at {@link Presentation#newest(LookArea)}, none while it is off. */
-    public OrderedSteps(@javax.annotation.Nullable LookArea area) {
+    public OrderedSteps(@Nullable LookArea area) {
         this.area = area;
         if (area != null) {
             synchronized (ALL) {
-                ALL.add(new java.lang.ref.WeakReference<OrderedSteps<?>>(this));
+                ALL.add(new WeakReference<OrderedSteps<?>>(this));
             }
         }
     }
 
-    private static final List<java.lang.ref.WeakReference<OrderedSteps<?>>> ALL = new ArrayList<java.lang.ref.WeakReference<OrderedSteps<?>>>();
+    private static final List<WeakReference<OrderedSteps<?>>> ALL = new ArrayList<WeakReference<OrderedSteps<?>>>();
 
     /** @return the versions of the steps of {@code area} at or before {@code top} (for the Look &amp; Feel page) */
     static List<GameVersion> versions(LookArea area, GameVersion top) {
         List<GameVersion> out = new ArrayList<GameVersion>();
         synchronized (ALL) {
-            for (java.lang.ref.WeakReference<OrderedSteps<?>> ref : ALL) {
+            for (WeakReference<OrderedSteps<?>> ref : ALL) {
                 OrderedSteps<?> s = ref.get();
                 if (s == null || s.area != area) {
                     continue;

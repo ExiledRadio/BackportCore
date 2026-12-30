@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.terrain;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.terrain.rtg.RtgRealisticBiomes;
 
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -107,7 +108,7 @@ public final class RtgBiomes {
             return;
         }
         try {
-            int count = com.exiledradio.backportcore.terrain.rtg.RtgRealisticBiomes.register(biomes);
+            int count = RtgRealisticBiomes.register(biomes);
             BackportCore.LOGGER.info("Gave Realistic Terrain Generation terrain for {} backport biomes.", count);
         } catch (Exception | LinkageError e) {
             failed = true;

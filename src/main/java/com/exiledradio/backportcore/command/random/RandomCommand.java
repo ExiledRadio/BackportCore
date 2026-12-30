@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.command.Args;
 
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
+import net.minecraft.command.CommandResultStats;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
@@ -93,7 +94,7 @@ public final class RandomCommand extends CommandBase {
             } else {
                 sender.sendMessage(new TextComponentTranslation("commands.random.sample.success", value));
             }
-            sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, value);
+            sender.setCommandStat(CommandResultStats.Type.QUERY_RESULT, value);
             return;
         }
         if ("reset".equals(sub) && args.length >= 2 && args.length <= 5) {

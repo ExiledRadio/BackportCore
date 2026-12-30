@@ -22,7 +22,7 @@ import java.lang.reflect.Modifier;
 public final class WaterFloorPath {
 
     /** Off for a self-test's comparison with 1.12.2. */
-    public static volatile boolean on = true;
+    private static volatile boolean on = true;
 
     private static final Field VIEW = field(IBlockAccess.class);
     private static final Field ENTITY = field(EntityLiving.class);
@@ -67,5 +67,9 @@ public final class WaterFloorPath {
         } catch (IllegalAccessException e) {
             return point;
         }
+    }
+
+    public static void setOn(boolean value) {
+        on = value;
     }
 }

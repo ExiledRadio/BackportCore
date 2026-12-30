@@ -4,7 +4,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -84,7 +84,7 @@ final class Pillars extends Feature {
         if (ceiling == Speleothems.NONE || floor == Speleothems.NONE || high < 4) {
             return false;
         }
-        int most = M.clamp((int) ((float) high * this.ratio), this.minRadius, this.maxRadius);
+        int most = ModernMath.clamp((int) ((float) high * this.ratio), this.minRadius, this.maxRadius);
         int radius = random.between(this.minRadius, most);
         Stone upper = new Stone(at.at(ceiling - 1), false, radius, (double) this.upperBluntness.pick(random), (double) this.scale.pick(random));
         Stone lower = new Stone(at.at(floor + 1), true, radius, (double) this.lowerBluntness.pick(random), (double) this.scale.pick(random));
@@ -123,8 +123,8 @@ final class Pillars extends Feature {
 
         Wind(int still, float speed, float angle, int most) {
             this.still = still;
-            this.x = (double) (M.cos((double) angle) * speed);
-            this.z = (double) (M.sin((double) angle) * speed);
+            this.x = (double) (ModernMath.cos((double) angle) * speed);
+            this.z = (double) (ModernMath.sin((double) angle) * speed);
             this.most = most;
         }
 
@@ -133,7 +133,8 @@ final class Pillars extends Feature {
                 return p;
             }
             double dy = (double) (this.still - p.y);
-            return p.add(M.clamp(M.floor(this.x * dy), -this.most, this.most), 0, M.clamp(M.floor(this.z * dy), -this.most, this.most));
+            return p.add(ModernMath.clamp(ModernMath.floor(this.x * dy), -this.most, this.most), 0,
+                    ModernMath.clamp(ModernMath.floor(this.z * dy), -this.most, this.most));
         }
     }
 
@@ -187,8 +188,8 @@ final class Pillars extends Feature {
             }
             float step = 6.0F / (float) this.radius;
             for (float angle = 0.0F; angle < (float) (Math.PI * 2.0); angle += step) {
-                int dx = (int) (M.cos((double) angle) * (float) this.radius);
-                int dz = (int) (M.sin((double) angle) * (float) this.radius);
+                int dx = (int) (ModernMath.cos((double) angle) * (float) this.radius);
+                int dz = (int) (ModernMath.sin((double) angle) * (float) this.radius);
                 if (open(r.get(p.add(dx, 0, dz)))) {
                     return false;
                 }
@@ -203,7 +204,7 @@ final class Pillars extends Feature {
         void build(Region r, Rng random, Wind wind) {
             for (int dx = -this.radius; dx <= this.radius; dx++) {
                 for (int dz = -this.radius; dz <= this.radius; dz++) {
-                    float out = M.sqrt((float) (dx * dx + dz * dz));
+                    float out = ModernMath.sqrt((float) (dx * dx + dz * dz));
                     int tall = out > (float) this.radius ? 0 : this.height(out);
                     if (tall > 0) {
                         if ((double) random.nextFloat() < 0.2) {

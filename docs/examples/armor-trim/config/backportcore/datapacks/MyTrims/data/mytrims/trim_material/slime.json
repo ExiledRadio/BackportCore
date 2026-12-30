@@ -1,0 +1,6 @@
+{
+  "asset_name": "mytrims:slime",
+  "ingredient": "minecraft:slime_ball",
+  "item_model_index": 0.5,
+  "description": { "text": "Slime Material", "color": "#6BD13B" }
+}

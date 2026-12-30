@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.compat;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.util.ModIds;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -11,6 +12,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -33,9 +35,9 @@ import java.util.Map;
 public final class DelightOres {
 
     private static final String[] FAMILY = {
-            BackportCore.MOD_ID, "cavesandcliffsbackport", "trailsandtalesbackport", "trickytrialsbackport",
-            "updateaquaticbackport", "buzzybeesbackport", "gamedropsbackport", "netherupdatebackport",
-            "wildupdatebackport", "villagerbackport"};
+            BackportCore.MOD_ID, ModIds.CAVES_AND_CLIFFS, ModIds.TRAILS_AND_TALES, ModIds.TRICKY_TRIALS,
+            ModIds.UPDATE_AQUATIC, ModIds.BUZZY_BEES, ModIds.GAME_DROPS, ModIds.NETHER_UPDATE,
+            ModIds.WILD_UPDATE, ModIds.VILLAGE_AND_PILLAGE};
 
     /** Item path to the ore names it joins. */
     private static final Map<String, String[]> ORES = new LinkedHashMap<String, String[]>();
@@ -94,7 +96,7 @@ public final class DelightOres {
                 if (had == null) {
                     ORES.put(path, new String[] {group});
                 } else {
-                    String[] both = java.util.Arrays.copyOf(had, had.length + 1);
+                    String[] both = Arrays.copyOf(had, had.length + 1);
                     both[had.length] = group;
                     ORES.put(path, both);
                 }

@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
@@ -26,6 +27,7 @@ import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.renderer.block.statemap.BlockStateMapper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -96,7 +98,7 @@ final class ModernBlockModels {
     private static Map<String, List<State>> index() {
         Map<String, List<State>> out = new HashMap<>();
         try {
-            net.minecraft.client.renderer.block.statemap.BlockStateMapper mapper = Minecraft.getMinecraft()
+            BlockStateMapper mapper = Minecraft.getMinecraft()
                     .getBlockRendererDispatcher().getBlockModelShapes().getBlockStateMapper();
             int found = 0;
             int missing = 0;
@@ -241,7 +243,7 @@ final class ModernBlockModels {
      * @return the block state, or null when it would have to leave some state undrawn (1.12.2's own then stands)
      */
     @Nullable
-    static JsonObject blockState(List<State> states, java.util.function.Function<String, JsonObject> modernState) {
+    static JsonObject blockState(List<State> states, Function<String, JsonObject> modernState) {
         List<List<JsonElement>> picked = new ArrayList<>(states.size());
         boolean single = true;
         for (State s : states) {

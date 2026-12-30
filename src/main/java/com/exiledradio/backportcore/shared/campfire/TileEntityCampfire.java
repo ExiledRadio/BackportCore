@@ -1,7 +1,10 @@
 package com.exiledradio.backportcore.shared.campfire;
 
+import com.exiledradio.backportcore.shared.campfire.client.CampfireParticles;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.inventory.InventoryHelper;
+import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
@@ -59,7 +62,7 @@ public class TileEntityCampfire extends TileEntity implements ITickable {
         boolean lit = BlockCampfire.isLit(state);
         if (this.world.isRemote) {
             if (lit) {
-                com.exiledradio.backportcore.shared.campfire.client.CampfireParticles.tick(this.world, this.pos, state, this.items);
+                CampfireParticles.tick(this.world, this.pos, state, this.items);
             }
             return;
         }
@@ -172,12 +175,12 @@ public class TileEntityCampfire extends TileEntity implements ITickable {
         for (int i = 0; i < SLOTS; i++) {
             this.items.set(i, ItemStack.EMPTY);
         }
-        net.minecraft.inventory.ItemStackHelper.loadAllItems(tag, this.items);
+        ItemStackHelper.loadAllItems(tag, this.items);
     }
 
     private void writeItems(NBTTagCompound tag) {
         // true: write the list even when empty, so the client hears that an item has gone.
-        net.minecraft.inventory.ItemStackHelper.saveAllItems(tag, this.items, true);
+        ItemStackHelper.saveAllItems(tag, this.items, true);
     }
 
     @Override

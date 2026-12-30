@@ -6,15 +6,13 @@ import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
+import java.util.Arrays;
+
 /**
  * The client side of {@link com.exiledradio.backportcore.light.LightUpdates}: the server's light goes into the
  * sections the client holds (as 1.14's {@code ClientPacketListener.handleLightUpdatePacket}), and they redraw.
  */
 public final class LightUpdatesClient {
-
-    /** Sections from the server that changed the client's light, and ones it already had. */
-    public static long applied;
-    public static long skipped;
 
     private LightUpdatesClient() {
     }
@@ -47,18 +45,16 @@ public final class LightUpdatesClient {
                 }
                 byte[] block = s.getBlockLight().getData();
                 byte[] sky = packet.sky[i] != null && s.getSkyLight() != null ? s.getSkyLight().getData() : null;
-                if (java.util.Arrays.equals(block, packet.block[i]) && (sky == null || java.util.Arrays.equals(sky,
+                if (Arrays.equals(block, packet.block[i]) && (sky == null || Arrays.equals(sky,
                         packet.sky[i]))) {
                     // The client's own engine already lit it the same: nothing to redraw (a redraw here is the
                     // section and its 26 neighbors).
-                    skipped++;
                     break;
                 }
                 System.arraycopy(packet.block[i], 0, block, 0, 2048);
                 if (sky != null) {
                     System.arraycopy(packet.sky[i], 0, sky, 0, 2048);
                 }
-                applied++;
                 int bx = packet.x << 4;
                 int bz = packet.z << 4;
                 world.markBlockRangeForRenderUpdate(bx - 1, y - 1, bz - 1, bx + 16, y + 16, bz + 16);

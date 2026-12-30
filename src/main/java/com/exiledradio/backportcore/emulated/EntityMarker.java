@@ -1,9 +1,11 @@
 package com.exiledradio.backportcore.emulated;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
@@ -90,7 +92,7 @@ public class EntityMarker extends Entity {
     }
 
     @Override
-    public boolean canTrample(World world, net.minecraft.block.Block block, net.minecraft.util.math.BlockPos pos, float fallDistance) {
+    public boolean canTrample(World world, Block block, BlockPos pos, float fallDistance) {
         return false;
     }
 

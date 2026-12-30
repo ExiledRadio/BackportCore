@@ -4,10 +4,14 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Presentation;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.data.IMetadataSection;
 import net.minecraft.client.resources.data.MetadataSerializer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.translation.LanguageMap;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -20,6 +24,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -183,10 +188,10 @@ public final class VanillaAssetPack implements IResourcePack {
         int textures = 0;
         for (String path : Presentation.assets().keySet()) {
             ResourceLocation rl = new ResourceLocation(path);
-            net.minecraft.client.renderer.texture.ITextureObject tex = mc.getTextureManager().getTexture(rl);
-            if (tex instanceof net.minecraft.client.renderer.texture.SimpleTexture) {
+            ITextureObject tex = mc.getTextureManager().getTexture(rl);
+            if (tex instanceof SimpleTexture) {
                 try {
-                    ((net.minecraft.client.renderer.texture.SimpleTexture) tex).loadTexture(mc.getResourceManager());
+                    ((SimpleTexture) tex).loadTexture(mc.getResourceManager());
                     textures++;
                 } catch (IOException e) {
                     BackportCore.LOGGER.warn("Presentation: could not reload {}", rl, e);
@@ -209,7 +214,7 @@ public final class VanillaAssetPack implements IResourcePack {
         Map<String, String> languageBefore = copy(languageMap());
         mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
         int kept = putBack(localeMap(), localeBefore);
-        synchronized (net.minecraft.util.text.translation.LanguageMap.class) {
+        synchronized (LanguageMap.class) {
             putBack(languageMap(), languageBefore);
         }
         if (kept > 0) {
@@ -219,7 +224,7 @@ public final class VanillaAssetPack implements IResourcePack {
 
     @Nullable
     private static Map<String, String> copy(@Nullable Map<String, String> map) {
-        return map == null ? null : new java.util.HashMap<>(map);
+        return map == null ? null : new HashMap<>(map);
     }
 
     private static int putBack(@Nullable Map<String, String> now, @Nullable Map<String, String> before) {
@@ -240,7 +245,7 @@ public final class VanillaAssetPack implements IResourcePack {
     @SuppressWarnings("unchecked")
     private static Map<String, String> localeMap() {
         try {
-            Object locale = ReflectionHelper.findField(net.minecraft.client.resources.I18n.class, "i18nLocale", "field_135054_a").get(null);
+            Object locale = ReflectionHelper.findField(I18n.class, "i18nLocale", "field_135054_a").get(null);
             return locale == null ? null : (Map<String, String>) ReflectionHelper.findField(net.minecraft.client.resources.Locale.class,
                     "properties", "field_135032_a").get(locale);
         } catch (Exception e) {
@@ -254,8 +259,8 @@ public final class VanillaAssetPack implements IResourcePack {
     @SuppressWarnings("unchecked")
     private static Map<String, String> languageMap() {
         try {
-            Object instance = ReflectionHelper.findField(net.minecraft.util.text.translation.LanguageMap.class, "instance", "field_74817_a").get(null);
-            return (Map<String, String>) ReflectionHelper.findField(net.minecraft.util.text.translation.LanguageMap.class,
+            Object instance = ReflectionHelper.findField(LanguageMap.class, "instance", "field_74817_a").get(null);
+            return (Map<String, String>) ReflectionHelper.findField(LanguageMap.class,
                     "languageList", "field_74816_c").get(instance);
         } catch (Exception e) {
             BackportCore.LOGGER.warn("Presentation: could not read the language map", e);

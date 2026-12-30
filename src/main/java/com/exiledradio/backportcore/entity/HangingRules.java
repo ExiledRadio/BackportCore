@@ -1,9 +1,12 @@
 package com.exiledradio.backportcore.entity;
 
+import com.exiledradio.backportcore.util.ModIds;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.common.base.Predicate;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.entity.item.EntityPainting;
 import net.minecraft.entity.player.EntityPlayer;
@@ -26,7 +29,7 @@ import java.util.Locale;
 
 /**
  * Item frames and paintings as today's game has them, for structures and commands written for it. The hooks are patch
- * P191's ({@code asm.HangingTransformer}). Since 1.9.0.
+ * P191's ({@code asm.ItemFrameTransformer}). Since 1.9.0.
  *
  * <ul>
  *   <li>{@link #toLegacy}: today's {@code Facing} (a frame's is an index of six sides, 1.12.2's of four),
@@ -40,8 +43,8 @@ import java.util.Locale;
 public final class HangingRules {
 
     /** Update Aquatic Backport's frame for floors and ceilings: its {@code Facing} is today's. */
-    private static final ResourceLocation FLOOR_FRAME = new ResourceLocation("updateaquaticbackport", "item_frame");
-    private static final ResourceLocation MODERN_PAINTING = new ResourceLocation("trickytrialsbackport", "painting");
+    private static final ResourceLocation FLOOR_FRAME = new ResourceLocation(ModIds.UPDATE_AQUATIC, "item_frame");
+    private static final ResourceLocation MODERN_PAINTING = new ResourceLocation(ModIds.TRICKY_TRIALS, "painting");
     private static final String FIXED = "BackportCoreFixed";
 
     private static boolean frame(String id) {
@@ -93,7 +96,7 @@ public final class HangingRules {
             }
             String variant = modern.getString(modern.hasKey("variant", 8) ? "variant" : "Motive");
             if (!variant.isEmpty()) {
-                String full = variant.indexOf(':') < 0 ? "minecraft:" + variant : variant;
+                String full = ResourceIds.full(variant);
                 for (EntityPainting.EnumArt art : EntityPainting.EnumArt.values()) {
                     if (full.equals(variant(art.title))) {
                         out.setString("Motive", art.title);
@@ -120,7 +123,7 @@ public final class HangingRules {
     public static void write(Entity e, NBTTagCompound modern, NBTTagCompound now, NBTTagCompound legacy) {
         if (e instanceof EntityItemFrame) {
             EnumFacing facing = EnumFacing.byIndex(modern.getByte("Facing"));
-            boolean floor = FLOOR_FRAME.equals(net.minecraft.entity.EntityList.getKey(e));
+            boolean floor = FLOOR_FRAME.equals(EntityList.getKey(e));
             if (floor || facing.getAxis().isHorizontal()) {
                 legacy.setByte("Facing", (byte) (floor ? facing.getIndex() : facing.getHorizontalIndex()));
             } else {

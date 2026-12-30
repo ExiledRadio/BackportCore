@@ -14,6 +14,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -32,11 +33,11 @@ import javax.annotation.Nullable;
 public final class ShapeOutlines {
 
     /** For tests and a look in game: shaped outlines drawn. */
-    public static volatile int drawn;
+    private static volatile int drawn;
 
     /** Called once by Core on the client. */
     public static void register() {
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new ShapeOutlines());
+        MinecraftForge.EVENT_BUS.register(new ShapeOutlines());
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -101,5 +102,9 @@ public final class ShapeOutlines {
         });
         tessellator.draw();
         GlStateManager.popMatrix();
+    }
+
+    public static int drawn() {
+        return drawn;
     }
 }

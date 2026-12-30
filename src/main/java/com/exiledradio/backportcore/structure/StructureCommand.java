@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.waterlog.builtin.WaterCommand;
+
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -12,6 +14,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -44,8 +47,8 @@ public final class StructureCommand extends CommandBase {
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         if (args.length >= 1 && "water".equals(args[0])) {
-            com.exiledradio.backportcore.waterlog.builtin.WaterCommand.execute(server, sender,
-                    java.util.Arrays.copyOfRange(args, 1, args.length));
+            WaterCommand.execute(server, sender,
+                    Arrays.copyOfRange(args, 1, args.length));
             return;
         }
         if (args.length < 2 || args.length > 3 || !"export-structure".equals(args[0])) {
@@ -82,7 +85,7 @@ public final class StructureCommand extends CommandBase {
             if (args.length >= 3 && args.length <= 5 && ("get".equals(args[1]) || "set".equals(args[1]) || "dump".equals(args[1]))) {
                 return getTabCompletionCoordinate(args, 2, targetPos);
             }
-            return com.exiledradio.backportcore.waterlog.builtin.WaterCommand.complete(java.util.Arrays.copyOfRange(args, 1, args.length));
+            return WaterCommand.complete(Arrays.copyOfRange(args, 1, args.length));
         }
         if (args.length == 2 && "export-structure".equals(args[0])) {
             List<String> names = new ArrayList<String>();

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.terrain.TerrainHeights;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -10,6 +11,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 import javax.annotation.Nullable;
@@ -130,7 +132,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
 
     /** @return {@code pool} as a full name, through the aliases */
     public String pool(String pool) {
-        String full = full(pool);
+        String full = ResourceIds.full(pool);
         String to = this.aliases.get(full);
         return to == null ? full : to;
     }
@@ -192,7 +194,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
      * @return the pieces, start piece first; null when nothing can be placed (no pool, an empty pick, no such jigsaw)
      */
     @Nullable
-    public static List<GeneratedPiece> layout(net.minecraft.world.World world, ResourceLocation poolId, String target, int levels,
+    public static List<GeneratedPiece> layout(World world, ResourceLocation poolId, String target, int levels,
                                               BlockPos position) {
         JigsawPools.Pool pool = JigsawPools.pool(poolId);
         if (pool == null) {
@@ -213,9 +215,9 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
                 .expansionHack(false)
                 .surface(terrain != null ? terrain::height : (x, z) -> world.getHeight(x, z));
         BlockPos anchor = null;
-        String wanted = full(target);
+        String wanted = ResourceIds.full(target);
         for (JigsawElement.Connector c : placer.shuffledJoints(element, position, rotation, random)) {
-            if (wanted.equals(full(c.name))) {
+            if (wanted.equals(ResourceIds.full(c.name))) {
                 anchor = c.pos;
                 break;
             }
@@ -250,7 +252,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
      *
      * @return whether anything was placed
      */
-    public static boolean generate(net.minecraft.world.World world, ResourceLocation poolId, String target, int levels, BlockPos position,
+    public static boolean generate(World world, ResourceLocation poolId, String target, int levels, BlockPos position,
                                    boolean keepJigsaws) {
         ModernTemplate.forgetWorldTemplates();
         List<GeneratedPiece> pieces = layout(world, poolId, target, levels, position);
@@ -355,9 +357,9 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
     static BlockPos namedJoint(JigsawElement element, BlockPos pos, Rotation rotation, Random random, String name) {
         List<JigsawElement.Connector> out = shuffled(element.connectors(pos, rotation), random);
         out.sort(HIGHEST_SELECTION_PRIORITY_FIRST);
-        String full = full(name);
+        String full = ResourceIds.full(name);
         for (JigsawElement.Connector c : out) {
-            if (full.equals(full(c.name))) {
+            if (full.equals(ResourceIds.full(c.name))) {
                 return c.pos;
             }
         }
@@ -388,15 +390,9 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
             int connectorY = at.getY() - parentMinY;
             int surfaceY = Integer.MIN_VALUE;
             ResourceLocation poolId = new ResourceLocation(pool(connector.pool));
-            JigsawPools.Pool pool = JigsawPools.pool(poolId);
-            if (pool == null || (pool.size() == 0 && !poolId.equals(JigsawPools.EMPTY))) {
-                BackportCore.LOGGER.warn("Empty or non-existent pool: {}", poolId);
-                continue;
-            }
-            ResourceLocation fallbackId = pool.fallback();
-            JigsawPools.Pool fallback = JigsawPools.pool(fallbackId);
-            if (fallback == null || (fallback.size() == 0 && !fallbackId.equals(JigsawPools.EMPTY))) {
-                BackportCore.LOGGER.warn("Empty or non-existent fallback pool: {}", fallbackId);
+            JigsawPools.Pool pool = usable(poolId, "pool");
+            JigsawPools.Pool fallback = pool == null ? null : usable(pool.fallback(), "fallback pool");
+            if (fallback == null) {
                 continue;
             }
             Space free;
@@ -408,11 +404,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
             } else {
                 free = outerFree;
             }
-            List<JigsawElement> candidates = new ArrayList<JigsawElement>();
-            if (depth != this.maxDepth) {
-                candidates.addAll(shuffled(pool.elements(), random));
-            }
-            candidates.addAll(shuffled(fallback.elements(), random));
+            List<JigsawElement> candidates = candidates(pool, fallback, depth, random);
             int placementPriority = this.priorities ? connector.placementPriority : 0;
 
             for (JigsawElement candidate : candidates) {
@@ -422,22 +414,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
                 boolean nameless = this.namelessFeatures && candidate instanceof JigsawElement.Feature;
                 for (Rotation r : shuffled(Arrays.asList(Rotation.values()), random)) {
                     List<JigsawElement.Connector> theirs = shuffledJoints(candidate, BlockPos.ORIGIN, r, random);
-                    int expandTo = 0;
-                    if (this.expansionHack) {
-                        StructureBoundingBox hackBox = candidate.box(BlockPos.ORIGIN, r);
-                        if (hackBox.getYSize() <= 16) {
-                            for (JigsawElement.Connector j : theirs) {
-                                if (!hackBox.isVecInside(j.pos.offset(j.front))) {
-                                    continue;
-                                }
-                                JigsawPools.Pool child = JigsawPools.pool(new ResourceLocation(pool(j.pool)));
-                                int size = child == null ? 0 : child.maxSize();
-                                JigsawPools.Pool childFallback = child == null ? null : JigsawPools.pool(child.fallback());
-                                int fallbackSize = childFallback == null ? 0 : childFallback.maxSize();
-                                expandTo = Math.max(expandTo, Math.max(size, fallbackSize));
-                            }
-                        }
-                    }
+                    int expandTo = this.expansionHack ? expansion(candidate, r, theirs) : 0;
                     for (JigsawElement.Connector their : theirs) {
                         if (!canAttach(connector, their, nameless)) {
                             continue;
@@ -495,6 +472,46 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
         }
     }
 
+    /** The pool's pieces in a random order, then the fallback's; past the last level only the fallback's. */
+    private List<JigsawElement> candidates(JigsawPools.Pool pool, JigsawPools.Pool fallback, int depth, Random random) {
+        List<JigsawElement> candidates = new ArrayList<JigsawElement>();
+        if (depth != this.maxDepth) {
+            candidates.addAll(shuffled(pool.elements(), random));
+        }
+        candidates.addAll(shuffled(fallback.elements(), random));
+        return candidates;
+    }
+
+    /** A pool that can be drawn from; null, with a line in the log, for one that is missing or empty by mistake. */
+    @Nullable
+    private static JigsawPools.Pool usable(ResourceLocation id, String kind) {
+        JigsawPools.Pool pool = JigsawPools.pool(id);
+        if (pool == null || (pool.size() == 0 && !id.equals(JigsawPools.EMPTY))) {
+            BackportCore.LOGGER.warn("Empty or non-existent {}: {}", kind, id);
+            return null;
+        }
+        return pool;
+    }
+
+    /** How much room a small piece needs for the largest piece its own inner connectors may bring. */
+    private int expansion(JigsawElement candidate, Rotation r, List<JigsawElement.Connector> theirs) {
+        int expandTo = 0;
+        StructureBoundingBox hackBox = candidate.box(BlockPos.ORIGIN, r);
+        if (hackBox.getYSize() <= 16) {
+            for (JigsawElement.Connector j : theirs) {
+                if (!hackBox.isVecInside(j.pos.offset(j.front))) {
+                    continue;
+                }
+                JigsawPools.Pool child = JigsawPools.pool(new ResourceLocation(pool(j.pool)));
+                int size = child == null ? 0 : child.maxSize();
+                JigsawPools.Pool childFallback = child == null ? null : JigsawPools.pool(child.fallback());
+                int fallbackSize = childFallback == null ? 0 : childFallback.maxSize();
+                expandTo = Math.max(expandTo, Math.max(size, fallbackSize));
+            }
+        }
+        return expandTo;
+    }
+
     private int ground(BlockPos at) {
         return this.surface == null ? at.getY() : this.surface.applyAsInt(at.getX(), at.getZ());
     }
@@ -504,10 +521,6 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
         List<T> out = new ArrayList<T>(in);
         Collections.shuffle(out, random);
         return out;
-    }
-
-    static String full(String name) {
-        return name.indexOf(':') < 0 ? "minecraft:" + name : name;
     }
 
     // ---- pool aliases
@@ -596,7 +609,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
         }
 
         static Binding read(JsonObject o) {
-            String type = full(o.get("type").getAsString());
+            String type = ResourceIds.full(o.get("type").getAsString());
             List<String> targets = new ArrayList<String>();
             List<Integer> weights = new ArrayList<Integer>();
             List<List<Binding>> groups = new ArrayList<List<Binding>>();
@@ -645,7 +658,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
 
         /** {@code ImmutableMap.Builder.put} then {@code build}: a key given twice is an error in vanilla too. */
         private static void put(Map<String, String> out, String alias, String target) {
-            if (out.put(full(alias), full(target)) != null) {
+            if (out.put(ResourceIds.full(alias), ResourceIds.full(target)) != null) {
                 throw new IllegalStateException("Pool alias " + alias + " is bound twice");
             }
         }

@@ -12,13 +12,13 @@ import org.objectweb.asm.tree.VarInsnNode;
 import java.util.List;
 
 /**
- * Patch P192 (docs/PATCHES.md): {@code WorldServer.createChunkProvider} asks {@code PackWorlds.generator(provider, this)}
+ * Patch P473 (docs/PATCHES.md): {@code WorldServer.createChunkProvider} asks {@code PackWorlds.generator(provider, this)}
  * for the dimension's chunk generator in place of {@code provider.createChunkGenerator()}. Where no data pack makes the
  * dimension that is the same call.
  */
 public final class PackWorldsTransformer implements IClassTransformer {
 
-    static final String PATCH = "P192";
+    static final String PATCH = "P473";
     private static final String WHAT = "data packs' dimensions (WorldServer.createChunkProvider)";
     private static final String TARGET = "net.minecraft.world.WorldServer";
     private static final String PROVIDER = "net/minecraft/world/WorldProvider";
@@ -35,7 +35,7 @@ public final class PackWorldsTransformer implements IClassTransformer {
             Asm.skipped(PATCH, WHAT, "createChunkProvider not found");
             return basicClass;
         }
-        java.util.List<MethodInsnNode> calls = Asm.calls(m, Opcodes.INVOKEVIRTUAL, PROVIDER, "createChunkGenerator", "func_186060_c", GENERATOR);
+        List<MethodInsnNode> calls = Asm.calls(m, Opcodes.INVOKEVIRTUAL, PROVIDER, "createChunkGenerator", "func_186060_c", GENERATOR);
         if (calls.size() != 1) {
             Asm.skipped(PATCH, WHAT, calls.size() + " calls of createChunkGenerator");
             return basicClass;

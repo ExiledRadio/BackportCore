@@ -11,6 +11,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -28,6 +29,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import org.apache.commons.codec.binary.Hex;
+import org.apache.commons.codec.digest.DigestUtils;
 
 import javax.annotation.Nullable;
 import java.io.File;
@@ -48,6 +52,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -110,8 +115,8 @@ public final class PackResourcesClient {
     private volatile boolean busy;
 
     /** For the client self-test: the last line put in chat, and the names turned on. */
-    public static volatile String lastSaid = "";
-    public static volatile List<String> lastOn = new ArrayList<String>();
+    private static volatile String lastSaid = "";
+    private static volatile List<String> lastOn = new ArrayList<String>();
 
     private PackResourcesClient() {
     }
@@ -202,12 +207,12 @@ public final class PackResourcesClient {
         if (mode != CoreConfig.PackResourceMode.ALWAYS || mc.isIntegratedServerRunning()) {
             return mode;
         }
-        net.minecraft.client.multiplayer.ServerData server = mc.getCurrentServerData();
+        ServerData server = mc.getCurrentServerData();
         return server == null ? CoreConfig.PackResourceMode.ASK : forServer(server.getResourceMode());
     }
 
     /** @return what a server's data packs get by the player's Server Resource Packs setting for it */
-    public static CoreConfig.PackResourceMode forServer(net.minecraft.client.multiplayer.ServerData.ServerResourceMode theirs) {
+    public static CoreConfig.PackResourceMode forServer(ServerData.ServerResourceMode theirs) {
         switch (theirs) {
             case ENABLED: return CoreConfig.PackResourceMode.ALWAYS;
             case DISABLED: return CoreConfig.PackResourceMode.OFF;
@@ -273,7 +278,7 @@ public final class PackResourcesClient {
     }
 
     private static Set<String> gotBefore() {
-        Set<String> out = new java.util.TreeSet<String>();
+        Set<String> out = new TreeSet<String>();
         try {
             if (memory().isFile()) {
                 out.addAll(Files.readAllLines(memory().toPath(), StandardCharsets.UTF_8));
@@ -313,7 +318,7 @@ public final class PackResourcesClient {
         Thread t = new Thread(() -> {
             List<String> on = new ArrayList<String>();
             List<Need> not = new ArrayList<Need>();
-            Set<String> had = new java.util.TreeSet<String>();
+            Set<String> had = new TreeSet<String>();
             for (Need n : all) {
                 try {
                     String file = find(n, folder);
@@ -478,7 +483,7 @@ public final class PackResourcesClient {
                     out.write(b, 0, r);
                 }
             }
-            String is = org.apache.commons.codec.binary.Hex.encodeHexString(d.digest());
+            String is = Hex.encodeHexString(d.digest());
             if (!is.equals(sha1)) {
                 throw new IOException("its checksum is " + is + ", not " + sha1);
             }
@@ -501,7 +506,7 @@ public final class PackResourcesClient {
 
     private static String sha1(File f) throws IOException {
         try (InputStream in = Files.newInputStream(f.toPath())) {
-            return org.apache.commons.codec.digest.DigestUtils.sha1Hex(in);
+            return DigestUtils.sha1Hex(in);
         }
     }
 
@@ -554,5 +559,17 @@ public final class PackResourcesClient {
         mc.gameSettings.saveOptions();
         mc.refreshResources();
         return added;
+    }
+
+    public static String lastSaid() {
+        return lastSaid;
+    }
+
+    public static void setLastSaid(String value) {
+        lastSaid = value;
+    }
+
+    public static List<String> lastOn() {
+        return lastOn;
     }
 }

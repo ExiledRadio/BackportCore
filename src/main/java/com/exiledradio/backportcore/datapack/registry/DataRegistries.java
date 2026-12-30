@@ -3,14 +3,16 @@ package com.exiledradio.backportcore.datapack.registry;
 import com.exiledradio.backportcore.BackportCore;
 
 import javax.annotation.Nullable;
+import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * Every data-driven registry ({@link DataRegistry}) and when their files are read: once at load complete on both
  * sides, and again for the server-only ones when a world starts (its packs) and on {@code /reload}.
  *
- * <p>The registries of Phase 6a: {@link DamageTypes}, trims ({@link PackTrims}), {@link PaintingVariants},
+ * <p>The registries: {@link DamageTypes}, trims ({@link PackTrims}), {@link PaintingVariants},
  * {@link MobVariants} (wolf, frog, cat, pig, cow, chicken), {@link BannerPatterns}, {@link JukeboxSongs} and
  * villager trades ({@link PackTrades}).
  *
@@ -103,7 +105,7 @@ public final class DataRegistries {
     private static boolean forWorld;
 
     /** A world opens: every registry again, with its packs, as today's game reads them once when a world opens. Since 1.9.0. */
-    public static void worldOpened(java.io.File worldFolder) {
+    public static void worldOpened(File worldFolder) {
         MobVariants.enterWorld(worldFolder);
         RegistryTags.forget();
         forWorld = true;
@@ -168,6 +170,6 @@ public final class DataRegistries {
     }
 
     /** The tag folders these registries read. */
-    static final List<String> TAG_FOLDERS = java.util.Arrays.asList("damage_type", "painting_variant", "banner_pattern",
+    static final List<String> TAG_FOLDERS = Arrays.asList("damage_type", "painting_variant", "banner_pattern",
             "villager_trade");
 }

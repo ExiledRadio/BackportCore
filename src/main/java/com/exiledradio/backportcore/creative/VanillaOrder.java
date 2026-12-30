@@ -14,8 +14,10 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -195,7 +197,7 @@ public final class VanillaOrder {
     }
 
     private static Iterable<String> lines(String path) {
-        java.util.List<String> out = new java.util.ArrayList<String>();
+        List<String> out = new ArrayList<String>();
         try (InputStream in = VanillaOrder.class.getResourceAsStream(path)) {
             if (in == null) {
                 BackportCore.LOGGER.error("Creative tabs: {} is missing from the jar", path);

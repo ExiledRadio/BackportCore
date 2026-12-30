@@ -1,6 +1,10 @@
 package com.exiledradio.backportcore.worldgen.pack.host.client;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.mcfunction.cmd.WorldCommands;
+import com.exiledradio.backportcore.presentation.LightmapColors;
+import com.exiledradio.backportcore.presentation.client.FogPipeline;
+import com.exiledradio.backportcore.presentation.versions.client.Look264Client;
 import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
 import com.exiledradio.backportcore.worldgen.pack.host.Looks;
 import com.exiledradio.backportcore.worldgen.pack.host.PackBiomes;
@@ -21,6 +25,7 @@ import net.minecraft.init.MobEffects;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.terraingen.BiomeEvent;
@@ -71,17 +76,17 @@ public final class PackLooks {
     public static void preInit() {
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new PackSounds());
-        com.exiledradio.backportcore.presentation.client.FogPipeline.add("1.16", "the sky of the game's biomes a data pack changed",
-                new com.exiledradio.backportcore.presentation.client.FogPipeline.Step() {
+        FogPipeline.add("1.16", "the sky of the game's biomes a data pack changed",
+                new FogPipeline.Step() {
             @Override
-            public void sky(com.exiledradio.backportcore.presentation.client.FogPipeline.Sky sky) {
+            public void sky(FogPipeline.Sky sky) {
                 changedSky(sky);
             }
         });
     }
 
     /** A pack's own biomes say their sky themselves; the game's say 1.12.2's, so it is carried over to the file's. */
-    private static void changedSky(com.exiledradio.backportcore.presentation.client.FogPipeline.Sky sky) {
+    private static void changedSky(FogPipeline.Sky sky) {
         if (!PackBiomes.looked()) {
             return;
         }
@@ -159,7 +164,7 @@ public final class PackLooks {
     }
 
     /** What the lightmap is made from, in a dimension a pack describes. */
-    public static void light(World world, com.exiledradio.backportcore.presentation.LightmapColors.Inputs in, float partialTicks) {
+    public static void light(World world, LightmapColors.Inputs in, float partialTicks) {
         PackDimension d = PackWorlds.dimension(world.provider.getDimension());
         Entity eye = Minecraft.getMinecraft().getRenderViewEntity();
         if (d == null || eye == null) {
@@ -169,7 +174,7 @@ public final class PackLooks {
         double time = world.getWorldTime() + (double) partialTicks;
         boolean day = d.day();
         if (!d.vanilla() && !d.looks.modern()) {
-            com.exiledradio.backportcore.presentation.LightmapColors.ambient(in, d.ambientLight());
+            LightmapColors.ambient(in, d.ambientLight());
         }
         light(d, l, "visual/ambient_light_color", in.ambientColor, time, !d.vanilla() && d.looks.modern() ? 0x000000 : Looks.NONE);
         light(d, l, "visual/block_light_tint", in.blockLightTint, time, Looks.NONE);
@@ -224,11 +229,11 @@ public final class PackLooks {
     static void freshSky() {
         try {
             if (skyKept == null) {
-                skyKept = ReflectionHelper.findField(net.minecraftforge.client.ForgeHooksClient.class, "skyInit");
+                skyKept = ReflectionHelper.findField(ForgeHooksClient.class, "skyInit");
             }
             skyKept.setBoolean(null, false);
         } catch (IllegalAccessException | RuntimeException e) {
-            com.exiledradio.backportcore.BackportCore.LOGGER.debug("The sky's color is kept as Forge keeps it: {}", e.toString());
+            BackportCore.LOGGER.debug("The sky's color is kept as Forge keeps it: {}", e.toString());
         }
     }
 
@@ -236,8 +241,8 @@ public final class PackLooks {
         private int ticks;
 
         @SubscribeEvent
-        public void onSky(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
-            if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END && ++this.ticks % 10 == 0
+        public void onSky(TickEvent.ClientTickEvent event) {
+            if (event.phase == TickEvent.Phase.END && ++this.ticks % 10 == 0
                     && on(Minecraft.getMinecraft().world)) {
                 freshSky();
             }
@@ -266,7 +271,7 @@ public final class PackLooks {
                     times = new float[] {c[0] * 51.0F, c[1] * 51.0F, c[2] * 5.0F};
                 }
             } else if (d != null && d.timeline.has("visual/fog_color")
-                    || com.exiledradio.backportcore.presentation.versions.client.Look264Client.improved(eye, event.getState())) {
+                    || Look264Client.improved(eye, event.getState())) {
                 return;
             } else {
                 // The dimension's own is in its provider's color already.

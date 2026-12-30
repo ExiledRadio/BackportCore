@@ -104,6 +104,6 @@ the game started with.
 
 ## Tests
 
-- `gradlew runServer -Pselftest`: `SettingsTests` (page building, value checks, apply, non-operator refused).
-- `BACKPORTCORE_SETTINGSSHOTS=1 gradlew runClient -Pselftest`: opens the screen in code and saves
+- `gradlew runServer -Pselftest=all`: `SettingsTests` (page building, value checks, apply, non-operator refused).
+- `BACKPORTCORE_SETTINGSSHOTS=1 gradlew runClient -Pselftest=all`: opens the screen in code and saves
   `eclipse/screenshots/settings-*.png`. Put backport `-dev` jars in `eclipse/mods` for their pages.

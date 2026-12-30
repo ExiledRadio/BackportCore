@@ -3,7 +3,11 @@ package com.exiledradio.backportcore.structure;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.duplicate.DuplicateBlocks;
 import com.exiledradio.backportcore.ownership.BlockOwnership;
+import com.exiledradio.backportcore.supply.SuppliedBlocks;
+import com.exiledradio.backportcore.supply.tile.SuppliedTiles;
 import com.exiledradio.backportcore.util.BlockStates;
+import com.exiledradio.backportcore.util.ModIds;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockSlab;
@@ -11,6 +15,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -23,7 +28,10 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -34,7 +42,7 @@ import java.util.function.Supplier;
  * For {@code minecraft:<path>} with its properties, the first of these that has it:
  * <ol>
  * <li>a mapping a mod registered here ({@link #map});</li>
- * <li>the backport that owns the block, through {@link BlockOwnership} (Rule 1);</li>
+ * <li>the backport that owns the block, through {@link BlockOwnership};</li>
  * <li>a family mod's block of the same path, from the mods listed with {@link #source}
  * ({@code villagerbackport} is listed already);</li>
  * <li>1.12.2's own block: Minecraft's Flattening table read backwards, plus the blocks 1.13 split out
@@ -102,7 +110,7 @@ public final class ModernPalette {
 
     private static final Map<String, Function<Map<String, String>, IBlockState>> MAPPINGS =
             new HashMap<String, Function<Map<String, String>, IBlockState>>();
-    private static final List<String> SOURCES = new ArrayList<String>(Collections.singletonList("villagerbackport"));
+    private static final List<String> SOURCES = new ArrayList<String>(Collections.singletonList(ModIds.VILLAGE_AND_PILLAGE));
     private static final Map<String, String> FALLBACKS = new HashMap<String, String>();
     private static final Map<String, String> LOOT_TABLES = new HashMap<String, String>();
     private static final Map<String, String> ENTITIES = new HashMap<String, String>();
@@ -137,7 +145,7 @@ public final class ModernPalette {
      * Wins over every other source. The last mapping registered for a name is used.
      */
     public static synchronized void map(String modernName, Function<Map<String, String>, IBlockState> to) {
-        MAPPINGS.put(full(modernName), to);
+        MAPPINGS.put(ResourceIds.full(modernName), to);
     }
 
     /** Builds this block as {@code block}, carrying properties across by name. */
@@ -164,7 +172,7 @@ public final class ModernPalette {
      * for {@code minecraft:tuff_bricks}. The stand-in is resolved the same way, properties included.
      */
     public static synchronized void fallback(String modernName, String insteadModernName) {
-        FALLBACKS.put(full(modernName), full(insteadModernName));
+        FALLBACKS.put(ResourceIds.full(modernName), ResourceIds.full(insteadModernName));
     }
 
     /**
@@ -172,7 +180,7 @@ public final class ModernPalette {
      * Loot tables of today's names that 1.12.2 also has (dungeons and the like) need nothing.
      */
     public static synchronized void lootTable(String from, ResourceLocation to) {
-        LOOT_TABLES.put(full(from), to.toString());
+        LOOT_TABLES.put(ResourceIds.full(from), to.toString());
     }
 
     /**
@@ -181,12 +189,12 @@ public final class ModernPalette {
      * with no id here are left out, as 1.12.2 leaves out any entity it does not know.
      */
     public static synchronized void entity(String from, ResourceLocation to) {
-        ENTITIES.put(full(from), to.toString());
+        ENTITIES.put(ResourceIds.full(from), to.toString());
     }
 
     /** @return the entity id to spawn for an id a structure file gives. Since 1.1.0. */
     public static synchronized String entity(String fromFile) {
-        String mapped = ENTITIES.get(full(fromFile));
+        String mapped = ENTITIES.get(ResourceIds.full(fromFile));
         return mapped == null ? fromFile : mapped;
     }
 
@@ -200,8 +208,8 @@ public final class ModernPalette {
      * mapping read backwards, else the name itself. Since 1.6.0.
      */
     public static synchronized String modernLootTable(String legacy) {
-        String full = full(legacy);
-        for (Map.Entry<String, String> e : new java.util.TreeMap<String, String>(LOOT_TABLES).entrySet()) {
+        String full = ResourceIds.full(legacy);
+        for (Map.Entry<String, String> e : new TreeMap<String, String>(LOOT_TABLES).entrySet()) {
             if (e.getValue().equals(full)) {
                 return e.getKey();
             }
@@ -211,7 +219,7 @@ public final class ModernPalette {
 
     /** @return the loot table to use for a name a structure file gives */
     public static synchronized String lootTable(String fromFile) {
-        String mapped = LOOT_TABLES.get(full(fromFile));
+        String mapped = LOOT_TABLES.get(ResourceIds.full(fromFile));
         return mapped == null ? fromFile : mapped;
     }
 
@@ -222,7 +230,7 @@ public final class ModernPalette {
      */
     public static Resolved resolve(String name, Map<String, String> props, int dataVersion) {
         Map<String, String> p = new LinkedHashMap<String, String>(props);
-        String modern = Flattening.upgrade(full(name), p, dataVersion);
+        String modern = Flattening.upgrade(ResourceIds.full(name), p, dataVersion);
         boolean water = "true".equals(p.get("waterlogged")) || ALWAYS_WET.contains(modern);
         Resolved found = neverDecays(resolve(modern, p, water, 0), p);
         if (found.state == null && REPORTED.add(modern)) {
@@ -241,7 +249,7 @@ public final class ModernPalette {
         return resolve(name, props, Integer.MAX_VALUE);
     }
 
-    private static final Map<String, java.util.Optional<IBlockState>> STATES = new java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<IBlockState>>();
+    private static final Map<String, Optional<IBlockState>> STATES = new ConcurrentHashMap<String, Optional<IBlockState>>();
 
     /**
      * {@link #resolve(String)}'s state, remembered while the world's blocks stay the same: for rules asked of every block.
@@ -250,9 +258,9 @@ public final class ModernPalette {
      */
     @Nullable
     static IBlockState state(String stateText) {
-        java.util.Optional<IBlockState> known = STATES.get(stateText);
+        Optional<IBlockState> known = STATES.get(stateText);
         if (known == null) {
-            known = java.util.Optional.ofNullable(resolve(stateText).state);
+            known = Optional.ofNullable(resolve(stateText).state);
             STATES.put(stateText, known);
         }
         return known.orElse(null);
@@ -276,7 +284,7 @@ public final class ModernPalette {
      * @return the states, no duplicates; empty when nothing installed has the block
      */
     public static List<IBlockState> legacyStates(String modern) {
-        String name = full(modern);
+        String name = ResourceIds.full(modern);
         List<IBlockState> out = new ArrayList<IBlockState>();
         List<Flattening.Entry> entries = Flattening.entries(name);
         if (entries.isEmpty()) {
@@ -352,10 +360,10 @@ public final class ModernPalette {
                 return new Resolved(DuplicateBlocks.preferred(flattened, props), null, water, "1.12.2");
             }
             // A decorative copy Core supplies (supply/SuppliedBlocks), when nothing above has the block.
-            Block supplied = com.exiledradio.backportcore.supply.SuppliedBlocks.block(path);
+            Block supplied = SuppliedBlocks.block(path);
             if (supplied != null) {
-                return new Resolved(family(supplied, com.exiledradio.backportcore.supply.SuppliedBlocks.props(supplied, props)),
-                        com.exiledradio.backportcore.supply.tile.SuppliedTiles.tileFromProps(supplied, props), water, "supplied");
+                return new Resolved(family(supplied, SuppliedBlocks.props(supplied, props)),
+                        SuppliedTiles.tileFromProps(supplied, props), water, "supplied");
             }
         } else {
             Block block = registered(modern);
@@ -459,8 +467,8 @@ public final class ModernPalette {
         if (sameValue(key, a, b)) {
             return 2;
         }
-        net.minecraft.util.EnumFacing fa = net.minecraft.util.EnumFacing.byName(a);
-        net.minecraft.util.EnumFacing fb = net.minecraft.util.EnumFacing.byName(b);
+        EnumFacing fa = EnumFacing.byName(a);
+        EnumFacing fb = EnumFacing.byName(b);
         return fa != null && fb != null && fa.getAxis() == fb.getAxis() ? 1 : -1;
     }
 
@@ -570,10 +578,6 @@ public final class ModernPalette {
         }
         IBlockState resting = BlockStates.with(leaves, "check_decay", "false");
         return new Resolved(resting == null ? leaves : resting, r.tile, r.water, r.via);
-    }
-
-    static String full(String name) {
-        return name.indexOf(':') < 0 ? "minecraft:" + name : name;
     }
 
     /** Blocks 1.13 split out of a tile entity: the color, type or contents moves back into the tile. */

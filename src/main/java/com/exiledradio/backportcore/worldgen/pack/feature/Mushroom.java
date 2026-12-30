@@ -84,7 +84,8 @@ final class Mushroom extends Feature {
     }
 
     private static State sides(State s, boolean north, boolean east, boolean south, boolean west) {
-        return s.with("north", String.valueOf(north)).with("east", String.valueOf(east)).with("south", String.valueOf(south)).with("west", String.valueOf(west));
+        return s.with("north", String.valueOf(north)).with("east", String.valueOf(east)).with("south", String.valueOf(south))
+                .with("west", String.valueOf(west));
     }
 
     private void plate(Region r, Rng random, Pos at, int height) {

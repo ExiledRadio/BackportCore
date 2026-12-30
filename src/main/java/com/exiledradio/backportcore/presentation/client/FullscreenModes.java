@@ -32,9 +32,6 @@ import java.util.List;
 @SideOnly(Side.CLIENT)
 public final class FullscreenModes {
 
-    /** For the client self-test: exclusive fullscreens entered at a chosen mode. */
-    public static volatile int entered;
-
     @Nullable
     private static List<DisplayMode> modes;
     /** The saved value when Video Settings opened, to see whether it changed. */
@@ -137,7 +134,6 @@ public final class FullscreenModes {
         Display.setDisplayMode(mode);
         Display.setFullscreen(true);
         BorderlessFullscreen.finish(mc, Math.max(1, mode.getWidth()), Math.max(1, mode.getHeight()));
-        entered++;
         BackportCore.LOGGER.info("Fullscreen: exclusive at {}", write(mode));
     }
 

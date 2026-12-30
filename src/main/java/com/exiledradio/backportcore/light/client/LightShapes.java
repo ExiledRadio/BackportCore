@@ -7,6 +7,8 @@ import net.minecraft.block.BlockGrassPath;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.ChunkCache;
@@ -59,7 +61,7 @@ public final class LightShapes {
         if (!LightEngine.active()) {
             return -1;
         }
-        net.minecraft.client.multiplayer.WorldClient w = net.minecraft.client.Minecraft.getMinecraft().world;
+        WorldClient w = Minecraft.getMinecraft().world;
         if (type == EnumSkyBlock.SKY && (w == null || !w.provider.hasSkyLight())) {
             return -1;
         }
@@ -69,7 +71,7 @@ public final class LightShapes {
 
     /** World.getLightFromNeighborsFor: the light, or -1 for 1.12.2's own code. */
     public static int world(World world, EnumSkyBlock type, BlockPos pos) {
-        if (!net.minecraft.client.Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
+        if (!Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
             return find(world, type, pos);
         }
         if (world != keptFor) {

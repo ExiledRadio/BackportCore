@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.presentation.versions.look121.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.Feature;
+import com.exiledradio.backportcore.presentation.Features;
 import com.exiledradio.backportcore.presentation.versions.Look121;
 import com.exiledradio.backportcore.presentation.versions.look121.Rules;
 
@@ -9,6 +11,7 @@ import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
+import net.minecraft.entity.Entity;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -78,7 +81,7 @@ public final class ChatDrafts {
             return false;
         }
         try {
-            Boolean in = ObfuscationReflectionHelper.getPrivateValue(net.minecraft.entity.Entity.class, mc.player, "field_71087_bX");
+            Boolean in = ObfuscationReflectionHelper.getPrivateValue(Entity.class, mc.player, "field_71087_bX");
             return in != null && in;
         } catch (RuntimeException e) {
             return false;
@@ -87,7 +90,7 @@ public final class ChatDrafts {
 
     /** @return true for vanilla's chat screen while the game looks like 1.21.9 (Core's Look &amp; Feel page): else 1.12.2's chat */
     private static boolean plainChat(@Nullable GuiScreen screen) {
-        return screen != null && screen.getClass() == GuiChat.class && com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.CHAT_DRAFTS);
+        return screen != null && screen.getClass() == GuiChat.class && Features.on(Feature.CHAT_DRAFTS);
     }
 
     @SubscribeEvent

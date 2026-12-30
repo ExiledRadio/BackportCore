@@ -1,5 +1,12 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
@@ -9,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.ResourceLocation;
@@ -16,12 +24,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
-
-import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * The multiplayer warning ({@code SafetyScreen} over {@code WarningScreen}) before the server list, in the newest
@@ -179,7 +181,7 @@ public final class MultiplayerWarningScreen extends GuiScreen {
         drawRect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0xFF000000);
         boolean scissor = maxScroll() > 0;
         if (scissor) {
-            int scale = new net.minecraft.client.gui.ScaledResolution(this.mc).getScaleFactor();
+            int scale = new ScaledResolution(this.mc).getScaleFactor();
             GL11.glEnable(GL11.GL_SCISSOR_TEST);
             GL11.glScissor((x0 + 1) * scale, this.mc.displayHeight - (y1 - 1) * scale, (this.boxWidth - 2) * scale, (this.boxHeight - 2) * scale);
         }
@@ -233,7 +235,8 @@ public final class MultiplayerWarningScreen extends GuiScreen {
                 GlStateManager.enableBlend();
                 if (Presentation.isAtLeast(LookArea.MENUS, "1.16")) {
                     // 1.16's 64 by 64 texture: a hovered column beside the plain one.
-                    Gui.drawModalRectWithCustomSizedTexture(this.x, this.y, this.hovered ? 20.0F : 0.0F, this.selected ? 20.0F : 0.0F, 20, this.height, 64.0F, 64.0F);
+                    Gui.drawModalRectWithCustomSizedTexture(this.x, this.y, this.hovered ? 20.0F : 0.0F, this.selected ? 20.0F : 0.0F, 20,
+                            this.height, 64.0F, 64.0F);
                 } else {
                     // 1.15.2's 32 by 64 texture: plain and ticked, no hovered look.
                     Gui.drawModalRectWithCustomSizedTexture(this.x, this.y, 0.0F, this.selected ? 20.0F : 0.0F, 20, this.height, 32.0F, 64.0F);
@@ -245,7 +248,7 @@ public final class MultiplayerWarningScreen extends GuiScreen {
                     drawCenteredString(mc.fontRenderer, "✔", this.x + 10, this.y + 6, 0xFFFFFF);
                 }
             }
-            drawString(mc.fontRenderer, this.displayString, this.x + 24, this.y + (this.height - 8) / 2, 14737632);
+            drawString(mc.fontRenderer, this.displayString, this.x + 24, this.y + (this.height - 8) / 2, 0xE0E0E0);
         }
     }
 }

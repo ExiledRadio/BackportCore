@@ -1,20 +1,30 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
+import com.exiledradio.backportcore.worldgen.pack.host.client.EndSky;
+import com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Biomes;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.DimensionType;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.biome.BiomeProviderSingle;
 import net.minecraft.world.border.WorldBorder;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.gen.IChunkGenerator;
+import net.minecraftforge.client.IRenderHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import java.util.Arrays;
+import java.util.List;
 
 import javax.annotation.Nullable;
 
@@ -51,7 +61,7 @@ public final class PackProvider extends WorldProvider {
         this.doesWaterVaporize = this.dimension.hot();
         this.nether = this.dimension.ceiling();
         // The pack's own comes with its chunk generator; a client has none.
-        this.biomeProvider = new BiomeProviderSingle(net.minecraft.init.Biomes.PLAINS);
+        this.biomeProvider = new BiomeProviderSingle(Biomes.PLAINS);
     }
 
     /** Its packs are gone: nothing is there. */
@@ -114,7 +124,7 @@ public final class PackProvider extends WorldProvider {
         return angle;
     }
 
-    private static final java.util.List<String> MOONS = java.util.Arrays.asList("full_moon", "waning_gibbous", "third_quarter", "waning_crescent",
+    private static final List<String> MOONS = Arrays.asList("full_moon", "waning_gibbous", "third_quarter", "waning_crescent",
             "new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous");
 
     @Override
@@ -201,7 +211,7 @@ public final class PackProvider extends WorldProvider {
         return this.respawn(player, this.world, this.getDimension());
     }
 
-    int respawn(EntityPlayerMP player, net.minecraft.world.World world, int here) {
+    int respawn(EntityPlayerMP player, World world, int here) {
         BlockPos bed = this.bedSetsSpawn() ? player.getBedLocation(here) : null;
         return bed != null && EntityPlayer.getBedSpawnLocation(world, bed, player.isSpawnForced(here)) != null ? here : 0;
     }
@@ -248,12 +258,12 @@ public final class PackProvider extends WorldProvider {
     }
 
     @Override
-    public boolean canDoLightning(net.minecraft.world.chunk.Chunk chunk) {
+    public boolean canDoLightning(Chunk chunk) {
         return this.weather();
     }
 
     @Override
-    public boolean canDoRainSnowIce(net.minecraft.world.chunk.Chunk chunk) {
+    public boolean canDoRainSnowIce(Chunk chunk) {
         return this.weather();
     }
 
@@ -369,7 +379,7 @@ public final class PackProvider extends WorldProvider {
     private Vec3d fog(float angle, float partialTicks) {
         int color = this.dimension.looks.color("visual/fog_color", "fog_color");
         if (this.dimension.timeline.has("visual/fog_color")) {
-            color = com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks.fog(this.world, color);
+            color = PackLooks.fog(this.world, color);
         }
         if (color == Looks.NONE) {
             if (this.isSurfaceWorld()) {
@@ -384,7 +394,7 @@ public final class PackProvider extends WorldProvider {
         if (!this.dimension.day() && this.dimension.fixedTime() < 0L) {
             return c;
         }
-        float day = Math.max(0.0F, Math.min(1.0F, net.minecraft.util.math.MathHelper.cos(angle * ((float) Math.PI * 2F)) * 2.0F + 0.5F));
+        float day = Math.max(0.0F, Math.min(1.0F, MathHelper.cos(angle * ((float) Math.PI * 2F)) * 2.0F + 0.5F));
         return new Vec3d(c.x * (day * 0.94F + 0.06F), c.y * (day * 0.94F + 0.06F), c.z * (day * 0.91F + 0.09F));
     }
 
@@ -397,8 +407,8 @@ public final class PackProvider extends WorldProvider {
     @Nullable
     @SideOnly(Side.CLIENT)
     @Override
-    public net.minecraftforge.client.IRenderHandler getSkyRenderer() {
-        net.minecraftforge.client.IRenderHandler own = super.getSkyRenderer();
-        return own != null || !this.dimension.sky().equals("end") ? own : com.exiledradio.backportcore.worldgen.pack.host.client.EndSky.INSTANCE;
+    public IRenderHandler getSkyRenderer() {
+        IRenderHandler own = super.getSkyRenderer();
+        return own != null || !this.dimension.sky().equals("end") ? own : EndSky.INSTANCE;
     }
 }

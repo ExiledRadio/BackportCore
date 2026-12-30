@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.datapack;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.datapack.codec.DecodeException;
+import com.exiledradio.backportcore.loot.PackLootTables;
 import com.exiledradio.backportcore.structure.DataPacks;
 
 import com.google.gson.Gson;
@@ -16,9 +17,13 @@ import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
+import org.apache.commons.io.IOUtils;
+
 import javax.annotation.Nullable;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -229,7 +234,7 @@ public final class PackRepository {
             WORLD_PACKS.clear();
         }
         PackFiles.forget();
-        com.exiledradio.backportcore.loot.PackLootTables.forget();
+        PackLootTables.forget();
     }
 
     /** The last world closed and no other opened yet. */
@@ -546,7 +551,7 @@ public final class PackRepository {
                 return null;
             }
             try (InputStream in = kept.getInputStream(e)) {
-                return new java.io.ByteArrayInputStream(readAll(in));
+                return new ByteArrayInputStream(IOUtils.toByteArray(in));
             }
         }
         ZipFile zip = new ZipFile(f);
@@ -557,21 +562,11 @@ public final class PackRepository {
         }
         byte[] bytes;
         try (InputStream in = zip.getInputStream(e)) {
-            bytes = readAll(in);
+            bytes = IOUtils.toByteArray(in);
         } finally {
             zip.close();
         }
-        return new java.io.ByteArrayInputStream(bytes);
-    }
-
-    private static byte[] readAll(InputStream in) throws IOException {
-        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) {
-            out.write(buf, 0, n);
-        }
-        return out.toByteArray();
+        return new ByteArrayInputStream(bytes);
     }
 
     /** Lists a pack's files from its root; a mod jar's only under {@code data/}. */
@@ -632,7 +627,8 @@ public final class PackRepository {
                     singular = true;
                 }
             }
-            for (String s : new String[] {"recipes/", "loot_tables/", "advancements/", "functions/", "predicates/", "item_modifiers/", "tags/items/", "tags/blocks/"}) {
+            for (String s : new String[] {"recipes/", "loot_tables/", "advancements/", "functions/", "predicates/", "item_modifiers/", "tags/items/",
+                    "tags/blocks/"}) {
                 if (rest.startsWith(s)) {
                     plural = true;
                 }
@@ -653,7 +649,7 @@ public final class PackRepository {
 
         /** @return true if some id is a drop-in pack's */
         boolean namesGlobal() {
-            for (Set<String> ids : java.util.Arrays.asList(this.enabled, this.disabled)) {
+            for (Set<String> ids : Arrays.asList(this.enabled, this.disabled)) {
                 for (String id : ids) {
                     if (global(id)) {
                         return true;
@@ -776,7 +772,7 @@ public final class PackRepository {
             BackportCore.LOGGER.error("Could not make {}.", dir);
             return false;
         }
-        try (Writer w = new OutputStreamWriter(new java.io.FileOutputStream(file), StandardCharsets.UTF_8)) {
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
             GSON.toJson(o, w);
             return true;
         } catch (IOException e) {

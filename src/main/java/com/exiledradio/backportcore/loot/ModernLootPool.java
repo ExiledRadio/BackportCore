@@ -58,7 +58,7 @@ final class ModernLootPool extends LootPool {
         if (this.tableFunctions != null) {
             JsonObject holder = new JsonObject();
             holder.add("functions", this.tableFunctions);
-            made = ModernLoot.applyFunctions(holder, made, ctx);
+            made = PackLootFunctions.applyFunctions(holder, made, ctx);
         }
         for (ItemStack stack : made) {
             // A count past the stack size would sit in one slot.

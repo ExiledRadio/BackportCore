@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.presentation;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -34,7 +35,7 @@ public final class Features {
     public static synchronized void request(Feature feature, boolean on) {
         REQUESTED.put(feature, on);
         ModContainer mod = Loader.instance().activeModContainer();
-        com.exiledradio.backportcore.BackportCore.LOGGER.info("Features: {} {} by {}", feature.field(), on ? "on" : "off",
+        BackportCore.LOGGER.info("Features: {} {} by {}", feature.field(), on ? "on" : "off",
                 mod == null ? "unknown" : mod.getModId());
     }
 

@@ -9,6 +9,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Other mods' {@link IWorldGenerator}s, each run through a {@link Gate} when one is registered for its class.
@@ -112,9 +114,9 @@ public final class WorldGenerators {
     }
 
     /** Class -> its {@code getWrappedGenerator()}, or null where it has none. */
-    private static final Map<Class<?>, java.lang.reflect.Method> WRAPPED_GETTERS =
-            new java.util.concurrent.ConcurrentHashMap<Class<?>, java.lang.reflect.Method>();
-    private static final java.lang.reflect.Method NONE;
+    private static final Map<Class<?>, Method> WRAPPED_GETTERS =
+            new ConcurrentHashMap<Class<?>, Method>();
+    private static final Method NONE;
 
     static {
         try {
@@ -126,11 +128,11 @@ public final class WorldGenerators {
 
     @Nullable
     private static IWorldGenerator foreignInner(IWorldGenerator g) {
-        java.lang.reflect.Method m = WRAPPED_GETTERS.get(g.getClass());
+        Method m = WRAPPED_GETTERS.get(g.getClass());
         if (m == null) {
             m = NONE;
             try {
-                java.lang.reflect.Method found = g.getClass().getMethod("getWrappedGenerator");
+                Method found = g.getClass().getMethod("getWrappedGenerator");
                 if (IWorldGenerator.class.isAssignableFrom(found.getReturnType())) {
                     found.setAccessible(true);
                     m = found;
@@ -229,13 +231,14 @@ public final class WorldGenerators {
             f.setAccessible(true);
             List<IWorldGenerator> list = (List<IWorldGenerator>) f.get(null);
             if (list == null) {
-                java.lang.reflect.Method m = GameRegistry.class.getDeclaredMethod("computeSortedGeneratorList");
+                Method m = GameRegistry.class.getDeclaredMethod("computeSortedGeneratorList");
                 m.setAccessible(true);
                 m.invoke(null);
                 list = (List<IWorldGenerator>) f.get(null);
             }
             return list;
         } catch (Throwable t) {
+            // Forge's list cannot be read: the caller leaves the order alone.
             return null;
         }
     }

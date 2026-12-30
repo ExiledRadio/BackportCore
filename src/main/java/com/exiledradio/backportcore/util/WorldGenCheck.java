@@ -53,7 +53,7 @@ public final class WorldGenCheck {
                 }
                 if (!foreign) {
                     line.append(". Nothing to do.");
-                } else if (DIMENSIONS[i] == -1 && Loader.isModLoaded("netherupdatebackport")) {
+                } else if (DIMENSIONS[i] == -1 && Loader.isModLoaded(ModIds.NETHER_UPDATE)) {
                     line.append(". Another mod generates the nether; Nether Update Backport's biomes.otherMods setting "
                             + "decides whose biomes appear. If the backports' nether biomes or structures are missing, "
                             + "send us this line.");

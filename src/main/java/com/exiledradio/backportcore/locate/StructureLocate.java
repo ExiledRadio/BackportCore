@@ -1,8 +1,10 @@
 package com.exiledradio.backportcore.locate;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.RegistryMark;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.FlatWorlds;
 import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
@@ -13,6 +15,7 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -305,7 +308,7 @@ public final class StructureLocate {
     }
 
     /** For {@code structure.DataStructures}: what a load registers here from now on can be taken back. Since 1.9.0. */
-    public static synchronized void mark(com.exiledradio.backportcore.structure.RegistryMark mark) {
+    public static synchronized void mark(RegistryMark mark) {
         mark.map(SETS, StructureLocate.class);
         mark.map(SET_OF, StructureLocate.class);
         mark.map(FINDERS, StructureLocate.class);
@@ -428,7 +431,7 @@ public final class StructureLocate {
     public static String normalize(String id) {
         boolean tag = id.startsWith("#");
         String bare = (tag ? id.substring(1) : id).toLowerCase(Locale.ROOT);
-        String full = bare.indexOf(':') < 0 ? "minecraft:" + bare : bare;
+        String full = ResourceIds.full(bare);
         return tag ? "#" + full : full;
     }
 
@@ -447,7 +450,7 @@ public final class StructureLocate {
     /** The game's structures data packs' dimensions build themselves. */
     private static Set<String> built() {
         Set<String> out = new LinkedHashSet<String>();
-        for (WorldServer world : net.minecraftforge.common.DimensionManager.getWorlds()) {
+        for (WorldServer world : DimensionManager.getWorlds()) {
             out.addAll(PackWorlds.built(world));
         }
         return out;
@@ -529,13 +532,7 @@ public final class StructureLocate {
             if (!FlatWorlds.structureId(world, key)) {
                 return null;
             }
-            List<String> allowed = new ArrayList<String>();
-            for (String id : wanted) {
-                if (FlatWorlds.structureId(world, id)) {
-                    allowed.add(id);
-                }
-            }
-            wanted = allowed;
+            wanted = inPreset(world, wanted);
         }
 
         // What a data pack's dimension builds itself is where its generator says.
@@ -552,21 +549,7 @@ public final class StructureLocate {
 
         Map<SetEntry, Set<String>> bySet = new LinkedHashMap<SetEntry, Set<String>>();
         List<String> byFinder = new ArrayList<String>();
-        synchronized (StructureLocate.class) {
-            for (String id : wanted) {
-                SetEntry set = SET_OF.get(id);
-                if (set != null) {
-                    Set<String> ids = bySet.get(set);
-                    if (ids == null) {
-                        ids = new LinkedHashSet<String>();
-                        bySet.put(set, ids);
-                    }
-                    ids.add(id);
-                } else if (FINDERS.containsKey(id)) {
-                    byFinder.add(id);
-                }
-            }
-        }
+        bySetOrFinder(wanted, bySet, byFinder);
 
         Unavailable why = null;
         for (Map.Entry<SetEntry, Set<String>> e : bySet.entrySet()) {
@@ -611,11 +594,7 @@ public final class StructureLocate {
         }
 
         if (!placements.isEmpty()) {
-            StructureClaims claims = skipClaimed ? StructureClaims.of(world) : null;
-            Found ring = searchGrids(world.getSeed(), from, placements, placementIds, best, bestDistance, rings, claims);
-            if (ring != null && claims != null && claim && ring.chunk != null) {
-                claims.claim(ring.id, ring.chunk.x, ring.chunk.z);
-            }
+            Found ring = inGrids(world, from, placements, placementIds, best, bestDistance, rings, skipClaimed, claim);
             if (ring != null) {
                 return ring;
             }
@@ -642,6 +621,46 @@ public final class StructureLocate {
             throw why;
         }
         return null;
+    }
+
+    /** The nearest start of the grids that beats the best so far, claimed if asked. */
+    @Nullable
+    private static Found inGrids(WorldServer world, BlockPos from, List<Placement> placements, List<Set<String>> placementIds,
+            @Nullable Found best, double bestDistance, int rings, boolean skipClaimed, boolean claim) {
+        StructureClaims claims = skipClaimed ? StructureClaims.of(world) : null;
+        Found ring = searchGrids(world.getSeed(), from, placements, placementIds, best, bestDistance, rings, claims);
+        if (ring != null && claims != null && claim && ring.chunk != null) {
+            claims.claim(ring.id, ring.chunk.x, ring.chunk.z);
+        }
+        return ring;
+    }
+
+    /** Sorts ids by how they are found: with the grid of their set, or by a finder of their own. */
+    private static synchronized void bySetOrFinder(Collection<String> wanted, Map<SetEntry, Set<String>> bySet, List<String> byFinder) {
+        for (String id : wanted) {
+            SetEntry set = SET_OF.get(id);
+            if (set != null) {
+                Set<String> ids = bySet.get(set);
+                if (ids == null) {
+                    ids = new LinkedHashSet<String>();
+                    bySet.put(set, ids);
+                }
+                ids.add(id);
+            } else if (FINDERS.containsKey(id)) {
+                byFinder.add(id);
+            }
+        }
+    }
+
+    /** The ids a superflat world's preset lists. */
+    private static Collection<String> inPreset(WorldServer world, Collection<String> wanted) {
+        List<String> allowed = new ArrayList<String>();
+        for (String id : wanted) {
+            if (FlatWorlds.structureId(world, id)) {
+                allowed.add(id);
+            }
+        }
+        return allowed;
     }
 
     @Nullable

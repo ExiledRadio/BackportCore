@@ -9,6 +9,7 @@ import com.exiledradio.backportcore.structure.DataTags;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -20,6 +21,7 @@ import net.minecraftforge.fml.common.IWorldGenerator;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -29,6 +31,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
 /**
  * Today's structure placement for other mods' 1.12.2 structures: each managed {@link SpacedSet} starts only in its
@@ -119,7 +123,7 @@ public final class StructureSpacing {
         private int offsetX = 8, offsetY, offsetZ = 8;
         private boolean inAll = true, everyChunk;
         @Nullable
-        private java.util.function.Predicate<Biome> biomeTest;
+        private Predicate<Biome> biomeTest;
         private final List<String> features = new ArrayList<String>();
 
         Definition(String id) {
@@ -146,18 +150,18 @@ public final class StructureSpacing {
 
         /** Today's biome ids and {@code #tags}. None: any biome. */
         public Definition biomes(String... idsOrTags) {
-            this.biomes.addAll(java.util.Arrays.asList(idsOrTags));
+            this.biomes.addAll(Arrays.asList(idsOrTags));
             return this;
         }
 
         /** Today's biome ids and {@code #tags} the set never starts in. */
         public Definition biomesExcluded(String... idsOrTags) {
-            this.biomesExcluded.addAll(java.util.Arrays.asList(idsOrTags));
+            this.biomesExcluded.addAll(Arrays.asList(idsOrTags));
             return this;
         }
 
         public Definition dimensions(Integer... dims) {
-            this.dimensions = new LinkedHashSet<Integer>(java.util.Arrays.asList(dims));
+            this.dimensions = new LinkedHashSet<Integer>(Arrays.asList(dims));
             return this;
         }
 
@@ -186,12 +190,12 @@ public final class StructureSpacing {
          * before it loads (a mod's constructor), so the patch reaches it.
          */
         public Definition features(String... classNames) {
-            this.features.addAll(java.util.Arrays.asList(classNames));
+            this.features.addAll(Arrays.asList(classNames));
             return this;
         }
 
         /** A biome check beside the ids: the mod's own biome rules, so the grid does not pick land it refuses. */
-        public Definition biomeTest(java.util.function.Predicate<Biome> test) {
+        public Definition biomeTest(Predicate<Biome> test) {
             this.biomeTest = test;
             return this;
         }
@@ -240,7 +244,7 @@ public final class StructureSpacing {
         private static Set<String> tags(List<String> idsOrTags) {
             Set<String> out = new LinkedHashSet<String>();
             for (String s : idsOrTags) {
-                out.addAll(DataTags.biomes(new com.google.gson.JsonPrimitive(s)));
+                out.addAll(DataTags.biomes(new JsonPrimitive(s)));
             }
             return out;
         }
@@ -512,7 +516,7 @@ public final class StructureSpacing {
         String occupant(World world, int chunkX, int chunkZ);
     }
 
-    private static final List<Occupancy> OCCUPANCY = new java.util.concurrent.CopyOnWriteArrayList<Occupancy>();
+    private static final List<Occupancy> OCCUPANCY = new CopyOnWriteArrayList<Occupancy>();
 
     /** Adds a source of other generators' structures. */
     public static void occupancy(Occupancy occupancy) {

@@ -1,17 +1,38 @@
 package com.exiledradio.backportcore.emulated.dialog;
 
+import io.netty.buffer.ByteBuf;
+
+import java.io.File;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BiConsumer;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
+import com.exiledradio.backportcore.emulated.dialog.client.DialogClient;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.stream.JsonReader;
 
-import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.server.MinecraftServer;
@@ -30,28 +51,14 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 
-import javax.annotation.Nullable;
-import java.io.File;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.function.BiConsumer;
-
 /**
  * 1.21.6's dialogs: {@code data/<ns>/dialog/<path>.json} from the world's packs and the global ones, shown with
  * {@code /dialog show} (or {@link #show}) and closed with {@code /dialog clear}.
  *
  * <p>The server reads the dialog and puts every dialog it names (a {@code show_dialog} action's, a
  * {@code dialog_list}'s) in its place, four deep, and sends the whole JSON to a client with Core 1.9.0+, which draws
- * it ({@code dialog/client/GuiDialog}). A client without Core gets the dialog as chat: its title, its text and its
+ * it ({@code dialog/client/GuiDialog}). What is still named below that, as in two dialogs that lead to each other, goes
+ * along once in a table ({@link #NAMED}). A client without Core gets the dialog as chat: its title, its text and its
  * buttons as clickable words.
  *
  * <p>A {@code custom} or {@code dynamic/custom} action comes back to the server as its id and payload, for the
@@ -65,14 +72,15 @@ public final class Dialogs {
     public static final String CHANNEL = "backportcore_dlg";
     /** How deep named dialogs are put in place. */
     static final int DEPTH = 4;
+    /** The field of a sent dialog with the dialogs it only names, by id. Core 1.9.4 and older pass over it. */
+    static final String NAMED = "backportcore:named";
 
     private static SimpleNetworkWrapper channel;
     private static final List<BiConsumer<EntityPlayerMP, Custom>> CUSTOM = new ArrayList<BiConsumer<EntityPlayerMP, Custom>>();
 
-    /** For the self-test: dialogs sent (as the screen, as chat), customs taken. */
-    public static volatile int sentScreen;
-    public static volatile int sentChat;
-    public static volatile int customs;
+    /** Dialogs sent so far: as the screen, and as chat to clients without one. */
+    private static volatile int sentScreen;
+    private static volatile int sentChat;
 
     private Dialogs() {
     }
@@ -132,7 +140,8 @@ public final class Dialogs {
                 continue;
             }
             for (JsonElement v : o.getAsJsonArray("values")) {
-                String s = v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString() : v.isJsonPrimitive() ? v.getAsString() : null;
+                String s = v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString()
+                        : v.isJsonPrimitive() ? v.getAsString() : null;
                 if (s == null) {
                     continue;
                 }
@@ -150,13 +159,12 @@ public final class Dialogs {
 
     /** @return {@code ns:path}, {@code minecraft} when it has no namespace (as today's ids read) */
     public static ResourceLocation id(String s) {
-        int colon = s.indexOf(':');
-        return colon < 0 ? new ResourceLocation("minecraft", s) : new ResourceLocation(s.substring(0, colon), s.substring(colon + 1));
+        return ResourceIds.of(s);
     }
 
     @Nullable
     private static JsonElement read(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(r);
         } catch (Exception e) {
             BackportCore.LOGGER.error("Could not read dialog file {}.", file, e);
@@ -173,7 +181,7 @@ public final class Dialogs {
         String t = text.trim();
         if (!t.startsWith("{")) {
             JsonObject found = find(id(t));
-            return found == null ? null : resolve(found, DEPTH);
+            return found == null ? null : withNamed(resolve(found, DEPTH));
         }
         JsonElement e;
         try {
@@ -181,39 +189,35 @@ public final class Dialogs {
             reader.setLenient(true);
             e = new JsonParser().parse(reader);
         } catch (Exception json) {
+            // Not JSON: today's command takes SNBT.
             try {
                 e = Texts.nbtToJson(JsonToNBT.getTagFromJson(t), false);
             } catch (Exception snbt) {
-                return null;
+                return null; // neither: the caller says there is no such dialog
             }
         }
-        return e != null && e.isJsonObject() ? resolve(e.getAsJsonObject(), DEPTH) : null;
+        return e != null && e.isJsonObject() ? withNamed(resolve(e.getAsJsonObject(), DEPTH)) : null;
     }
 
     /**
      * @return a copy of the dialog with every dialog it names (by id or tag) written in place, {@code depth} deep (a
-     *         name left at the bottom stays a name; the client leaves its button out)
+     *         name left at the bottom stays a name, for {@link #open})
      */
     public static JsonObject resolve(JsonObject dialog, int depth) {
         JsonObject out = copy(dialog);
         if (depth <= 0) {
+            if ("dialog_list".equals(type(out)) && out.has("dialogs") && !out.get("dialogs").isJsonArray()) {
+                // The client has no tags: their names go in one by one.
+                JsonArray names = new JsonArray();
+                refs(out.get("dialogs")).forEach(names::add);
+                out.add("dialogs", names);
+            }
             return out;
         }
         String type = type(out);
         if ("dialog_list".equals(type) && out.has("dialogs")) {
             JsonArray list = new JsonArray();
-            JsonElement d = out.get("dialogs");
-            List<JsonElement> refs = new ArrayList<JsonElement>();
-            if (d.isJsonArray()) {
-                d.getAsJsonArray().forEach(refs::add);
-            } else if (d.isJsonPrimitive() && d.getAsString().startsWith("#")) {
-                for (ResourceLocation id : tag(id(d.getAsString().substring(1)), 8)) {
-                    refs.add(new com.google.gson.JsonPrimitive(id.toString()));
-                }
-            } else {
-                refs.add(d);
-            }
-            for (JsonElement r : refs) {
+            for (JsonElement r : refs(out.get("dialogs"))) {
                 JsonObject one = ref(r, depth - 1);
                 if (one != null) {
                     list.add(one);
@@ -227,6 +231,93 @@ public final class Dialogs {
             }
         }
         return out;
+    }
+
+    /** @return what a {@code dialog_list} lists: a list's entries, a {@code #tag}'s ids, or the one dialog */
+    private static List<JsonElement> refs(JsonElement dialogs) {
+        List<JsonElement> refs = new ArrayList<JsonElement>();
+        if (dialogs.isJsonArray()) {
+            dialogs.getAsJsonArray().forEach(refs::add);
+        } else if (dialogs.isJsonPrimitive() && dialogs.getAsString().startsWith("#")) {
+            for (ResourceLocation id : tag(id(dialogs.getAsString().substring(1)), 8)) {
+                refs.add(new JsonPrimitive(id.toString()));
+            }
+        } else {
+            refs.add(dialogs);
+        }
+        return refs;
+    }
+
+    /** Adds {@link #NAMED} to a resolved dialog that still names others: those, and each one they name in turn. */
+    private static JsonObject withNamed(JsonObject dialog) {
+        JsonObject table = new JsonObject();
+        List<JsonElement> open = new ArrayList<JsonElement>();
+        open.add(dialog);
+        while (!open.isEmpty()) {
+            Set<String> names = new LinkedHashSet<String>();
+            names(open.remove(open.size() - 1), names);
+            for (String name : names) {
+                String id = id(name).toString();
+                JsonObject found = table.has(id) ? null : find(id(name));
+                if (found != null) {
+                    JsonObject one = resolve(found, 0);
+                    table.add(id, one);
+                    open.add(one);
+                }
+            }
+        }
+        if (table.size() > 0) {
+            dialog.add(NAMED, table);
+        }
+        return dialog;
+    }
+
+    /** Collects the ids {@code show_dialog} actions and {@code dialog_list}s in this element still name. */
+    private static void names(JsonElement e, Set<String> out) {
+        if (e.isJsonArray()) {
+            e.getAsJsonArray().forEach(x -> names(x, out));
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            String type = type(o);
+            JsonElement to = "show_dialog".equals(type) ? o.get("dialog") : null;
+            if (to != null && to.isJsonPrimitive()) {
+                out.add(to.getAsString());
+            }
+            if ("dialog_list".equals(type) && o.has("dialogs") && o.get("dialogs").isJsonArray()) {
+                for (JsonElement d : o.getAsJsonArray("dialogs")) {
+                    if (d.isJsonPrimitive()) {
+                        out.add(d.getAsString());
+                    }
+                }
+            }
+            for (Map.Entry<String, JsonElement> x : o.entrySet()) {
+                names(x.getValue(), out);
+            }
+        }
+    }
+
+    /**
+     * @param from the dialog on the screen, as {@link #parse} or this method gave it
+     * @param to a dialog in place or an id
+     * @return the dialog to show next, able to lead on in the same way, or null when {@code from} does not know it
+     */
+    @Nullable
+    public static JsonObject open(JsonObject from, @Nullable JsonElement to) {
+        JsonElement table = from.get(NAMED);
+        if (to != null && to.isJsonPrimitive() && table != null && table.isJsonObject()) {
+            to = table.getAsJsonObject().get(id(to.getAsString()).toString());
+        }
+        if (to == null || !to.isJsonObject()) {
+            return null;
+        }
+        JsonObject next = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : to.getAsJsonObject().entrySet()) {
+            next.add(e.getKey(), e.getValue());
+        }
+        if (table != null) {
+            next.add(NAMED, table);
+        }
+        return next;
     }
 
     /** Puts {@code show_dialog} actions' dialogs in place, anywhere in this element. */
@@ -286,7 +377,7 @@ public final class Dialogs {
 
     /** Shows a dialog (resolved, as {@link #parse} gives it) to a player: the screen with Core, chat without. */
     public static void show(EntityPlayerMP player, JsonObject dialog) {
-        if (channel != null && WorldPackSync.readsSync(player)) {
+        if (channel != null && WorldPackSync.hasClient(player)) {
             channel.sendTo(new Show(dialog.toString()), player);
             sentScreen++;
         } else {
@@ -299,7 +390,7 @@ public final class Dialogs {
 
     /** Closes a dialog a player's client has open (as today's {@code /dialog clear}). */
     public static void clear(EntityPlayerMP player) {
-        if (channel != null && WorldPackSync.readsSync(player)) {
+        if (channel != null && WorldPackSync.hasClient(player)) {
             channel.sendTo(new Show(""), player);
         }
     }
@@ -313,8 +404,9 @@ public final class Dialogs {
         if (dialog.has("body")) {
             JsonElement body = dialog.get("body");
             for (JsonElement b : body.isJsonArray() ? body.getAsJsonArray() : single(body)) {
-                if (b.isJsonObject() && "plain_message".equals(stripped(b.getAsJsonObject().get("type")))) {
-                    out.add(Texts.build(b.getAsJsonObject().get("contents")));
+                JsonElement words = b.isJsonObject() ? words(b.getAsJsonObject()) : null;
+                if (words != null) {
+                    out.add(Texts.build(words));
                 }
             }
         }
@@ -339,6 +431,17 @@ public final class Dialogs {
             out.add(row);
         }
         return out;
+    }
+
+    /** @return the text of one part of a dialog's body: a message's, or the one beside an item; null when it has none */
+    @Nullable
+    private static JsonElement words(JsonObject part) {
+        String type = stripped(part.get("type"));
+        if ("plain_message".equals(type)) {
+            return part.get("contents");
+        }
+        JsonElement beside = "item".equals(type) ? part.get("description") : null;
+        return beside != null && beside.isJsonObject() && beside.getAsJsonObject().has("contents") ? beside.getAsJsonObject().get("contents") : beside;
     }
 
     private static Collection<JsonElement> single(JsonElement e) {
@@ -488,7 +591,7 @@ public final class Dialogs {
     public static final class ShowHandler implements IMessageHandler<Show, IMessage> {
         @Override
         public IMessage onMessage(Show message, MessageContext ctx) {
-            com.exiledradio.backportcore.emulated.dialog.client.DialogClient.receive(message.json);
+            DialogClient.receive(message.json);
             return null;
         }
     }
@@ -507,7 +610,6 @@ public final class Dialogs {
 
     /** Server: a custom action came back. */
     public static synchronized void custom(EntityPlayerMP player, Custom message) {
-        customs++;
         if (CUSTOM.isEmpty()) {
             BackportCore.LOGGER.info("Dialog action {} from {}: {}", message.id, player.getName(), message.payload);
             return;
@@ -515,5 +617,15 @@ public final class Dialogs {
         for (BiConsumer<EntityPlayerMP, Custom> l : CUSTOM) {
             l.accept(player, message);
         }
+    }
+
+    /** For Core's self-tests: {@link #sentScreen}. */
+    public static int sentScreenForTests() {
+        return sentScreen;
+    }
+
+    /** For Core's self-tests: {@link #sentChat}. */
+    public static int sentChatForTests() {
+        return sentChat;
     }
 }

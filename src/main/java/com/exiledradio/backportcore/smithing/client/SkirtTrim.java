@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
@@ -224,7 +225,7 @@ final class SkirtTrim {
             return q == null ? new TexturedQuad[0] : new TexturedQuad[]{q};
         }
         if (boxQuads == null) {
-            boxQuads = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findField(ModelBox.class, "field_78254_i");
+            boxQuads = ObfuscationReflectionHelper.findField(ModelBox.class, "field_78254_i");
         }
         return (TexturedQuad[]) boxQuads.get(box);
     }

@@ -10,12 +10,19 @@ import net.minecraft.client.resources.I18n;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.LWJGLException;
 import org.lwjgl.openal.AL;
+import org.lwjgl.openal.ALC10;
+import org.lwjgl.openal.ALCcontext;
 
 import java.lang.reflect.Field;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -50,7 +57,7 @@ public final class SoundDevices {
     private static Field sndManager;
 
     /** For the client self-test: the devices last listed. */
-    public static volatile List<String> lastListed = Collections.emptyList();
+    private static volatile List<String> lastListed = Collections.emptyList();
 
     private SoundDevices() {
     }
@@ -71,7 +78,7 @@ public final class SoundDevices {
     }
 
     /** Self-test only: act as an LWJGL without LWJGL 2's {@code alcIsExtensionPresent} (an Android launcher's). */
-    public static volatile boolean testMissingCalls;
+    private static volatile boolean testMissingCalls;
 
     /** P52: {@code LibraryLWJGLOpenAL.init}'s {@code AL.create()}, on Paulscode's thread. */
     public static void createAL() throws LWJGLException {
@@ -126,7 +133,7 @@ public final class SoundDevices {
             out = new ArrayList<String>();
         }
         // OpenAL can name one device twice (two endpoints of one card): the button cycles through names.
-        out = new ArrayList<String>(new java.util.LinkedHashSet<String>(out));
+        out = new ArrayList<String>(new LinkedHashSet<String>(out));
         lastListed = out;
         return out;
     }
@@ -186,7 +193,7 @@ public final class SoundDevices {
                 if (testMissingCalls) {
                     throw new NoSuchMethodError("org.lwjgl.openal.ALC10.alcIsExtensionPresent (self-test)");
                 }
-                ext = org.lwjgl.openal.ALC10.alcIsExtensionPresent(AL.getDevice(), "ALC_SOFT_HRTF");
+                ext = ALC10.alcIsExtensionPresent(AL.getDevice(), "ALC_SOFT_HRTF");
             } catch (LinkageError e) {
                 BackportCore.LOGGER.warn("Sound: this LWJGL cannot ask OpenAL for HRTF ({})", e.toString());
                 ext = false;
@@ -201,17 +208,17 @@ public final class SoundDevices {
         /** Makes the context again with {@code ALC_HRTF_SOFT}; false (the old context kept) when OpenAL refuses. */
         private static boolean remake(boolean hrtf) {
             try {
-                org.lwjgl.openal.ALCcontext old = AL.getContext();
-                java.nio.IntBuffer attrs = org.lwjgl.BufferUtils.createIntBuffer(9);
-                attrs.put(org.lwjgl.openal.ALC10.ALC_FREQUENCY).put(44100).put(org.lwjgl.openal.ALC10.ALC_REFRESH).put(60)
-                        .put(org.lwjgl.openal.ALC10.ALC_SYNC).put(0).put(ALC_HRTF_SOFT).put(hrtf ? 1 : 0).put(0);
+                ALCcontext old = AL.getContext();
+                IntBuffer attrs = BufferUtils.createIntBuffer(9);
+                attrs.put(ALC10.ALC_FREQUENCY).put(44100).put(ALC10.ALC_REFRESH).put(60)
+                        .put(ALC10.ALC_SYNC).put(0).put(ALC_HRTF_SOFT).put(hrtf ? 1 : 0).put(0);
                 attrs.flip();
-                org.lwjgl.openal.ALCcontext made = org.lwjgl.openal.ALC10.alcCreateContext(AL.getDevice(), attrs);
+                ALCcontext made = ALC10.alcCreateContext(AL.getDevice(), attrs);
                 if (made == null) {
                     return false;
                 }
-                org.lwjgl.openal.ALC10.alcMakeContextCurrent(made);
-                org.lwjgl.openal.ALC10.alcDestroyContext(old);
+                ALC10.alcMakeContextCurrent(made);
+                ALC10.alcDestroyContext(old);
                 Field context = AL.class.getDeclaredField("context");
                 context.setAccessible(true);
                 context.set(null, made);
@@ -227,8 +234,8 @@ public final class SoundDevices {
             if (!AL.isCreated()) {
                 return out;
             }
-            int token = org.lwjgl.openal.ALC10.alcIsExtensionPresent(null, "ALC_ENUMERATE_ALL_EXT") ? ALC_ALL_DEVICES_SPECIFIER : ALC_DEVICE_SPECIFIER;
-            String list = org.lwjgl.openal.ALC10.alcGetString(null, token);
+            int token = ALC10.alcIsExtensionPresent(null, "ALC_ENUMERATE_ALL_EXT") ? ALC_ALL_DEVICES_SPECIFIER : ALC_DEVICE_SPECIFIER;
+            String list = ALC10.alcGetString(null, token);
             if (list != null) {
                 for (String s : list.split("\u0000")) {
                     if (!s.isEmpty()) {
@@ -265,12 +272,12 @@ public final class SoundDevices {
             try {
                 long handle = device();
                 ext = has(handle, "ALC_SOFT_HRTF");
-                java.nio.IntBuffer attrs = java.nio.ByteBuffer.allocateDirect(4 * 3).order(java.nio.ByteOrder.nativeOrder()).asIntBuffer();
+                IntBuffer attrs = ByteBuffer.allocateDirect(4 * 3).order(ByteOrder.nativeOrder()).asIntBuffer();
                 attrs.put(ALC_HRTF_SOFT).put(hrtf ? 1 : 0).put(0);
                 attrs.flip();
                 if (!device.isEmpty() && has(handle, "ALC_SOFT_reopen_device")) {
                     boolean ok = (Boolean) c("org.lwjgl.openal.SOFTReopenDevice").getMethod("alcReopenDeviceSOFT", long.class,
-                            CharSequence.class, java.nio.IntBuffer.class).invoke(null, handle, device, ext ? attrs : null);
+                            CharSequence.class, IntBuffer.class).invoke(null, handle, device, ext ? attrs : null);
                     used = ok ? device : "";
                     on = ok && ext && hrtf;
                     if (!ok) {
@@ -278,7 +285,7 @@ public final class SoundDevices {
                     }
                 }
                 if (used.isEmpty() && ext && hrtf) {
-                    on = (Boolean) c("org.lwjgl.openal.SOFTHRTF").getMethod("alcResetDeviceSOFT", long.class, java.nio.IntBuffer.class)
+                    on = (Boolean) c("org.lwjgl.openal.SOFTHRTF").getMethod("alcResetDeviceSOFT", long.class, IntBuffer.class)
                             .invoke(null, handle, attrs);
                 }
             } catch (ReflectiveOperationException | RuntimeException e) {
@@ -295,5 +302,15 @@ public final class SoundDevices {
                     .invoke(null, 0L, all ? ALC_ALL_DEVICES_SPECIFIER : ALC_DEVICE_SPECIFIER);
             return list == null ? new ArrayList<String>() : new ArrayList<String>(list);
         }
+    }
+
+    /** For Core's self-tests: {@link #lastListed}. */
+    public static List<String> lastListedForTests() {
+        return lastListed;
+    }
+
+    /** For Core's self-tests: {@link #testMissingCalls}. */
+    public static void setMissingCallsForTests(boolean value) {
+        testMissingCalls = value;
     }
 }

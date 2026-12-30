@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.Storage;
 import com.exiledradio.backportcore.mcfunction.arg.Selector;
 import com.exiledradio.backportcore.structure.BlockNbt;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonObject;
 
@@ -67,7 +68,8 @@ public abstract class DataTarget {
 
             @Override
             public String said(int what) {
-                return what == 0 ? "%s has the following block data: %s" : what == 1 ? "Modified block data of %s" : "%s on block %s after scale factor of %s is %s";
+                return what == 0 ? "%s has the following block data: %s" : what == 1 ? "Modified block data of %s"
+                        : "%s on block %s after scale factor of %s is %s";
             }
         };
     }
@@ -96,7 +98,8 @@ public abstract class DataTarget {
 
             @Override
             public String said(int what) {
-                return what == 0 ? "%s has the following entity data: %s" : what == 1 ? "Modified entity data of %s" : "%s on %s after scale factor of %s is %s";
+                return what == 0 ? "%s has the following entity data: %s" : what == 1 ? "Modified entity data of %s"
+                        : "%s on %s after scale factor of %s is %s";
             }
         };
     }
@@ -120,7 +123,8 @@ public abstract class DataTarget {
 
             @Override
             public String said(int what) {
-                return what == 0 ? "Storage %s has the following contents: %s" : what == 1 ? "Modified storage %s" : "%s in storage %s after scale factor of %s is %s";
+                return what == 0 ? "Storage %s has the following contents: %s" : what == 1 ? "Modified storage %s"
+                        : "%s in storage %s after scale factor of %s is %s";
             }
         };
     }
@@ -130,7 +134,7 @@ public abstract class DataTarget {
         List<NBTTagCompound> out = new ArrayList<NBTTagCompound>();
         if (o.has("storage")) {
             String id = o.get("storage").getAsString();
-            out.add(Storage.get(s.server, com.exiledradio.backportcore.util.ResourceIds.of(id)));
+            out.add(Storage.get(s.server, ResourceIds.of(id)));
         } else if (o.has("entity")) {
             for (Entity e : Selector.read(new StringReader(o.get("entity").getAsString())).find(s)) {
                 out.add(EntityNbt.read(e));

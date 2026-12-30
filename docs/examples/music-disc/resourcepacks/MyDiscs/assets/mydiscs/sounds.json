@@ -1,0 +1,10 @@
+{
+  "music_disc.night_walk": {
+    "sounds": [
+      {
+        "name": "mydiscs:records/night_walk",
+        "stream": true
+      }
+    ]
+  }
+}

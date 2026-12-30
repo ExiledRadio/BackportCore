@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.mcfunction.cmd;
 
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
+import com.exiledradio.backportcore.brigadier.LiteralMessage;
 import com.exiledradio.backportcore.brigadier.arguments.FloatArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
@@ -14,6 +15,7 @@ import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.Dimensions;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -51,9 +53,9 @@ public final class TimeCommands {
 
     static final DynamicCommandExceptionType NO_DEFAULT_CLOCK = Errors.dynamic("There is no default clock in dimension %s");
     static final Dynamic2CommandExceptionType WRONG_TIMELINE = new Dynamic2CommandExceptionType(
-            (a, b) -> new com.exiledradio.backportcore.brigadier.LiteralMessage("Timeline " + a + " is not valid for clock " + b));
+            (a, b) -> new LiteralMessage("Timeline " + a + " is not valid for clock " + b));
     static final Dynamic2CommandExceptionType NO_MARKER = new Dynamic2CommandExceptionType(
-            (a, b) -> new com.exiledradio.backportcore.brigadier.LiteralMessage("Time marker " + a + " does not exist for clock " + b));
+            (a, b) -> new LiteralMessage("Time marker " + a + " does not exist for clock " + b));
     static final DynamicCommandExceptionType UNKNOWN_TIMELINE = Errors.dynamic("Unknown timeline: %s");
     static final DynamicCommandExceptionType UNKNOWN_CLOCK = Errors.dynamic("Unknown world clock: %s");
 
@@ -104,20 +106,16 @@ public final class TimeCommands {
     }
 
     private static Timeline read(JsonObject o) {
-        String clock = o.has("clock") ? full(o.get("clock").getAsString()) : OVERWORLD;
+        String clock = o.has("clock") ? ResourceIds.full(o.get("clock").getAsString()) : OVERWORLD;
         Timeline t = new Timeline(clock, o.has("period_ticks") ? o.get("period_ticks").getAsInt() : 0);
         if (o.has("time_markers") && o.get("time_markers").isJsonObject()) {
             for (Map.Entry<String, JsonElement> m : o.getAsJsonObject("time_markers").entrySet()) {
                 JsonElement v = m.getValue();
                 int ticks = v.isJsonObject() ? v.getAsJsonObject().get("ticks").getAsInt() : v.getAsInt();
-                t.markers.put(full(m.getKey()), ticks);
+                t.markers.put(ResourceIds.full(m.getKey()), ticks);
             }
         }
         return t;
-    }
-
-    static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
     /** A time marker of this clock: its ticks and period, from any timeline that has it. */
@@ -216,7 +214,7 @@ public final class TimeCommands {
     }
 
     static String clockArg(CommandContext<Source> ctx) throws CommandSyntaxException {
-        String id = full(Ids.id(ctx, "clock").toString());
+        String id = ResourceIds.full(Ids.id(ctx, "clock").toString());
         if (!id.equals(OVERWORLD) && !id.equals(THE_END) && PackFiles.find(new String[] {"world_clock"}, id) == null) {
             throw UNKNOWN_CLOCK.create(id);
         }
@@ -256,7 +254,7 @@ public final class TimeCommands {
     private static <T extends ArgumentBuilder<Source, T>> T clockNodes(T node, ArgumentBuilder<Source, ?> set, ArgumentBuilder<Source, ?> query,
             ClockGetter clock) {
         set.then(argument("time", Misc.time(0)).executes(ctx -> setTotal(ctx, clock.get(ctx), ctx.getArgument("time", Integer.class))))
-                .then(argument("timemarker", Ids.id()).executes(ctx -> setMarker(ctx, clock.get(ctx), full(Ids.id(ctx, "timemarker").toString()))));
+                .then(argument("timemarker", Ids.id()).executes(ctx -> setMarker(ctx, clock.get(ctx), ResourceIds.full(Ids.id(ctx, "timemarker").toString()))));
         query.then(literal("time").executes(ctx -> {
             String c = clock.get(ctx);
             int t = wrap(ticks(ctx.getSource().server));
@@ -327,7 +325,7 @@ public final class TimeCommands {
     }
 
     private static int queryTimeline(CommandContext<Source> ctx, String clock, boolean repetitions) throws CommandSyntaxException {
-        String id = full(Ids.id(ctx, "timeline").toString());
+        String id = ResourceIds.full(Ids.id(ctx, "timeline").toString());
         Timeline t = timeline(id);
         if (t == null) {
             throw UNKNOWN_TIMELINE.create(id);
@@ -337,7 +335,8 @@ public final class TimeCommands {
         }
         long total = ticks(ctx.getSource().server);
         long value = repetitions ? (t.period <= 0 ? 0 : total / t.period) : (t.period <= 0 ? total : total % t.period);
-        ctx.getSource().success(repetitions ? msg("Timeline %s has passed %s repetition(s)", id, value) : msg("Timeline %s is at %s tick(s)", id, value), false);
+        ctx.getSource().success(repetitions ? msg("Timeline %s has passed %s repetition(s)", id, value) : msg("Timeline %s is at %s tick(s)", id, value),
+                false);
         return wrap(value);
     }
 

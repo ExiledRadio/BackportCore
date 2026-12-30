@@ -26,7 +26,7 @@ public final class NewWorldDifficulty {
     private static volatile EnumDifficulty pending;
     /** For the self-test: the difficulty the last new world took from Create World, or null. */
     @Nullable
-    public static volatile EnumDifficulty lastApplied;
+    private static volatile EnumDifficulty lastApplied;
 
     /** Client side: the world in {@code saves/<folder>} is about to be created with this difficulty. */
     public static void expect(String folder, EnumDifficulty difficulty) {
@@ -60,5 +60,10 @@ public final class NewWorldDifficulty {
         server.setDifficultyForAllWorlds(d);
         lastApplied = overworld.getDifficulty();
         BackportCore.LOGGER.info("Create World: the new world {} took difficulty {}", expected, lastApplied);
+    }
+
+    @Nullable
+    public static EnumDifficulty lastApplied() {
+        return lastApplied;
     }
 }

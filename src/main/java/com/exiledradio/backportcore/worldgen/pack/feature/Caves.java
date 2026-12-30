@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockTable;
 import com.exiledradio.backportcore.worldgen.pack.block.Dir;
@@ -43,7 +44,7 @@ final class Caves {
     static BlockSet blocks(JsonElement json, Features f) {
         if (json.isJsonPrimitive()) {
             String name = json.getAsString();
-            if (!name.startsWith("#") && !BlockTable.knows(Fns.id(name)) && !f.blocks.get(name).isEmpty()) {
+            if (!name.startsWith("#") && !BlockTable.knows(ResourceIds.full(name)) && !f.blocks.get(name).isEmpty()) {
                 return f.blocks.blocks(name);
             }
         } else if (json.isJsonArray()) {

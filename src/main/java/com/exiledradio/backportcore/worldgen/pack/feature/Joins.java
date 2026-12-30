@@ -245,7 +245,8 @@ final class Joins {
                 State out = s;
                 if (fits && Dir.flat(dir)) {
                     String type = side.get("type");
-                    if (s.get("type").equals("single") && !type.equals("single") && s.get("facing").equals(side.get("facing")) && other(side) == Dir.back(dir)) {
+                    if (s.get("type").equals("single") && !type.equals("single") && s.get("facing").equals(side.get("facing"))
+                            && other(side) == Dir.back(dir)) {
                         out = s.with("type", type.equals("left") ? "right" : "left");
                     }
                 } else if (other(s) == dir) {

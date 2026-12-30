@@ -12,6 +12,7 @@ import net.minecraft.util.datafix.FixTypes;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.NibbleArray;
 import net.minecraft.world.chunk.storage.RegionFile;
+import net.minecraft.world.chunk.storage.RegionFileCache;
 import net.minecraftforge.common.util.CompoundDataFixer;
 import net.minecraftforge.common.util.Constants;
 
@@ -29,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -79,7 +81,7 @@ public final class WorldOptimizer {
     private final File world;
     private final CompoundDataFixer fixer;
     private final boolean eraseCache;
-    private final List<Dimension> dimensions = new java.util.concurrent.CopyOnWriteArrayList<Dimension>();
+    private final List<Dimension> dimensions = new CopyOnWriteArrayList<Dimension>();
     private final Thread thread;
     private volatile boolean running = true;
     private volatile boolean finished;
@@ -274,7 +276,7 @@ public final class WorldOptimizer {
                 }
             }
             // The game's own cache may hold the files written here.
-            net.minecraft.world.chunk.storage.RegionFileCache.clearRegionFileReferences();
+            RegionFileCache.clearRegionFileReferences();
         }
         BackportCore.LOGGER.info("World optimizaton finished after {} ms", System.currentTimeMillis() - start);
         this.finished = true;
@@ -433,7 +435,8 @@ public final class WorldOptimizer {
             Map<Integer, Block> out = new HashMap<Integer, Block>();
             for (int i = 0; i < ids.tagCount(); i++) {
                 NBTTagCompound e = ids.getCompoundTagAt(i);
-                Block block = Block.REGISTRY.containsKey(new ResourceLocation(e.getString("K"))) ? Block.REGISTRY.getObject(new ResourceLocation(e.getString("K"))) : null;
+                Block block = Block.REGISTRY.containsKey(new ResourceLocation(e.getString("K")))
+                        ? Block.REGISTRY.getObject(new ResourceLocation(e.getString("K"))) : null;
                 if (block != null) {
                     out.put(e.getInteger("V"), block);
                 }

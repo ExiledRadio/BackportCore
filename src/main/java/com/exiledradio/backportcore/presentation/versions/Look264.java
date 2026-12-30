@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.versions;
 
 import com.exiledradio.backportcore.presentation.Contribution;
+import com.exiledradio.backportcore.presentation.Feature;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.option.OptionScreen;
 import com.exiledradio.backportcore.presentation.option.ToggleOption;
@@ -34,7 +35,7 @@ public final class Look264 {
 
     static void register() {
         IMPROVED_FOG.tooltip("options.improvedFog.tooltip");
-        Presentation.core("26.4").option(IMPROVED_FOG.feature(com.exiledradio.backportcore.presentation.Feature.IMPROVED_FOG));
+        Presentation.core("26.4").option(IMPROVED_FOG.feature(Feature.IMPROVED_FOG));
         assets();
     }
 

@@ -25,6 +25,7 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -172,7 +173,7 @@ public final class FutureMcRemoved {
         // Future MC's block names as placeholders that Forge restores on every load without
         // reporting them missing again. Their numbers are just as good.
         if (active()) {
-            for (Block block : net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS) {
+            for (Block block : ForgeRegistries.BLOCKS) {
                 ResourceLocation name = block.getRegistryName();
                 if (name != null && FutureMcTable.FUTURE_MC.equals(name.getNamespace())
                         && FutureMcTable.block(name, true) != null && FutureMcTable.recorded(name.getPath())) {

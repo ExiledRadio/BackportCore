@@ -2,15 +2,21 @@ package com.exiledradio.backportcore.datapack.registry;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.client.WorldPackSyncClient;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonObject;
 
 import net.minecraft.tileentity.BannerPattern;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.EnumHelper;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -35,9 +41,11 @@ public final class BannerPatterns {
             BannerPatterns::read, "banner_pattern");
 
     private static final String FILE_FIELD = "field_191014_N";
+    /** What the constants made for packs' patterns start with. */
+    private static final String CONSTANT = "BACKPORTCORE_";
 
     /** The picture each changed pattern had before packs (not an EnumMap: packs add constants). */
-    private static final Map<BannerPattern, String> FILES = new java.util.IdentityHashMap<BannerPattern, String>();
+    private static final Map<BannerPattern, String> FILES = new IdentityHashMap<BannerPattern, String>();
     private static int appliedAt = -1;
 
     static {
@@ -90,15 +98,15 @@ public final class BannerPatterns {
                 }
                 continue;
             }
-            String constant = "BACKPORTCORE_" + id.replaceAll("[^A-Za-z0-9]", "_").toUpperCase(Locale.ROOT);
+            String constant = CONSTANT + id.replaceAll("[^A-Za-z0-9]", "_").toUpperCase(Locale.ROOT);
             try {
                 EnumHelper.addEnum(BannerPattern.class, constant, new Class<?>[] {String.class, String.class}, file, id);
             } catch (RuntimeException ex) {
                 BackportCore.LOGGER.error("Data packs: banner pattern {} could not be added.", id, ex);
             }
         }
-        if (changed && net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
-            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.bannerPicturesChanged();
+        if (changed && FMLCommonHandler.instance().getSide().isClient()) {
+            WorldPackSyncClient.bannerPicturesChanged();
         }
     }
 
@@ -112,7 +120,7 @@ public final class BannerPatterns {
     @Nullable
     public static BannerPattern legacy(String id) {
         String key = DataRegistry.normalize(id);
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(key);
+        ResourceLocation rl = ResourceIds.of(key);
         for (BannerPattern p : BannerPattern.values()) {
             if (key.equals(p.getHashname())) {
                 return p; // a pack's pattern: its id is its hash
@@ -122,7 +130,7 @@ public final class BannerPatterns {
             return null;
         }
         for (BannerPattern p : BannerPattern.values()) {
-            if (rl.getPath().equals(fileName(p))) {
+            if (rl.getPath().equals(ownFile(p))) {
                 return p;
             }
         }
@@ -135,7 +143,46 @@ public final class BannerPatterns {
         if (hash.indexOf(':') > 0 && REGISTRY.contains(hash)) {
             return hash;
         }
-        return "minecraft:" + fileName(pattern);
+        return "minecraft:" + ownFile(pattern);
+    }
+
+    /** @return the pattern's file before a pack changed its picture: the path of its id */
+    private static synchronized String ownFile(BannerPattern pattern) {
+        String own = FILES.get(pattern);
+        return own != null ? own : fileName(pattern);
+    }
+
+    /**
+     * @param id today's id ({@code minecraft:stripe_bottom}, a pack's {@code mypack:sun}) or 1.12.2's short name
+     * @return the name 1.12.2 saves this pattern by ({@code bs}, {@code mypack:sun}), or null when this game has none. Since 1.9.5.
+     */
+    @Nullable
+    public static String hash(String id) {
+        BannerPattern p = legacy(id);
+        if (p != null) {
+            boolean packs = p.name().startsWith(CONSTANT);
+            return packs && !REGISTRY.contains(p.getHashname()) ? null : p.getHashname();
+        }
+        for (BannerPattern old : BannerPattern.values()) {
+            if (old.getHashname().equals(id)) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /** @return today's id of the pattern 1.12.2 saves by this name, or null when this game has none. Since 1.9.5. */
+    @Nullable
+    public static String idOfHash(String hash) {
+        if (hash(hash) == null) {
+            return null;
+        }
+        for (BannerPattern p : BannerPattern.values()) {
+            if (p.getHashname().equals(hash)) {
+                return id(p);
+            }
+        }
+        return null;
     }
 
     /** @return the 1.12.2 file name of an asset id: its path, under a folder of its namespace's name if not vanilla's */
@@ -149,8 +196,8 @@ public final class BannerPatterns {
     }
 
     /** @return the patterns {@code #minecraft:pattern_item/<name>} lists (what a banner pattern item gives at a loom) */
-    public static java.util.List<BannerPattern> tag(String tag) {
-        java.util.List<BannerPattern> out = new java.util.ArrayList<BannerPattern>();
+    public static List<BannerPattern> tag(String tag) {
+        List<BannerPattern> out = new ArrayList<BannerPattern>();
         for (String id : RegistryTags.members("banner_pattern", tag, true)) {
             BannerPattern p = legacy(id);
             if (p != null) {

@@ -3,7 +3,6 @@ package com.exiledradio.backportcore.datapack.component;
 import com.exiledradio.backportcore.datapack.registry.JukeboxSongs;
 import com.exiledradio.backportcore.datapack.component.Components.Context;
 import com.exiledradio.backportcore.loot.ModernLoot;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -55,7 +54,7 @@ final class SubPredicates {
             case "minecraft:container": {
                 JsonElement have = read(id, stack);
                 List<JsonElement> items = new ArrayList<JsonElement>();
-                for (JsonElement slot : StandardComponents.array(have)) {
+                for (JsonElement slot : ComponentValues.array(have)) {
                     items.add(slot.getAsJsonObject().get("item"));
                 }
                 return !value.getAsJsonObject().has("items") || collection(value.getAsJsonObject().get("items"), items,
@@ -70,57 +69,17 @@ final class SubPredicates {
                 JsonElement have = read(id, stack);
                 return have != null && explosion(value.getAsJsonObject(), have.getAsJsonObject());
             }
-            case "minecraft:fireworks": {
-                JsonElement have = read(id, stack);
-                if (have == null) {
-                    return false;
-                }
-                JsonObject o = value.getAsJsonObject();
-                JsonObject h = have.getAsJsonObject();
-                return (!o.has("flight_duration") || within(o.get("flight_duration"), h.get("flight_duration").getAsInt()))
-                        && (!o.has("explosions") || collection(o.get("explosions"), list(h.get("explosions")),
-                        (p, e) -> explosion(p.getAsJsonObject(), e.getAsJsonObject())));
-            }
+            case "minecraft:fireworks":
+                return fireworks(id, value, stack);
             case "minecraft:writable_book_content":
-            case "minecraft:written_book_content": {
-                JsonElement have = read(id, stack);
-                if (have == null) {
-                    return false;
-                }
-                JsonObject o = value.getAsJsonObject();
-                JsonObject h = have.getAsJsonObject();
-                if (o.has("author") && !o.get("author").getAsString().equals(ModernLoot.string(h, "author", ""))) {
-                    return false;
-                }
-                if (o.has("title") && !o.get("title").getAsString().equals(h.getAsJsonObject("title").get("raw").getAsString())) {
-                    return false;
-                }
-                if (o.has("generation") && !within(o.get("generation"), h.has("generation") ? h.get("generation").getAsInt() : 0)) {
-                    return false;
-                }
-                if (o.has("resolved") && o.get("resolved").getAsBoolean() != h.has("resolved")) {
-                    return false;
-                }
-                List<JsonElement> pages = new ArrayList<JsonElement>();
-                for (JsonElement p : list(h.get("pages"))) {
-                    pages.add(p.getAsJsonObject().get("raw"));
-                }
-                return !o.has("pages") || collection(o.get("pages"), pages, (p, e) -> page(p, e));
-            }
+            case "minecraft:written_book_content":
+                return book(id, value, stack);
             case "minecraft:attribute_modifiers": {
                 JsonObject o = value.getAsJsonObject();
                 return !o.has("modifiers") || collection(o.get("modifiers"), list(read(id, stack)), SubPredicates::modifier);
             }
-            case "minecraft:trim": {
-                JsonElement have = read(id, stack);
-                if (have == null) {
-                    return false;
-                }
-                JsonObject o = value.getAsJsonObject();
-                JsonObject h = have.getAsJsonObject();
-                return (!o.has("pattern") || ids(o.get("pattern"), h.get("pattern").getAsString(), "trim_pattern"))
-                        && (!o.has("material") || ids(o.get("material"), h.get("material").getAsString(), "trim_material"));
-            }
+            case "minecraft:trim":
+                return trim(id, value, stack);
             case "minecraft:jukebox_playable": {
                 String song = song(stack);
                 JsonObject o = value.isJsonObject() ? value.getAsJsonObject() : new JsonObject();
@@ -132,6 +91,58 @@ final class SubPredicates {
         }
     }
 
+    /** What is written in a book, and by whom. */
+    private static boolean book(String id, JsonElement value, ItemStack stack) {
+        JsonElement have = read(id, stack);
+        if (have == null) {
+            return false;
+        }
+        JsonObject o = value.getAsJsonObject();
+        JsonObject h = have.getAsJsonObject();
+        if (o.has("author") && !o.get("author").getAsString().equals(ModernLoot.string(h, "author", ""))) {
+            return false;
+        }
+        if (o.has("title") && !o.get("title").getAsString().equals(h.getAsJsonObject("title").get("raw").getAsString())) {
+            return false;
+        }
+        if (o.has("generation") && !within(o.get("generation"), h.has("generation") ? h.get("generation").getAsInt() : 0)) {
+            return false;
+        }
+        if (o.has("resolved") && o.get("resolved").getAsBoolean() != h.has("resolved")) {
+            return false;
+        }
+        List<JsonElement> pages = new ArrayList<JsonElement>();
+        for (JsonElement p : list(h.get("pages"))) {
+            pages.add(p.getAsJsonObject().get("raw"));
+        }
+        return !o.has("pages") || collection(o.get("pages"), pages, (p, e) -> page(p, e));
+    }
+
+    /** A rocket's flight and its explosions. */
+    private static boolean fireworks(String id, JsonElement value, ItemStack stack) {
+        JsonElement have = read(id, stack);
+        if (have == null) {
+            return false;
+        }
+        JsonObject o = value.getAsJsonObject();
+        JsonObject h = have.getAsJsonObject();
+        return (!o.has("flight_duration") || within(o.get("flight_duration"), h.get("flight_duration").getAsInt()))
+                && (!o.has("explosions") || collection(o.get("explosions"), list(h.get("explosions")),
+                (p, e) -> explosion(p.getAsJsonObject(), e.getAsJsonObject())));
+    }
+
+    /** An armor trim's pattern and material. */
+    private static boolean trim(String id, JsonElement value, ItemStack stack) {
+        JsonElement have = read(id, stack);
+        if (have == null) {
+            return false;
+        }
+        JsonObject o = value.getAsJsonObject();
+        JsonObject h = have.getAsJsonObject();
+        return (!o.has("pattern") || ids(o.get("pattern"), h.get("pattern").getAsString(), "trim_pattern"))
+                && (!o.has("material") || ids(o.get("material"), h.get("material").getAsString(), "trim_material"));
+    }
+
     @Nullable
     private static JsonElement read(String id, ItemStack stack) {
         Components.Component c = Components.get(id);
@@ -141,7 +152,7 @@ final class SubPredicates {
     /** Each test: some enchantment of the list (any, with none named) at a level within {@code levels}. */
     private static boolean enchantments(JsonElement tests, @Nullable JsonElement have) {
         JsonObject levels = have == null ? new JsonObject() : have.getAsJsonObject();
-        for (JsonElement t : StandardComponents.array(tests)) {
+        for (JsonElement t : ComponentValues.array(tests)) {
             JsonObject o = t.getAsJsonObject();
             boolean any = false;
             for (Map.Entry<String, JsonElement> e : levels.entrySet()) {
@@ -166,7 +177,7 @@ final class SubPredicates {
             Components.report(registry + " tag " + want.getAsString());
             return false;
         }
-        for (JsonElement e : StandardComponents.array(want)) {
+        for (JsonElement e : ComponentValues.array(want)) {
             if (Components.full(e.getAsString()).equals(Components.full(have))) {
                 return true;
             }
@@ -180,7 +191,7 @@ final class SubPredicates {
         if (o.has("size") && !within(o.get("size"), elements.size())) {
             return false;
         }
-        for (JsonElement want : StandardComponents.array(o.get("contains"))) {
+        for (JsonElement want : ComponentValues.array(o.get("contains"))) {
             boolean found = false;
             for (JsonElement e : elements) {
                 if (test.test(want, e)) {
@@ -192,7 +203,7 @@ final class SubPredicates {
                 return false;
             }
         }
-        for (JsonElement c : StandardComponents.array(o.get("count"))) {
+        for (JsonElement c : ComponentValues.array(o.get("count"))) {
             JsonObject co = c.getAsJsonObject();
             int n = 0;
             for (JsonElement e : elements) {
@@ -254,7 +265,7 @@ final class SubPredicates {
 
     private static List<JsonElement> list(@Nullable JsonElement e) {
         List<JsonElement> out = new ArrayList<JsonElement>();
-        for (JsonElement c : StandardComponents.array(e)) {
+        for (JsonElement c : ComponentValues.array(e)) {
             out.add(c);
         }
         return out;

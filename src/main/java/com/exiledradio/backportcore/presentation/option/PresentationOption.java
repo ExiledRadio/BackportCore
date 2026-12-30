@@ -1,7 +1,16 @@
 package com.exiledradio.backportcore.presentation.option;
 
+import com.exiledradio.backportcore.presentation.Feature;
+import com.exiledradio.backportcore.presentation.Features;
 import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.VanillaRevisions;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import javax.annotation.Nullable;
 
@@ -32,14 +41,14 @@ public abstract class PresentationOption {
     private String after;
     @Nullable
     private String tooltipKey;
-    private final java.util.List<OptionScreen> alsoOn = new java.util.ArrayList<OptionScreen>();
+    private final List<OptionScreen> alsoOn = new ArrayList<OptionScreen>();
     @Nullable
-    private com.exiledradio.backportcore.presentation.LookArea area;
+    private LookArea area;
     private boolean loaded;
     @Nullable
-    private java.util.function.BooleanSupplier available;
+    private BooleanSupplier available;
     @Nullable
-    private java.util.function.BooleanSupplier active;
+    private BooleanSupplier active;
     @Nullable
     private String inactiveTooltip;
 
@@ -145,14 +154,14 @@ public abstract class PresentationOption {
     }
 
     /** @return the other screens it shows on (before {@link OptionScreen#resolve}) */
-    public final java.util.List<OptionScreen> alsoOn() {
-        return java.util.Collections.unmodifiableList(this.alsoOn);
+    public final List<OptionScreen> alsoOn() {
+        return Collections.unmodifiableList(this.alsoOn);
     }
 
     /** @return true when, with {@code newest} the newest installed version, it shows on {@code target} */
     public final boolean isOn(OptionScreen target, GameVersion newest) {
         // A vanilla option a later version moved (Toggle Crouch and Toggle Sprint): its screens at that version.
-        java.util.List<OptionScreen> moved = com.exiledradio.backportcore.presentation.VanillaRevisions.vanillaScreens(path(), newest);
+        List<OptionScreen> moved = VanillaRevisions.vanillaScreens(path(), newest);
         if (moved != null) {
             for (OptionScreen s : moved) {
                 if (s.resolve(newest) == target) {
@@ -177,7 +186,7 @@ public abstract class PresentationOption {
     private boolean coreOwned;
     @Nullable
     private PresentationOption canonical;
-    private final java.util.List<PresentationOption> mirrors = new java.util.ArrayList<PresentationOption>();
+    private final List<PresentationOption> mirrors = new ArrayList<PresentationOption>();
 
     /**
      * Marks it as Backport Core's own (an option Core moved out of a backport, under the backport's id so saved values
@@ -216,9 +225,9 @@ public abstract class PresentationOption {
 
     /** Runs each mirror's change listener (a mirror's owner may listen on its own copy). */
     protected final void changedMirrors() {
-        java.util.List<PresentationOption> copy;
+        List<PresentationOption> copy;
         synchronized (this.mirrors) {
-            copy = new java.util.ArrayList<PresentationOption>(this.mirrors);
+            copy = new ArrayList<PresentationOption>(this.mirrors);
         }
         for (PresentationOption m : copy) {
             try {
@@ -241,25 +250,25 @@ public abstract class PresentationOption {
         if (this.available != null && !this.available.getAsBoolean()) {
             return false;
         }
-        Boolean forced = this.feature == null ? null : com.exiledradio.backportcore.presentation.Features.override(this.feature);
+        Boolean forced = this.feature == null ? null : Features.override(this.feature);
         return forced != null ? forced : isShownAt(Presentation.newest(area()));
     }
 
     @Nullable
-    private com.exiledradio.backportcore.presentation.Feature feature;
+    private Feature feature;
 
     /**
      * Ties it to one of Core's single features ({@link com.exiledradio.backportcore.presentation.Features}): ON shows it
      * at any look, OFF hides it, DEFAULT keeps its version. Since Core 1.5.0.
      */
-    public PresentationOption feature(com.exiledradio.backportcore.presentation.Feature feature) {
+    public PresentationOption feature(Feature feature) {
         this.feature = feature;
         return this;
     }
 
     /** @return the single feature it belongs to, or null */
     @Nullable
-    public final com.exiledradio.backportcore.presentation.Feature feature() {
+    public final Feature feature() {
         return this.feature;
     }
 
@@ -267,7 +276,7 @@ public abstract class PresentationOption {
      * Shows it only while this answers true: a setting this game cannot honor (Borderless fullscreen where LWJGL 3 draws
      * the window) is left off, as vanilla leaves off a setting a platform lacks. Since Core 1.4.4.
      */
-    public PresentationOption availableWhen(java.util.function.BooleanSupplier available) {
+    public PresentationOption availableWhen(BooleanSupplier available) {
         this.available = available;
         return this;
     }
@@ -277,7 +286,7 @@ public abstract class PresentationOption {
      * or null to keep its own) as its tooltip: vanilla's High Contrast without its resource pack, Rotate With Minecarts
      * outside a world with Minecart Improvements. Since Core 1.4.5.
      */
-    public PresentationOption activeWhen(java.util.function.BooleanSupplier active, @Nullable String inactiveTooltip) {
+    public PresentationOption activeWhen(BooleanSupplier active, @Nullable String inactiveTooltip) {
         this.active = active;
         this.inactiveTooltip = inactiveTooltip;
         return this;
@@ -302,25 +311,25 @@ public abstract class PresentationOption {
      * where its code asks {@link #isShown()}, has no effect. By default its screen's: Video Settings, Chat, Music and
      * Sounds, else the options screens.
      */
-    public PresentationOption area(com.exiledradio.backportcore.presentation.LookArea area) {
+    public PresentationOption area(LookArea area) {
         this.area = area;
         return this;
     }
 
     /** @return the part of the look it belongs to */
-    public final com.exiledradio.backportcore.presentation.LookArea area() {
+    public final LookArea area() {
         if (this.area != null) {
             return this.area;
         }
         switch (this.screen) {
             case VIDEO:
-                return com.exiledradio.backportcore.presentation.LookArea.VIDEO;
+                return LookArea.VIDEO;
             case CHAT:
-                return com.exiledradio.backportcore.presentation.LookArea.CHAT;
+                return LookArea.CHAT;
             case SOUNDS:
-                return com.exiledradio.backportcore.presentation.LookArea.MUSIC;
+                return LookArea.MUSIC;
             default:
-                return com.exiledradio.backportcore.presentation.LookArea.OPTIONS;
+                return LookArea.OPTIONS;
         }
     }
 

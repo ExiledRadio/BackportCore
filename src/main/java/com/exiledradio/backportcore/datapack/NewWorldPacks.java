@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.datapack;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.worldgen.pack.gen.Layer;
+import com.exiledradio.backportcore.worldgen.pack.gen.Layers;
 
 import net.minecraft.util.text.ITextComponent;
 
@@ -11,16 +13,23 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -188,7 +197,7 @@ public final class NewWorldPacks {
         File[] files = own == null ? null : own.listFiles();
         List<String> broken = new ArrayList<String>();
         if (files != null) {
-            java.util.Arrays.sort(files);
+            Arrays.sort(files);
             for (File f : files) {
                 PackRepository.Pack p = PackRepository.openPack(f, PackRepository.Source.WORLD, false);
                 if (p != null) {
@@ -199,7 +208,7 @@ public final class NewWorldPacks {
             }
         }
         this.notPacks = broken;
-        Map<String, PackRepository.Pack> byId = new java.util.LinkedHashMap<String, PackRepository.Pack>();
+        Map<String, PackRepository.Pack> byId = new LinkedHashMap<String, PackRepository.Pack>();
         for (PackRepository.Pack p : now) {
             byId.put(p.id, p);
         }
@@ -360,15 +369,15 @@ public final class NewWorldPacks {
 
         /** Lists the pack's files (a big pack takes a while: not on the client thread). */
         public static Biomes of(PackRepository.Pack pack) {
-            Set<String> today = new HashSet<String>(new com.exiledradio.backportcore.worldgen.pack.gen.Layers(
-                    Collections.<com.exiledradio.backportcore.worldgen.pack.gen.Layer>emptyList()).ids("biome"));
+            Set<String> today = new HashSet<String>(new Layers(
+                    Collections.<Layer>emptyList()).ids("biome"));
             List<String> dirs = new ArrayList<String>();
             dirs.add("data/");
             for (PackMeta.Overlay o : pack.overlays()) {
                 dirs.add(o.directory + "/data/");
             }
-            Set<String> added = new java.util.TreeSet<String>();
-            Set<String> changed = new java.util.TreeSet<String>();
+            Set<String> added = new TreeSet<String>();
+            Set<String> changed = new TreeSet<String>();
             for (String file : pack.files()) {
                 for (String dir : dirs) {
                     if (!file.startsWith(dir) || !file.endsWith(".json")) {
@@ -525,7 +534,7 @@ public final class NewWorldPacks {
                 copy(c, new File(to, c.getName()));
             }
         } else {
-            Files.copy(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -535,7 +544,7 @@ public final class NewWorldPacks {
         }
         // By the names alone: a canonical path follows links, and newer Javas do so only for what exists already. A game
         // folder that is a link (or a Windows junction) then seemed to lie outside itself.
-        java.nio.file.Path root = to.toPath().toAbsolutePath().normalize();
+        Path root = to.toPath().toAbsolutePath().normalize();
         byte[] buf = new byte[8192];
         try (ZipFile zip = new ZipFile(archive)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -567,8 +576,8 @@ public final class NewWorldPacks {
     static void delete(File f) {
         boolean folder;
         try {
-            java.nio.file.attribute.BasicFileAttributes a = Files.readAttributes(f.toPath(), java.nio.file.attribute.BasicFileAttributes.class,
-                    java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            BasicFileAttributes a = Files.readAttributes(f.toPath(), BasicFileAttributes.class,
+                    LinkOption.NOFOLLOW_LINKS);
             folder = a.isDirectory() && !a.isOther() && !a.isSymbolicLink();
         } catch (IOException e) {
             folder = false;

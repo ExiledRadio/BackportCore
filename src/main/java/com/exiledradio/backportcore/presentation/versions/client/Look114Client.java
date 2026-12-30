@@ -41,11 +41,6 @@ public final class Look114Client {
     /** One wheel notch as this game's input library reports it (GLFW, which 1.14's {@code MouseHandler} reads, says 1.0). */
     static final double NOTCH = ScrollAccumulator.notch();
 
-    /** For the client self-test. */
-    public static volatile int pauseOnlyScreens;
-    /** For the client self-test. */
-    public static volatile int debugEdits;
-
     private final ScrollAccumulator scroll = new ScrollAccumulator();
 
     private Look114Client() {
@@ -74,7 +69,6 @@ public final class Look114Client {
         int at = lines.left.indexOf(client);
         if (world != null && at >= 0) {
             lines.left.add(at + 1, world.getChunkProvider().makeString());
-            debugEdits++;
         }
     }
 
@@ -106,7 +100,6 @@ public final class Look114Client {
                 && Presentation.isAtLeast(LookArea.DEBUG, "1.14.1") && Keyboard.isKeyDown(Keyboard.KEY_F3)
                 && Keyboard.isKeyDown(Keyboard.KEY_ESCAPE) && LegacyCopies.coreRuns(LEGACY_PAUSE)) {
             event.setGui(new GuiPauseOnly());
-            pauseOnlyScreens++;
         }
     }
 

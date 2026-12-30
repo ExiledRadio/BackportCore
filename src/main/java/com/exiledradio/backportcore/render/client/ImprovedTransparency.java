@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Presentation;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -39,7 +40,7 @@ import java.lang.reflect.Method;
 public final class ImprovedTransparency {
 
     /** For the client self-test: frames that drew the second weather pass. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private static Method renderRainSnow;
     private static boolean broken;
@@ -93,8 +94,13 @@ public final class ImprovedTransparency {
 
     private static Method rainSnow() {
         if (renderRainSnow == null) {
-            renderRainSnow = ReflectionHelper.findMethod(net.minecraft.client.renderer.EntityRenderer.class, "renderRainSnow", "func_78474_d", float.class);
+            renderRainSnow = ReflectionHelper.findMethod(EntityRenderer.class, "renderRainSnow", "func_78474_d", float.class);
         }
         return renderRainSnow;
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

@@ -17,9 +17,6 @@ import java.util.Locale;
 @SideOnly(Side.CLIENT)
 public final class Look119Client {
 
-    /** For the client self-test. */
-    public static volatile int debugEdits;
-
     private static final AllocationRate RATE = new AllocationRate();
 
     private Look119Client() {
@@ -42,7 +39,6 @@ public final class Look119Client {
         Runtime rt = Runtime.getRuntime();
         long used = rt.totalMemory() - rt.freeMemory();
         lines.right.add(mem + 1, line(RATE.bytesPerSecond(used, System.currentTimeMillis())));
-        debugEdits++;
     }
 
     public static String line(long bytesPerSecond) {

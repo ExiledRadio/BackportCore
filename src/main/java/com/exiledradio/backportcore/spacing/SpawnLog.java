@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.spacing;
 
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
@@ -51,9 +54,9 @@ public final class SpawnLog extends WorldSavedData {
         SpawnLog save = this.save(world);
         synchronized (save) {
             if (save.enabled == null) {
-                save.enabled = world.getTotalWorldTime() == 0 || com.exiledradio.backportcore.CoreConfig.structure.spacingExistingWorlds;
+                save.enabled = world.getTotalWorldTime() == 0 || CoreConfig.structure.spacingExistingWorlds;
                 save.markDirty();
-                com.exiledradio.backportcore.BackportCore.LOGGER.info("Structure spacing is {} in this save{}.",
+                BackportCore.LOGGER.info("Structure spacing is {} in this save{}.",
                         save.enabled ? "on" : "off", save.enabled ? "" : " (made before it was installed; see spacingExistingWorlds)");
             }
             return save.enabled;

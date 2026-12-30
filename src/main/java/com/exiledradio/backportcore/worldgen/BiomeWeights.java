@@ -3,9 +3,15 @@ package com.exiledradio.backportcore.worldgen;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.biome.Biome;
+import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
 import org.apache.logging.log4j.Logger;
 
 import javax.annotation.Nullable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -42,7 +48,7 @@ public final class BiomeWeights {
 
         /** @return its lang key on the settings page */
         public String langKey() {
-            return "backportcore.settings.biomes.dimension." + name().toLowerCase(java.util.Locale.ENGLISH);
+            return "backportcore.settings.biomes.dimension." + name().toLowerCase(Locale.ENGLISH);
         }
     }
 
@@ -81,13 +87,13 @@ public final class BiomeWeights {
 
     /** @return the registered biome {@code modid:biome}'s dimension by its Forge dictionary types; the overworld otherwise */
     public static Dimension dimensionOf(String modid, String biome) {
-        net.minecraft.world.biome.Biome b = net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES.getValue(
-                new net.minecraft.util.ResourceLocation(modid, biome));
+        Biome b = ForgeRegistries.BIOMES.getValue(
+                new ResourceLocation(modid, biome));
         if (b != null) {
-            if (net.minecraftforge.common.BiomeDictionary.hasType(b, net.minecraftforge.common.BiomeDictionary.Type.NETHER)) {
+            if (BiomeDictionary.hasType(b, BiomeDictionary.Type.NETHER)) {
                 return Dimension.NETHER;
             }
-            if (net.minecraftforge.common.BiomeDictionary.hasType(b, net.minecraftforge.common.BiomeDictionary.Type.END)) {
+            if (BiomeDictionary.hasType(b, BiomeDictionary.Type.END)) {
                 return Dimension.END;
             }
         }
@@ -332,7 +338,7 @@ public final class BiomeWeights {
             return Long.toString((long) w);
         }
         String s = Double.toString(w);
-        return s.contains("E") ? new java.math.BigDecimal(w).stripTrailingZeros().toPlainString() : s;
+        return s.contains("E") ? new BigDecimal(w).stripTrailingZeros().toPlainString() : s;
     }
 
     /**

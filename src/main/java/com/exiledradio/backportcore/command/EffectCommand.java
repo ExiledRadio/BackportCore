@@ -18,6 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -231,7 +232,7 @@ public final class EffectCommand extends CommandEffect {
     }
 
     /** The effect names Tab offers: today's ids ({@code minecraft:darkness}, not a family mod's old one). */
-    private static java.util.Collection<?> effectNames() {
+    private static Collection<?> effectNames() {
         return EffectIds.names();
     }
 

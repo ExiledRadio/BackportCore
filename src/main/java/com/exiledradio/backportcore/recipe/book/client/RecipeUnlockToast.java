@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.recipe.book.client;
 
+import com.exiledradio.backportcore.presentation.VanillaRevisions;
+
 import net.minecraft.client.gui.toasts.GuiToast;
 import net.minecraft.client.gui.toasts.IToast;
 import net.minecraft.client.renderer.GlStateManager;
@@ -29,9 +31,9 @@ public final class RecipeUnlockToast implements IToast {
 
     /** Self-tests: the block and output last drawn (the block empty when the toasts' look draws none), and how many
      * recipes the toast held. */
-    public static ItemStack lastIcon = ItemStack.EMPTY;
-    public static ItemStack lastOutput = ItemStack.EMPTY;
-    public static int lastCount;
+    private static ItemStack lastIcon = ItemStack.EMPTY;
+    private static ItemStack lastOutput = ItemStack.EMPTY;
+    private static int lastCount;
 
     private final List<ItemStack[]> shown = new ArrayList<ItemStack[]>();
     private long firstDrawTime;
@@ -59,7 +61,7 @@ public final class RecipeUnlockToast implements IToast {
         ItemStack[] pair = this.shown.get((int) (delta * (long) this.shown.size() / 5000L % (long) this.shown.size()));
         RenderHelper.enableGUIStandardItemLighting();
         // The block, from the toasts' 1.13 look (a 1.12.2 toast draws the output only).
-        if (com.exiledradio.backportcore.presentation.VanillaRevisions.recipeToastIcon()) {
+        if (VanillaRevisions.recipeToastIcon()) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(0.6F, 0.6F, 1.0F);
             toastGui.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI((EntityLivingBase) null, pair[0], 3, 3);
@@ -83,5 +85,29 @@ public final class RecipeUnlockToast implements IToast {
             toast.shown.add(new ItemStack[] {icon, output});
             toast.hasNew = true;
         }
+    }
+
+    public static ItemStack lastIcon() {
+        return lastIcon;
+    }
+
+    public static void setLastIcon(ItemStack value) {
+        lastIcon = value;
+    }
+
+    public static ItemStack lastOutput() {
+        return lastOutput;
+    }
+
+    public static void setLastOutput(ItemStack value) {
+        lastOutput = value;
+    }
+
+    public static int lastCount() {
+        return lastCount;
+    }
+
+    public static void setLastCount(int value) {
+        lastCount = value;
     }
 }

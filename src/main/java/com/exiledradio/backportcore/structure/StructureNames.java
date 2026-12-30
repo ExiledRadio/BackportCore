@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.asm.StartTick;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.util.Constants.NBT;
 
 /**
@@ -40,7 +42,7 @@ final class StructureNames {
 
     /** @param in the file, gzipped; not closed */
     StructureNames(InputStream in) throws IOException {
-        com.exiledradio.backportcore.asm.StartTick.poll();
+        StartTick.poll();
         this.in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(in), 1 << 15));
         if (this.in.readByte() != NBT.TAG_COMPOUND) {
             throw new IOException("Root tag must be a named compound tag");
@@ -162,9 +164,9 @@ final class StructureNames {
             case NBT.TAG_LONG:
                 return (int) this.in.readLong();
             case NBT.TAG_FLOAT:
-                return net.minecraft.util.math.MathHelper.floor(this.in.readFloat());
+                return MathHelper.floor(this.in.readFloat());
             case NBT.TAG_DOUBLE:
-                return net.minecraft.util.math.MathHelper.floor(this.in.readDouble());
+                return MathHelper.floor(this.in.readDouble());
             default:
                 skip(type);
                 return 0;

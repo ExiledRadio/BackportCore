@@ -7,6 +7,7 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiDisconnected;
+import net.minecraft.client.gui.GuiLabel;
 import net.minecraft.client.gui.GuiMemoryErrorScreen;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenWorking;
@@ -49,10 +50,10 @@ public final class MessageScreens {
     private static final Map<GuiScreen, List<String>> LINES = Collections.synchronizedMap(new WeakHashMap<GuiScreen, List<String>>());
 
     /** Frames Core drew, by screen, for the client self-test. */
-    public static volatile int confirmFrames;
-    public static volatile int disconnectedFrames;
-    public static volatile int memoryFrames;
-    public static volatile int workingFrames;
+    private static volatile int confirmFrames;
+    private static volatile int disconnectedFrames;
+    private static volatile int memoryFrames;
+    private static volatile int workingFrames;
 
     // ---- init: the buttons
 
@@ -394,8 +395,8 @@ public final class MessageScreens {
         for (GuiButton b : buttons) {
             b.drawButton(gui.mc, mouseX, mouseY, partialTicks);
         }
-        List<net.minecraft.client.gui.GuiLabel> labels = ObfuscationReflectionHelper.getPrivateValue(GuiScreen.class, gui, "field_146293_o");
-        for (net.minecraft.client.gui.GuiLabel l : labels) {
+        List<GuiLabel> labels = ObfuscationReflectionHelper.getPrivateValue(GuiScreen.class, gui, "field_146293_o");
+        for (GuiLabel l : labels) {
             l.drawLabel(gui.mc, mouseX, mouseY);
         }
     }
@@ -405,4 +406,23 @@ public final class MessageScreens {
         return LINES.get(gui);
     }
 
+    /** For Core's self-tests: {@link #confirmFrames}. */
+    public static int confirmFramesForTests() {
+        return confirmFrames;
+    }
+
+    /** For Core's self-tests: {@link #disconnectedFrames}. */
+    public static int disconnectedFramesForTests() {
+        return disconnectedFrames;
+    }
+
+    /** For Core's self-tests: {@link #memoryFrames}. */
+    public static int memoryFramesForTests() {
+        return memoryFrames;
+    }
+
+    /** For Core's self-tests: {@link #workingFrames}. */
+    public static int workingFramesForTests() {
+        return workingFrames;
+    }
 }

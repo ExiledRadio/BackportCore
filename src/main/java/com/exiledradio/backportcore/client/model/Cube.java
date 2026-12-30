@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.client.model;
 
+import org.lwjgl.opengl.GL11;
+
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -88,7 +90,7 @@ final class Cube {
         BufferBuilder buffer = tessellator.getBuffer();
         for (int i = 0; i < 6; i++) {
             float[] n = normals[i];
-            buffer.begin(7, DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
+            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
             for (float[] v : faces[i]) {
                 buffer.pos(v[0] * scale, v[1] * scale, v[2] * scale).tex(v[3], v[4]).normal(n[0], n[1], n[2]).endVertex();
             }

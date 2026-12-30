@@ -1,0 +1,14 @@
+{
+  "type": "backportcore:replace_item",
+  "conditions": [
+    {
+      "condition": "backportcore:table_id",
+      "table_id": "minecraft:blocks/dirt"
+    }
+  ],
+  "match": "minecraft:dirt",
+  "with": {
+    "item": "minecraft:clay_ball",
+    "count": 2
+  }
+}

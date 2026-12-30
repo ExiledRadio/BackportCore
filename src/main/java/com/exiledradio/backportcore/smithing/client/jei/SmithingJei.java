@@ -13,6 +13,7 @@ import mezz.jei.api.JEIPlugin;
 import mezz.jei.api.ingredients.IIngredientBlacklist;
 import mezz.jei.api.recipe.IRecipeCategoryRegistration;
 
+import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -33,7 +34,8 @@ import java.util.Set;
  * <li>Armor trims: one page per pattern ({@link TrimRecipe}). It steps through every trimmable armor piece in every
  * trim material, data packs' included ({@link TrimRecipes}), the slots in step and the stand wearing the result, so a
  * template's look can be seen before it is found. The pages come from a recipe registry plugin ({@link TrimPages}),
- * looked up when asked, since JEI can start before Core reads the packs' materials. Looking up a template shows its page; an armor piece, every pattern on it; a material, every pattern in it;
+ * looked up when asked, since JEI can start before Core reads the packs' materials. Looking up a template shows its
+ * page; an armor piece, every pattern on it; a material, every pattern in it;
  * a trimmed piece, its own trim.</li>
  * <li>Netherite upgrades and other transforms that take a template ({@link SmithingTemplates#list}), one page each.</li>
  * </ul>
@@ -115,7 +117,7 @@ public final class SmithingJei implements IModPlugin {
 
     private static ItemStack icon() {
         List<ItemStack> tables = tables();
-        return tables.isEmpty() ? new ItemStack(net.minecraft.init.Blocks.ANVIL) : tables.get(0);
+        return tables.isEmpty() ? new ItemStack(Blocks.ANVIL) : tables.get(0);
     }
 
     /** @return true if JEI hides this stack (its blacklist), so the pages leave it out as JEI's own slots would */

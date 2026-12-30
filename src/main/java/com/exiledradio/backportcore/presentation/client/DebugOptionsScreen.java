@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -17,6 +19,8 @@ import org.lwjgl.input.Keyboard;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.annotation.Nullable;
 
 /**
  * 1.21.9's Debug Options ({@code DebugOptionsScreen}, F3 + F6): the title and a search box across the top, the
@@ -47,7 +51,7 @@ public class DebugOptionsScreen extends GuiScreen {
     static final int SCALE_WIDTH = 110;
 
     private GuiTextField search;
-    @javax.annotation.Nullable
+    @Nullable
     private ScaleSlider scaleSlider;
     private OptionList list;
     private List<String> warning = new ArrayList<String>();
@@ -73,7 +77,7 @@ public class DebugOptionsScreen extends GuiScreen {
         this.list = new OptionList(this.mc, this.width, this.height, HEADER, this.height - FOOTER);
         this.list.refill(this.query);
         // 26.3: the overlay's GUI Scale between the profiles and Done, and the footer's buttons 4 apart.
-        boolean scale = com.exiledradio.backportcore.presentation.VanillaRevisions.debugGuiScale();
+        boolean scale = VanillaRevisions.debugGuiScale();
         int gap = scale ? 4 : 8;
         int total = 120 + gap + 120 + gap + (scale ? SCALE_WIDTH + gap : 0) + 60;
         int x = this.width / 2 - total / 2;
@@ -95,7 +99,7 @@ public class DebugOptionsScreen extends GuiScreen {
     }
 
     /** For the client self-test: 26.3's GUI Scale slider, or null before 26.3. */
-    @javax.annotation.Nullable
+    @Nullable
     public GuiButton scaleSlider() {
         return this.scaleSlider;
     }
@@ -369,7 +373,7 @@ public class DebugOptionsScreen extends GuiScreen {
         OptionRow(DebugEntries.Entry entry) {
             this.entry = entry;
             this.never = new StateButton(I18n.format("options.off"), 0xFFFFFF, DebugEntries.Status.NEVER);
-            boolean f3 = !com.exiledradio.backportcore.presentation.VanillaRevisions.debugKeyBinds(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.DEBUG));
+            boolean f3 = !VanillaRevisions.debugKeyBinds(Presentation.newest(LookArea.DEBUG));
             this.overlay = new StateButton(I18n.format(f3 ? "debug.entry.f3" : "debug.entry.overlay"), YELLOW, DebugEntries.Status.IN_OVERLAY);
             this.always = new StateButton(I18n.format("debug.entry.always"), RED, DebugEntries.Status.ALWAYS_ON);
             refresh();

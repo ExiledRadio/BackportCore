@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -27,6 +28,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
@@ -329,7 +331,7 @@ public final class EnchantmentEffects {
             once("mob effect tag " + id);
             return;
         }
-        Potion p = AllEffects.effect(new ResourceLocation(id.indexOf(':') < 0 ? "minecraft:" + id : id).getPath());
+        Potion p = AllEffects.effect(new ResourceLocation(ResourceIds.full(id)).getPath());
         if (p == null) {
             p = ForgeRegistries.POTIONS.getValue(new ResourceLocation(id));
         }
@@ -624,7 +626,7 @@ public final class EnchantmentEffects {
                 }
                 continue;
             }
-            for (IBlockState s : ModernPalette.legacyStates(id.indexOf(':') < 0 ? "minecraft:" + id : id)) {
+            for (IBlockState s : ModernPalette.legacyStates(ResourceIds.full(id))) {
                 if (s.getBlock() == state.getBlock()) {
                     return true;
                 }
@@ -688,7 +690,7 @@ public final class EnchantmentEffects {
                 return owner instanceof EntityPlayer ? DamageSource.causePlayerDamage((EntityPlayer) owner)
                         : owner instanceof EntityLivingBase ? DamageSource.causeMobDamage((EntityLivingBase) owner) : DamageSource.GENERIC;
             default:
-                return owner instanceof EntityLivingBase ? new net.minecraft.util.EntityDamageSource(t, owner) : DamageSource.GENERIC;
+                return owner instanceof EntityLivingBase ? new EntityDamageSource(t, owner) : DamageSource.GENERIC;
         }
     }
 

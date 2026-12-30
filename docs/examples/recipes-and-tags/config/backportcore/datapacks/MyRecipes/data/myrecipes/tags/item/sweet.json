@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sugar",
+    "minecraft:apple",
+    {
+      "id": "minecraft:honey_bottle",
+      "required": false
+    }
+  ]
+}

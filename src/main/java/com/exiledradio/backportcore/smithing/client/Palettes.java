@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.smithing.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.client.modernpacks.PackItems;
+import com.exiledradio.backportcore.smithing.ArmorTrims;
 
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.resources.IResource;
@@ -12,6 +14,8 @@ import org.apache.commons.io.IOUtils;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.Map;
 
 /**
  * 1.20's {@code paletted_permutations}: a grayscale texture whose colors are the key palette's is redrawn in a
@@ -36,7 +40,7 @@ final class Palettes {
      * The packs' palettes and their materials' colors as read for the last item atlas stitch
      * ({@code PackTrims.packPalettes}): the atlas is stitched before load complete registers those materials.
      */
-    static volatile java.util.Map<ResourceLocation, Integer> packColors = java.util.Collections.emptyMap();
+    static volatile Map<ResourceLocation, Integer> packColors = Collections.emptyMap();
 
     static ResourceLocation paletteTexture(ResourceLocation palette) {
         return new ResourceLocation(palette.getNamespace(), "textures/trims/color_palettes/" + palette.getPath() + ".png");
@@ -62,11 +66,11 @@ final class Palettes {
             return colors(read(manager, paletteTexture(palette)));
         } catch (IOException first) {
             try {
-                BufferedImage own = com.exiledradio.backportcore.client.modernpacks.PackItems.image(modernPaletteTexture(palette));
+                BufferedImage own = PackItems.image(modernPaletteTexture(palette));
                 return colors(own != null ? own : read(manager, modernPaletteTexture(palette)));
             } catch (IOException second) {
                 Integer color = null;
-                for (com.exiledradio.backportcore.smithing.ArmorTrims.Material m : com.exiledradio.backportcore.smithing.ArmorTrims.materials()) {
+                for (ArmorTrims.Material m : ArmorTrims.materials()) {
                     if (m.palette.equals(palette)) {
                         color = m.color;
                         break;
@@ -115,7 +119,7 @@ final class Palettes {
                         : "humanoid/" + p.substring(old.length()));
             }
             ResourceLocation now = new ResourceLocation(source.getNamespace(), p);
-            BufferedImage own = com.exiledradio.backportcore.client.modernpacks.PackItems.image(now);
+            BufferedImage own = PackItems.image(now);
             if (own != null) {
                 return own;
             }

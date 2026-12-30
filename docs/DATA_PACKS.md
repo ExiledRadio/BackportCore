@@ -1,5 +1,7 @@
 # Modern data packs
 
+**Ready-made packs to start from:** [examples](examples/README.md), each with a zip.
+
 Since Core 1.8.0 (advancements, triggers and predicates complete in 1.9.0), data packs made for 1.13 through 26.x load
 on 1.12.2. A pack does what it does on its own version
 wherever 1.12.2 and the installed backports have the content. Setting `dataPacks.enabled` (on by default; takes
@@ -32,8 +34,8 @@ The same as in 26.4, plus a little more:
 `/datapack enable` and `/datapack disable` read a world pack's recipes, tags and templates again too.
 
 `/datapack list`, `/datapack enable <pack>`, `/datapack disable <pack>` and `/datapack report [pack]` work as on later
-versions. The report (`backportcore/datapack-report.txt`) lists every file of every pack as read, not read yet (with
-the part of the plan that will read it), hidden by a filter, or not data.
+versions. The report (`backportcore/datapack-report.txt`) lists every file of every pack as read, not read,
+hidden by a filter, in an overlay for another version, or not data.
 
 ### Choosing packs for a new world
 
@@ -389,7 +391,7 @@ saved twice:
 | `attribute_modifiers` | `AttributeModifiers` with 1.12.2's attribute names and slots (`hand`, `armor` split) |
 | `custom_data` | merged into the item's tag |
 | `container`, `container_loot`, `block_entity_data`, `banner_patterns`, `base_color`, `pot_decorations` | `BlockEntityTag` (`Items`, `LootTable`, `Patterns`, `Base`, Trails & Tales' `sherds`) |
-| `entity_data`, `profile`, `bundle_contents` | `EntityTag`, `SkullOwner`, Tricky Trials' `BundleContents` |
+| `entity_data`, `painting/variant`, `profile`, `bundle_contents` | `EntityTag` (`variant` for a painting, hung by Tricky Trials), `SkullOwner`, Tricky Trials' `BundleContents` |
 | `written_book_content`, `writable_book_content`, `fireworks`, `firework_explosion`, `recipes` | `title`/`author`/`pages`..., `Fireworks`, `Explosion`, `Recipes` |
 | `trim`, `instrument` | Core's `Trim` (on a registered pattern and material), Wild Update's `instrument` |
 | `provides_trim_material` | `BCComponents`, read by Core's smithing (the material it names, over the item's own) |
@@ -442,7 +444,7 @@ written out) and `/dialog clear <targets>`. Notice, confirmation, multi_action, 
 text (one line), boolean, single_option and number_range. Actions: open_url, run_command (run as the player, as a chat
 click does), suggest_command, copy_to_clipboard, show_dialog, custom, and the dynamic ones with `$(key)`; then
 `after_action`. Custom actions reach the server (`Dialogs.onCustom`; logged when nothing listens). A client
-without Core gets the dialog as chat, its buttons as clickable words.
+without Core gets the dialog as chat: title, text and, as clickable words, the buttons that open a page or run or suggest a command.
 
 ## Functions
 

@@ -1,10 +1,13 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
+import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
 import com.exiledradio.backportcore.worldgen.pack.gen.Vanilla;
+import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -27,7 +30,7 @@ public final class Features {
     /** In place of one that can't be read. */
     private static final Feature NOTHING = new Feature() {
         @Override
-        public boolean place(Region r, com.exiledradio.backportcore.worldgen.pack.noise.Rng random, com.exiledradio.backportcore.worldgen.pack.block.Pos at) {
+        public boolean place(Region r, Rng random, Pos at) {
             return false;
         }
     };
@@ -58,7 +61,7 @@ public final class Features {
 
     /** A {@code type} without {@code minecraft:}. */
     static String type(JsonObject o) {
-        String id = Fns.id(o.get("type").getAsString());
+        String id = ResourceIds.full(o.get("type").getAsString());
         return id.startsWith("minecraft:") ? id.substring(10) : id;
     }
 
@@ -76,7 +79,7 @@ public final class Features {
     }
 
     public synchronized Placed placed(String name) {
-        String id = Fns.id(name);
+        String id = ResourceIds.full(name);
         Placed out = this.placedById.get(id);
         if (out == null) {
             try {
@@ -146,7 +149,7 @@ public final class Features {
     }
 
     public synchronized Feature feature(String name) {
-        String id = Fns.id(name);
+        String id = ResourceIds.full(name);
         Feature out = this.featuresById.get(id);
         if (out == null) {
             try {
@@ -165,7 +168,7 @@ public final class Features {
     }
 
     synchronized Chooser chooser(String name) {
-        String id = Fns.id(name);
+        String id = ResourceIds.full(name);
         Chooser out = this.choosersById.get(id);
         if (out == null) {
             try {

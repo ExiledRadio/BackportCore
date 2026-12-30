@@ -1,10 +1,11 @@
 package com.exiledradio.backportcore.worldgen.pack.density;
 
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -144,7 +145,7 @@ final class Spline extends Ops.Made {
             float t = (v - from) / dx;
             float a = this.derivatives[i - 1] * dx - dy;
             float b = -this.derivatives[i] * dx + dy;
-            return M.lerp(t, y1, y2) + t * (1.0F - t) * M.lerp(t, a, b);
+            return ModernMath.lerp(t, y1, y2) + t * (1.0F - t) * ModernMath.lerp(t, a, b);
         }
 
         void key(StringBuilder to) {
@@ -202,7 +203,7 @@ final class Spline extends Ops.Made {
             }
             which[i] = known;
         }
-        return new Curved(this.curve, which, java.util.Arrays.copyOf(samplers, seen.size()));
+        return new Curved(this.curve, which, Arrays.copyOf(samplers, seen.size()));
     }
 
     private static final class Curved extends Sampler {
@@ -246,7 +247,7 @@ final class Spline extends Ops.Made {
         @Override
         public float at(final Ctx c, final int x, final int y, final int z) {
             final float[] known = new float[this.coordinates.length];
-            java.util.Arrays.fill(known, Float.NaN);
+            Arrays.fill(known, Float.NaN);
             return this.curve.at(new In() {
                 @Override
                 float coordinate(int i) {

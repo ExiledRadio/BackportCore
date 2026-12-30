@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.brigadier.arguments.ArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.DoubleArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.IntegerArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
+import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.brigadier.exceptions.SimpleCommandExceptionType;
@@ -32,6 +33,7 @@ import net.minecraft.util.text.TextComponentString;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import static com.exiledradio.backportcore.mcfunction.Engine.argument;
 import static com.exiledradio.backportcore.mcfunction.Engine.literal;
@@ -102,7 +104,7 @@ public final class DataCommands {
     }
 
     public static void register(CommandDispatcher<Source> d) {
-        com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder<Source> data = literal("data").requires(level(2));
+        LiteralArgumentBuilder<Source> data = literal("data").requires(level(2));
 
         ArgumentBuilder<Source, ?> get = literal("get");
         each(get, "target", (k, n) -> argument(n, k.type())
@@ -156,7 +158,8 @@ public final class DataCommands {
         op.then(from);
         ArgumentBuilder<Source, ?> string = literal("string");
         each(string, "source", (k, n) -> argument(n, k.type())
-                .executes(ctx -> modify(ctx, what, targetKind.resolve(ctx, targetName), strings(Collections.singletonList(k.resolve(ctx, n).get()), null, null)))
+                .executes(ctx -> modify(ctx, what, targetKind.resolve(ctx, targetName),
+                        strings(Collections.singletonList(k.resolve(ctx, n).get()), null, null)))
                 .then(argument("sourcePath", NbtArgs.path())
                         .executes(ctx -> modify(ctx, what, targetKind.resolve(ctx, targetName),
                                 strings(path(ctx, "sourcePath").get(k.resolve(ctx, n).get()), null, null)))
@@ -261,7 +264,7 @@ public final class DataCommands {
             throw NOT_NUMBER.create();
         }
         int v = MathHelper.floor(((NBTPrimitive) tag).getDouble() * scale);
-        ctx.getSource().success(msg(t.said(2), path, t.describe(), String.format(java.util.Locale.ROOT, "%.2f", scale), v), false);
+        ctx.getSource().success(msg(t.said(2), path, t.describe(), String.format(Locale.ROOT, "%.2f", scale), v), false);
         return v;
     }
 

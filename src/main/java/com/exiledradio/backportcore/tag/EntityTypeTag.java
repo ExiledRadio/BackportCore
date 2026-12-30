@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.tag;
 
+import com.exiledradio.backportcore.boat.Boats;
 import com.exiledradio.backportcore.structure.ModernPalette;
 
 import net.minecraft.entity.Entity;
@@ -11,6 +12,8 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.util.HashMap;
 import java.util.Map;
+
+import javax.annotation.Nullable;
 
 /**
  * An entity type tag. Entries are 1.12.2's entity ids ({@code minecraft:zombie_pigman}); today's names
@@ -73,7 +76,7 @@ public final class EntityTypeTag extends Tag<EntityEntry> {
             found = registered(mapped.equals(entry.id) ? RENAMES.get(entry.id) : mapped);
         }
         if (found == null) {
-            String[] boat = com.exiledradio.backportcore.boat.Boats.ofToday(Tags.location(entry.id).toString());
+            String[] boat = Boats.ofToday(Tags.location(entry.id).toString());
             found = boat == null ? null : registered(boat[0]);
         }
         if (found == null && "minecraft".equals(Tags.location(entry.id).getNamespace())) {
@@ -90,7 +93,7 @@ public final class EntityTypeTag extends Tag<EntityEntry> {
      * @return the registered entity a today's id stands for (renamed, mapped by a backport or the family's), or null;
      *         {@code minecraft:player} is null too. Since 1.9.0.
      */
-    @javax.annotation.Nullable
+    @Nullable
     public static EntityEntry legacy(String id) {
         String full = Tags.location(id).toString();
         EntityEntry found = registered(full);
@@ -99,7 +102,7 @@ public final class EntityTypeTag extends Tag<EntityEntry> {
             found = registered(mapped.equals(full) ? RENAMES.get(full) : mapped);
         }
         if (found == null) {
-            String[] boat = com.exiledradio.backportcore.boat.Boats.ofToday(full);
+            String[] boat = Boats.ofToday(full);
             found = boat == null ? null : registered(boat[0]);
         }
         if (found == null && "minecraft".equals(Tags.location(full).getNamespace())) {

@@ -157,7 +157,8 @@ public final class Turn {
         String a = word(w[0], turns, mirror);
         String b = word(w[1], turns, mirror);
         // The straight ones are only north_south and east_west, a corner starts with its north or south.
-        boolean first = a.equals("north") && b.equals("south") || a.equals("east") && b.equals("west") || (a.equals("north") || a.equals("south")) && Dir.of(b) >= Dir.WEST;
+        boolean first = a.equals("north") && b.equals("south") || a.equals("east") && b.equals("west") || (a.equals("north") || a.equals("south"))
+                && Dir.of(b) >= Dir.WEST;
         return out.with("shape", first ? a + "_" + b : b + "_" + a);
     }
 }

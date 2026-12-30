@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
-import com.exiledradio.backportcore.datapack.component.StandardComponents;
+import com.exiledradio.backportcore.datapack.component.BannerComponents;
+import com.exiledradio.backportcore.datapack.registry.BannerPatterns;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.supply.tile.ModernTileData;
@@ -10,6 +11,7 @@ import com.exiledradio.backportcore.util.ResourceIds;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
@@ -272,8 +274,8 @@ public final class BlockNbt {
             NBTTagList in = modern.getTagList("patterns", Constants.NBT.TAG_COMPOUND);
             for (int i = 0; i < in.tagCount(); i++) {
                 NBTTagCompound p = in.getCompoundTagAt(i);
-                String hash = StandardComponents.bannerHash(p.getString("pattern"));
-                EnumDyeColor color = StandardComponents.dye(p.getString("color"));
+                String hash = BannerPatterns.hash(p.getString("pattern"));
+                EnumDyeColor color = BannerComponents.dye(p.getString("color"));
                 if (hash != null && color != null) {
                     legacy.appendTag(layer(hash, color));
                 }
@@ -470,6 +472,18 @@ public final class BlockNbt {
                 out.setTag("RecipesUsed", smelted(forge.getTagList(SMELTED, Constants.NBT.TAG_COMPOUND)));
             }
         }
+        ownFields(te, raw, forge, out);
+        if (raw.hasKey("Bees", Constants.NBT.TAG_LIST)) {
+            bees(raw, out);
+        }
+        if (raw.hasKey("LastOutput", Constants.NBT.TAG_STRING)) {
+            out.setTag("LastOutput", TextNbt.text(raw.getString("LastOutput")));
+        }
+        return out;
+    }
+
+    /** The fields only one kind of block entity has. */
+    private static void ownFields(TileEntity te, NBTTagCompound raw, NBTTagCompound forge, NBTTagCompound out) {
         if (te instanceof TileEntitySign) {
             sign(raw, out);
         } else if (te instanceof TileEntityBeacon) {
@@ -515,7 +529,7 @@ public final class BlockNbt {
             IBlockState s = Block.getBlockById(raw.getInteger("blockId")).getStateFromMeta(raw.getInteger("blockData"));
             Map<String, String> props = new LinkedHashMap<String, String>();
             NBTTagCompound state = new NBTTagCompound();
-            state.setString("Name", ModernPalette.full(Flattening.parse(ModernExport.modernStateText(s, s), props)));
+            state.setString("Name", ResourceIds.full(Flattening.parse(ModernExport.modernStateText(s, s), props)));
             if (!props.isEmpty()) {
                 NBTTagCompound p = new NBTTagCompound();
                 for (Map.Entry<String, String> e : props.entrySet()) {
@@ -525,23 +539,16 @@ public final class BlockNbt {
             }
             out.setTag("blockState", state);
         }
-        if (raw.hasKey("Bees", Constants.NBT.TAG_LIST)) {
-            bees(raw, out);
-        }
-        if (raw.hasKey("LastOutput", Constants.NBT.TAG_STRING)) {
-            out.setTag("LastOutput", ModernNbt.text(raw.getString("LastOutput")));
-        }
-        return out;
     }
 
     private static String today(String id, int meta) {
-        net.minecraft.item.Item item = net.minecraft.item.Item.getByNameOrId(id);
-        return item == null ? id : ModernPalette.full(ModernItems.todayName(item, meta));
+        Item item = Item.getByNameOrId(id);
+        return item == null ? id : ResourceIds.full(ModernItems.todayName(item, meta));
     }
 
     /** The items and mobs in a vault's or trial spawner's data under today's names. */
     private static void todayNames(NBTTagCompound tag) {
-        for (String key : new java.util.ArrayList<String>(tag.getKeySet())) {
+        for (String key : new ArrayList<String>(tag.getKeySet())) {
             NBTBase value = tag.getTag(key);
             if (value instanceof NBTTagCompound) {
                 todayNames((NBTTagCompound) value);
@@ -575,7 +582,7 @@ public final class BlockNbt {
             NBTTagCompound e = legacy.getCompoundTagAt(i);
             String recipe = e.getString("recipe");
             if (recipe.isEmpty()) {
-                net.minecraft.item.Item item = net.minecraft.item.Item.getByNameOrId(e.getString("id"));
+                Item item = Item.getByNameOrId(e.getString("id"));
                 recipe = item == null ? null : ModernItems.todayName(item, e.getInteger("Damage"));
             }
             if (recipe != null) {
@@ -589,10 +596,10 @@ public final class BlockNbt {
         NBTTagList out = new NBTTagList();
         for (int i = 0; i < legacy.tagCount(); i++) {
             NBTTagCompound p = legacy.getCompoundTagAt(i);
-            String file = StandardComponents.bannerFile(p.getString("Pattern"));
-            if (file != null) {
+            String pattern = BannerPatterns.idOfHash(p.getString("Pattern"));
+            if (pattern != null) {
                 NBTTagCompound layer = new NBTTagCompound();
-                layer.setString("pattern", "minecraft:" + file);
+                layer.setString("pattern", pattern);
                 layer.setString("color", ModernNbt.color(EnumDyeColor.byDyeDamage(p.getInteger("Color") & 15)));
                 out.appendTag(layer);
             }
@@ -628,12 +635,12 @@ public final class BlockNbt {
         NBTBase[] lines = new NBTBase[4];
         boolean compound = false;
         for (int i = 0; i < 4; i++) {
-            lines[i] = ModernNbt.text(json[i]);
+            lines[i] = TextNbt.text(json[i]);
             compound |= lines[i] instanceof NBTTagCompound;
         }
         NBTTagList messages = new NBTTagList();
         for (NBTBase line : lines) {
-            messages.appendTag(compound ? ModernNbt.asCompound(line) : line);
+            messages.appendTag(compound ? TextNbt.asCompound(line) : line);
         }
         NBTTagCompound side = new NBTTagCompound();
         side.setTag("messages", messages);

@@ -20,7 +20,8 @@ import java.util.WeakHashMap;
  * <p>Fluidlogged API saves a chunk's kept water as a Forge chunk capability ({@value #KEY} under the chunk's
  * {@value #CAPS}). Without the mod nothing reads that entry, and Forge leaves it out of the chunk's next save. This
  * copies it aside when a chunk is read and writes it back each time the chunk is saved, unchanged. Positions whose
- * block has since been broken or replaced keep their entry too (the entry is never decoded here). Only registered when Fluidlogged API is not installed (see {@link Waterlogging#init}).
+ * block has since been broken or replaced keep their entry too (the entry is never decoded here). Only registered when
+ * Fluidlogged API is not installed (see {@link Waterlogging#init}).
  */
 final class KeptWater {
 

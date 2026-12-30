@@ -34,7 +34,8 @@ public final class Errors {
     public static final SimpleCommandExceptionType NO_PLAYERS = simple("No player was found");
     public static final SimpleCommandExceptionType TOO_MANY_ENTITIES = simple("Only one entity is allowed, but the provided selector allows more than one");
     public static final SimpleCommandExceptionType TOO_MANY_PLAYERS = simple("Only one player is allowed, but the provided selector allows more than one");
-    public static final SimpleCommandExceptionType ONLY_PLAYERS = simple("Only players may be affected by this command, but the provided selector includes entities");
+    public static final SimpleCommandExceptionType ONLY_PLAYERS = simple("Only players may be affected by this command, but the provided selector "
+            + "includes entities");
     public static final SimpleCommandExceptionType SELECTOR_NOT_ALLOWED = simple("Selector not allowed");
     public static final SimpleCommandExceptionType POS_UNLOADED = simple("That position is not loaded");
     public static final SimpleCommandExceptionType POS_OUT_OF_WORLD = simple("That position is out of this world!");

@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.sound.client.SoundLevels;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -44,7 +45,7 @@ public final class SoundDistances {
     private static volatile Map<ResourceLocation, Map<ResourceLocation, Integer>> distances = new HashMap<>();
 
     /** For the client self-test: sources whose distance was set. */
-    public static volatile int applied;
+    private static volatile int applied;
 
     private SoundDistances() {
     }
@@ -64,7 +65,7 @@ public final class SoundDistances {
             try {
                 files = rm.getAllResources(new ResourceLocation(domain, "sounds.json"));
             } catch (Exception e) {
-                continue;
+                continue; // this domain has no sounds.json
             }
             for (IResource file : files) {
                 try (Reader r = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
@@ -75,6 +76,7 @@ public final class SoundDistances {
                     try {
                         file.close();
                     } catch (Exception ignored) {
+                        // it was read; nothing is lost when closing fails
                     }
                 }
             }
@@ -119,7 +121,7 @@ public final class SoundDistances {
         Map<ResourceLocation, Integer> m = distances.get(event);
         Integer d = m == null ? null : m.get(file);
         // A resource pack's own distance first, then the installed versions' (sound/ModernSounds).
-        return d != null ? d : com.exiledradio.backportcore.sound.client.SoundLevels.distance(event, file);
+        return d != null ? d : SoundLevels.distance(event, file);
     }
 
     private static void apply(SoundEvent.SoundSourceEvent event) {
@@ -153,5 +155,10 @@ public final class SoundDistances {
         public void onStream(PlayStreamingSourceEvent event) {
             apply(event);
         }
+    }
+
+    /** For Core's self-tests: {@link #applied}. */
+    public static int appliedForTests() {
+        return applied;
     }
 }

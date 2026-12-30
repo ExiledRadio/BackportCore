@@ -16,7 +16,8 @@ import java.util.List;
  * Patch P142 (docs/PATCHES.md): a loot table id 1.12.2 has no file for ({@code minecraft:chests/trial_chambers/reward},
  * a pack's own {@code mypack:chests/tower}) loads from the data packs. Every return of
  * {@code LootTableManager$Loader.load(ResourceLocation)} passes through {@code PackLootTables.orPack(table, id)}, which
- * gives back the table it was handed unless that is the empty table and a pack has one.
+ * gives back the table it was handed unless that is the empty table and a pack has one. 1.12.2's warning that it has no
+ * such table goes through {@code PackLootTables.warnMissing}, which leaves it out for those.
  */
 public final class PackLootTablesTransformer implements IClassTransformer {
 
@@ -25,6 +26,8 @@ public final class PackLootTablesTransformer implements IClassTransformer {
     private static final String TARGET = "net.minecraft.world.storage.loot.LootTableManager$Loader";
     private static final String TABLE = "Lnet/minecraft/world/storage/loot/LootTable;";
     private static final String ID = "Lnet/minecraft/util/ResourceLocation;";
+    private static final String LOGGER = "org/apache/logging/log4j/Logger";
+    private static final String WARN = "(Ljava/lang/String;Ljava/lang/Object;)V";
     private static final String HOOK = "com/exiledradio/backportcore/loot/PackLootTables";
 
     @Override
@@ -47,6 +50,13 @@ public final class PackLootTablesTransformer implements IClassTransformer {
         if (returns.isEmpty()) {
             Asm.skipped(PATCH, WHAT, "no return");
             return basicClass;
+        }
+        for (AbstractInsnNode insn : m.instructions.toArray()) {
+            if (insn instanceof MethodInsnNode && LOGGER.equals(((MethodInsnNode) insn).owner) && "warn".equals(((MethodInsnNode) insn).name)
+                    && WARN.equals(((MethodInsnNode) insn).desc)) {
+                // "Couldn't find resource table": the logger, the text and the id are on the stack already.
+                m.instructions.set(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "warnMissing", "(L" + LOGGER + ";" + WARN.substring(1), false));
+            }
         }
         for (AbstractInsnNode ret : returns) {
             InsnList hook = new InsnList();

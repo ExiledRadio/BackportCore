@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.catalog;
 
+import com.exiledradio.backportcore.util.ResourceIds;
+
 import javax.annotation.Nullable;
 import java.util.Set;
 
@@ -32,7 +34,7 @@ public final class At {
 
     @Nullable
     private Entry find(String id, boolean block) {
-        String name = Catalog.full(id);
+        String name = ResourceIds.full(id);
         Entry here = block ? Catalog.block(name) : Catalog.item(name);
         if (here == null || !here.in(this.version.version)) {
             return null;

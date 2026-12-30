@@ -15,6 +15,10 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.WeakHashMap;
 
 /**
  * 1.12.2's temple generator on the grids of 1.13 and later: the desert pyramid, jungle temple, witch hut and
@@ -75,7 +79,7 @@ public final class ModernTemples extends MapGenScatteredFeature {
 
     /**
      * @return today's id of the temple 1.12.2's or this generator's start in a biome is ({@code minecraft:desert_pyramid},
-     * ...), or null for a biome with none (structure overrides, W1)
+     * ...), or null for a biome with none (for structure/StructureOverrides)
      */
     @Nullable
     public static String templeId(@Nullable Biome biome) {
@@ -85,7 +89,7 @@ public final class ModernTemples extends MapGenScatteredFeature {
 
     /** A jungle temple or swamp hut cuts the trees its neighbors grew into its space: their leaves go too. */
     @Override
-    public synchronized boolean generateStructure(World world, java.util.Random random, ChunkPos chunk) {
+    public synchronized boolean generateStructure(World world, Random random, ChunkPos chunk) {
         boolean placed = super.generateStructure(world, random, chunk);
         if (placed) {
             CutTrees.afterBuilding(world, this.structureMap.values(), chunk.x, chunk.z);
@@ -153,7 +157,7 @@ public final class ModernTemples extends MapGenScatteredFeature {
      *         where structures are off). Asks the world's own {@code /locate Temple} route, so whichever chunk
      *         generator the world has is asked; nothing is searched or loaded.
      */
-    @javax.annotation.Nullable
+    @Nullable
     public static ModernTemples of(World world) {
         ModernTemples[] box = new ModernTemples[1];
         PROBE.set(box);
@@ -166,8 +170,8 @@ public final class ModernTemples extends MapGenScatteredFeature {
     }
 
     /** This generator by world, so {@link #idInside} does not search each time it is asked. */
-    private static final java.util.Map<World, java.util.Optional<ModernTemples>> KNOWN =
-            new java.util.WeakHashMap<World, java.util.Optional<ModernTemples>>();
+    private static final Map<World, Optional<ModernTemples>> KNOWN =
+            new WeakHashMap<World, Optional<ModernTemples>>();
 
     /**
      * @return the id of the temple with a piece at this position, "" for none, or null where the world's temples are
@@ -178,9 +182,9 @@ public final class ModernTemples extends MapGenScatteredFeature {
         if (world.isRemote || world.provider.getDimension() != 0) {
             return null;
         }
-        java.util.Optional<ModernTemples> known = KNOWN.get(world);
+        Optional<ModernTemples> known = KNOWN.get(world);
         if (known == null) {
-            known = java.util.Optional.ofNullable(of(world));
+            known = Optional.ofNullable(of(world));
             KNOWN.put(world, known);
         }
         ModernTemples temples = known.orElse(null);

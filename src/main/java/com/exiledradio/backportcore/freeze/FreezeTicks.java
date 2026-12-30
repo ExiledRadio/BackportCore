@@ -1,7 +1,16 @@
 package com.exiledradio.backportcore.freeze;
 
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.util.ModIds;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockFence;
+import net.minecraft.block.BlockFenceGate;
+import net.minecraft.block.BlockWall;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
@@ -9,10 +18,12 @@ import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityMagmaCube;
 import net.minecraft.entity.monster.EntityPolarBear;
 import net.minecraft.entity.monster.EntitySnowman;
+import net.minecraft.entity.monster.EntityStray;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -23,6 +34,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
@@ -86,7 +98,7 @@ public final class FreezeTicks {
     /** Effects that hold the counter up and set the damage while active, in registration order. */
     private static final Map<Potion, Float> EFFECTS = new LinkedHashMap<Potion, Float>();
     private static final Ids IMMUNE = new Ids(), EXTRA = new Ids(), WEARABLES = new Ids();
-    private static final ResourceLocation STRIDER = new ResourceLocation("netherupdatebackport", "strider");
+    private static final ResourceLocation STRIDER = new ResourceLocation(ModIds.NETHER_UPDATE, "strider");
 
     private FreezeTicks() {
     }
@@ -158,8 +170,8 @@ public final class FreezeTicks {
     }
 
     /** @return the version whose freezing rules apply: the newest installed backport's */
-    public static com.exiledradio.backportcore.presentation.GameVersion rules() {
-        return com.exiledradio.backportcore.presentation.Presentation.installedNewest();
+    public static GameVersion rules() {
+        return Presentation.installedNewest();
     }
 
     /** {@link #immune(Entity, com.exiledradio.backportcore.presentation.GameVersion)} at the installed rules. */
@@ -171,7 +183,7 @@ public final class FreezeTicks {
      * 26.4's {@code #immune_to_freezing} (polar bears, snow golems, the undead) or, before 26.4, 1.17's
      * {@code #freeze_immune_entity_types} (strays, polar bears, snow golems, the wither); with the config's list.
      */
-    public static boolean immune(Entity entity, com.exiledradio.backportcore.presentation.GameVersion rules) {
+    public static boolean immune(Entity entity, GameVersion rules) {
         if (entity instanceof EntityPolarBear || entity instanceof EntitySnowman) {
             return true;
         }
@@ -179,7 +191,7 @@ public final class FreezeTicks {
             if (entity instanceof EntityLivingBase && ((EntityLivingBase) entity).getCreatureAttribute() == EnumCreatureAttribute.UNDEAD) {
                 return true;
             }
-        } else if (entity instanceof net.minecraft.entity.monster.EntityStray || entity instanceof net.minecraft.entity.boss.EntityWither) {
+        } else if (entity instanceof EntityStray || entity instanceof EntityWither) {
             return true;
         }
         return IMMUNE.has(CoreConfig.freezing.freezeImmuneMobs, EntityList.getKey(entity));
@@ -190,20 +202,20 @@ public final class FreezeTicks {
      * ({@code updateFrozenEffectMovementSpeedPenalty}); before, only on a block that is not air (1.17 to 26.3's
      * {@code tryAddFrost}: {@code getBlockStateOnLegacy}, the block 0.2 under the feet, or the fence, wall or gate below it).
      */
-    public static boolean slowedHere(EntityLivingBase e, com.exiledradio.backportcore.presentation.GameVersion rules) {
+    public static boolean slowedHere(EntityLivingBase e, GameVersion rules) {
         if (rules.isAtLeast("26.4")) {
             return true;
         }
-        net.minecraft.util.math.BlockPos on = new net.minecraft.util.math.BlockPos(e.posX, e.posY - 0.2D, e.posZ);
-        net.minecraft.block.state.IBlockState state = e.world.getBlockState(on);
-        if (state.getMaterial() == net.minecraft.block.material.Material.AIR) {
-            net.minecraft.block.state.IBlockState below = e.world.getBlockState(on.down());
-            net.minecraft.block.Block b = below.getBlock();
-            if (b instanceof net.minecraft.block.BlockFence || b instanceof net.minecraft.block.BlockWall || b instanceof net.minecraft.block.BlockFenceGate) {
+        BlockPos on = new BlockPos(e.posX, e.posY - 0.2D, e.posZ);
+        IBlockState state = e.world.getBlockState(on);
+        if (state.getMaterial() == Material.AIR) {
+            IBlockState below = e.world.getBlockState(on.down());
+            Block b = below.getBlock();
+            if (b instanceof BlockFence || b instanceof BlockWall || b instanceof BlockFenceGate) {
                 state = below;
             }
         }
-        return state.getMaterial() != net.minecraft.block.material.Material.AIR;
+        return state.getMaterial() != Material.AIR;
     }
 
     /** {@code #freeze_hurts_extra_types}: blazes, magma cubes, striders, and the config's list. */

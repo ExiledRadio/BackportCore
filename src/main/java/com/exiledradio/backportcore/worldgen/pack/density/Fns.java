@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.density;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.noise.Octaves;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -38,10 +39,6 @@ public final class Fns {
         this.files = files;
         this.cellXz = cellXz;
         this.cellY = cellY;
-    }
-
-    public static String id(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
     public synchronized Fn named(String id) {
@@ -166,11 +163,11 @@ public final class Fns {
             if (p.isNumber()) {
                 return this.constant(p.getAsFloat());
             }
-            String id = id(p.getAsString());
+            String id = ResourceIds.full(p.getAsString());
             return this.one("ref " + id, new Ops.Ref(id, this));
         }
         JsonObject o = json.getAsJsonObject();
-        String type = id(get(o, "type").getAsString());
+        String type = ResourceIds.full(get(o, "type").getAsString());
         type = type.startsWith("minecraft:") ? type.substring(10) : type;
         int i = index(Ops.Unary.NAMES, type);
         if (i >= 0) {
@@ -190,25 +187,19 @@ public final class Fns {
         }
         i = index(Gens.Shift.NAMES, type);
         if (i >= 0) {
-            String id = id(get(o, "noise", "argument").getAsString());
+            String id = ResourceIds.full(get(o, "noise", "argument").getAsString());
             return this.one("shift" + i + " " + id, new Gens.Shift(i, id, this.noise(id)));
         }
         switch (type) {
             case "constant":
                 return this.constant(get(o, "value", "argument").getAsFloat());
             case "noise":
-                return this.noise(id(get(o, "noise").getAsString()), get(o, "xz_scale").getAsDouble(), get(o, "y_scale").getAsDouble(),
+                return this.noise(ResourceIds.full(get(o, "noise").getAsString()), get(o, "xz_scale").getAsDouble(), get(o, "y_scale").getAsDouble(),
                         this.or(o, "shift_x", 0.0F), this.or(o, "shift_y", 0.0F), this.or(o, "shift_z", 0.0F));
             case "end_outer_islands":
                 return this.one("islands", new Gens.EndIslands());
-            case "distance_to_point": {
-                JsonArray p = get(o, "point").getAsJsonArray();
-                int metric = choose(Gens.Distance.METRICS, get(o, "metric").getAsString());
-                int x = p.get(0).getAsInt();
-                int y = p.get(1).getAsInt();
-                int z = p.get(2).getAsInt();
-                return this.one("dist" + metric + "," + x + "," + y + "," + z, new Gens.Distance(x, y, z, metric));
-            }
+            case "distance_to_point":
+                return this.distance(o);
             case "gradient":
                 return this.gradient(axis(o), o.has("tiling") ? choose(Gens.Gradient.TILING, o.get("tiling").getAsString()) : 0,
                         Anchor.read(get(o, "from_coordinate")), Anchor.read(get(o, "to_coordinate")), get(o, "from_value").getAsFloat(),
@@ -224,34 +215,13 @@ public final class Fns {
             }
             case "lerp":
                 return this.one("lerp", new Ops.Lerp(this.read(get(o, "alpha")), this.read(get(o, "first")), this.read(get(o, "second"))));
-            case "clamp": {
-                float min = get(o, "min").getAsFloat();
-                float max = get(o, "max").getAsFloat();
-                if (max < min) {
-                    throw new IllegalArgumentException("min (" + min + ") must be less than or equal to max (" + max + ")");
-                }
-                return this.one("clamp" + Float.floatToIntBits(min) + "," + Float.floatToIntBits(max), new Ops.Clamp(this.read(get(o, "input")), min, max));
-            }
+            case "clamp":
+                return this.clamp(o);
             case "range_choice":
                 return this.choice(new float[]{get(o, "min_inclusive").getAsFloat(), get(o, "max_exclusive").getAsFloat()}, true,
                         this.read(get(o, "input")), this.read(get(o, "when_in_range")), this.read(get(o, "when_out_of_range")));
-            case "interval_select": {
-                JsonArray thresholds = get(o, "thresholds").getAsJsonArray();
-                JsonArray functions = get(o, "functions").getAsJsonArray();
-                if (functions.size() < 2 || thresholds.size() != functions.size() - 1) {
-                    throw new IllegalArgumentException("Expected " + (functions.size() - 1) + " thresholds, but got " + thresholds.size());
-                }
-                float[] at = new float[thresholds.size()];
-                Fn[] of = new Fn[functions.size() + 1];
-                of[0] = this.read(get(o, "input"));
-                for (i = 0; i < at.length; i++) {
-                    at[i] = thresholds.get(i).getAsFloat();
-                }
-                for (i = 0; i < functions.size(); i++) {
-                    of[i + 1] = this.read(functions.get(i));
-                }
-                return this.choice(at, false, of);
-            }
+            case "interval_select":
+                return this.intervals(o);
             case "cache":
                 return this.cache(this.read(get(o, "input")));
             case "blend_density":
@@ -269,14 +239,8 @@ public final class Fns {
             case "domain_warp":
                 return this.one("warp", new Ops.Warp(this.read(get(o, "input")), this.or(o, "offset_x", 0.0F), this.or(o, "offset_y", 0.0F),
                         this.or(o, "offset_z", 0.0F)));
-            case "old_blended_noise": {
-                double xz = number(o, "xz_scale", 0.25D);
-                double y = number(o, "y_scale", 0.125D);
-                double xzFactor = number(o, "xz_factor", 80.0D);
-                double yFactor = number(o, "y_factor", 160.0D);
-                double smear = number(o, "smear_scale_multiplier", 8.0D);
-                return this.one("old " + xz + "," + y + "," + xzFactor + "," + yFactor + "," + smear, new Gens.OldTerrain(xz, y, xzFactor, yFactor, smear));
-            }
+            case "old_blended_noise":
+                return this.oldBlended(o);
             default:
                 Fn old = this.older(type, o);
                 if (old == null) {
@@ -284,6 +248,55 @@ public final class Fns {
                 }
                 return old;
         }
+    }
+
+    /** One function for each interval between the thresholds. */
+    private Fn intervals(JsonObject o) {
+        JsonArray thresholds = get(o, "thresholds").getAsJsonArray();
+        JsonArray functions = get(o, "functions").getAsJsonArray();
+        if (functions.size() < 2 || thresholds.size() != functions.size() - 1) {
+            throw new IllegalArgumentException("Expected " + (functions.size() - 1) + " thresholds, but got " + thresholds.size());
+        }
+        float[] at = new float[thresholds.size()];
+        Fn[] of = new Fn[functions.size() + 1];
+        of[0] = this.read(get(o, "input"));
+        for (int i = 0; i < at.length; i++) {
+            at[i] = thresholds.get(i).getAsFloat();
+        }
+        for (int i = 0; i < functions.size(); i++) {
+            of[i + 1] = this.read(functions.get(i));
+        }
+        return this.choice(at, false, of);
+    }
+
+    /** The noise the terrain had before 1.18. */
+    private Fn oldBlended(JsonObject o) {
+        double xz = number(o, "xz_scale", 0.25D);
+        double y = number(o, "y_scale", 0.125D);
+        double xzFactor = number(o, "xz_factor", 80.0D);
+        double yFactor = number(o, "y_factor", 160.0D);
+        double smear = number(o, "smear_scale_multiplier", 8.0D);
+        return this.one("old " + xz + "," + y + "," + xzFactor + "," + yFactor + "," + smear, new Gens.OldTerrain(xz, y, xzFactor, yFactor, smear));
+    }
+
+    /** Between two values, which have to be in order. */
+    private Fn clamp(JsonObject o) {
+        float min = get(o, "min").getAsFloat();
+        float max = get(o, "max").getAsFloat();
+        if (max < min) {
+            throw new IllegalArgumentException("min (" + min + ") must be less than or equal to max (" + max + ")");
+        }
+        return this.one("clamp" + Float.floatToIntBits(min) + "," + Float.floatToIntBits(max), new Ops.Clamp(this.read(get(o, "input")), min, max));
+    }
+
+    /** How far from one point. */
+    private Fn distance(JsonObject o) {
+        JsonArray p = get(o, "point").getAsJsonArray();
+        int metric = choose(Gens.Distance.METRICS, get(o, "metric").getAsString());
+        int x = p.get(0).getAsInt();
+        int y = p.get(1).getAsInt();
+        int z = p.get(2).getAsInt();
+        return this.one("dist" + metric + "," + x + "," + y + "," + z, new Gens.Distance(x, y, z, metric));
     }
 
     private Fn choice(float[] at, boolean range, Fn... of) {
@@ -323,7 +336,7 @@ public final class Fns {
             case "invert":
                 return this.unary(6, this.read(get(o, "argument")));
             case "shifted_noise":
-                return this.noise(id(get(o, "noise").getAsString()), get(o, "xz_scale").getAsDouble(), get(o, "y_scale").getAsDouble(),
+                return this.noise(ResourceIds.full(get(o, "noise").getAsString()), get(o, "xz_scale").getAsDouble(), get(o, "y_scale").getAsDouble(),
                         this.read(get(o, "shift_x")), this.read(get(o, "shift_y")), this.read(get(o, "shift_z")));
             case "y_clamped_gradient": {
                 Anchor from = Anchor.read(get(o, "from_y"));
@@ -339,7 +352,7 @@ public final class Fns {
                 Fn[] of = new Fn[wide.length + 1];
                 of[0] = this.read(get(o, "input"));
                 for (int i = 0; i < wide.length; i++) {
-                    of[i + 1] = this.binary(2, this.noise(id(get(o, "noise").getAsString()), 1.0D / wide[i], 1.0D / wide[i], zero, zero, zero),
+                    of[i + 1] = this.binary(2, this.noise(ResourceIds.full(get(o, "noise").getAsString()), 1.0D / wide[i], 1.0D / wide[i], zero, zero, zero),
                             this.constant((float) wide[i]));
                 }
                 return this.unary(0, this.choice(at, false, of));

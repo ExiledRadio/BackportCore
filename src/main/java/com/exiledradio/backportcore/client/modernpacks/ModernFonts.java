@@ -7,6 +7,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.IntPredicate;
 
 import javax.annotation.Nullable;
 
@@ -267,7 +268,7 @@ final class ModernFonts {
     }
 
     /** {@code glyph_sizes.bin}: start 0 and the right edge of each glyph the pack draws on {@code pages}, over {@code below}. */
-    byte[] glyphSizes(@Nullable byte[] below, java.util.function.IntPredicate pages) {
+    byte[] glyphSizes(@Nullable byte[] below, IntPredicate pages) {
         byte[] out = new byte[65536];
         if (below != null) {
             System.arraycopy(below, 0, out, 0, Math.min(below.length, out.length));

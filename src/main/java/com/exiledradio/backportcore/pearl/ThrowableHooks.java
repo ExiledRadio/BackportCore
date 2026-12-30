@@ -5,6 +5,11 @@ import com.exiledradio.backportcore.presentation.Presentation;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityEnderPearl;
+import net.minecraft.entity.item.EntityExpBottle;
+import net.minecraft.entity.projectile.EntityEgg;
+import net.minecraft.entity.projectile.EntityPotion;
+import net.minecraft.entity.projectile.EntitySnowball;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
@@ -132,9 +137,9 @@ public final class ThrowableHooks {
      *         charge, a 26.x {@code AbstractHurtingProjectile}, has its own motion.
      */
     public static boolean vanilla(EntityThrowable e) {
-        return e instanceof net.minecraft.entity.item.EntityEnderPearl || e instanceof net.minecraft.entity.projectile.EntitySnowball
-                || e instanceof net.minecraft.entity.projectile.EntityEgg || e instanceof net.minecraft.entity.projectile.EntityPotion
-                || e instanceof net.minecraft.entity.item.EntityExpBottle;
+        return e instanceof EntityEnderPearl || e instanceof EntitySnowball
+                || e instanceof EntityEgg || e instanceof EntityPotion
+                || e instanceof EntityExpBottle;
     }
 
     /** 26.x {@code handleFirstTickBubbleColumn}: a throwable starting in a bubble column is pushed before it moves. */
@@ -159,6 +164,7 @@ public final class ThrowableHooks {
             }
             return (Float) gravity.invoke(e);
         } catch (Exception ex) {
+            // Vanilla's gravity for whatever is thrown.
             return 0.03F;
         }
     }

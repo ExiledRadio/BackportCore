@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -91,7 +92,7 @@ final class Stats {
                 StatBase stat = egg == null ? null : "killed".equals(type) ? egg.killEntityStat : egg.entityKilledByStat;
                 value = stat == null ? 0 : player.getStatFile().readStat(stat);
             } else if ("mined".equals(type)) {
-                List<IBlockState> states = ModernPalette.legacyStates(full(id));
+                List<IBlockState> states = ModernPalette.legacyStates(ResourceIds.full(id));
                 if (states.isEmpty()) {
                     return ModernPredicates.unread("statistic mined " + id);
                 }
@@ -145,9 +146,5 @@ final class Stats {
             }
         }
         return b.toString();
-    }
-
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 }

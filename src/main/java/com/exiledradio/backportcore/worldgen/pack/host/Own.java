@@ -420,7 +420,8 @@ final class Own {
 
         @Override
         protected StructureStart getStructureStart(int x, int z) {
-            StructureStart start = lay(this.world, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), "mineshaft_mesa".equals(this.kind.at(x, z)), x, z);
+            StructureStart start = lay(this.world, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)),
+                    "mineshaft_mesa".equals(this.kind.at(x, z)), x, z);
             if (start.getComponents().isEmpty()) {
                 return start;
             }
@@ -742,7 +743,8 @@ final class Own {
             int bx = (x << 4) + 7;
             int bz = (z << 4) + 7;
             BlockPos at = new BlockPos(bx, starts.five(facing, bx, bz), bz);
-            StructureEndCityPieces.startHouseTower(world.getSaveHandler().getStructureTemplateManager(), at, Rotation.values()[facing], this.components, random);
+            StructureEndCityPieces.startHouseTower(world.getSaveHandler().getStructureTemplateManager(), at, Rotation.values()[facing], this.components,
+                    random);
             this.updateBoundingBox();
         }
 

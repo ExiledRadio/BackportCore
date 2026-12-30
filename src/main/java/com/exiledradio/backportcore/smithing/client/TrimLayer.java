@@ -13,8 +13,11 @@ import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.ForgeHooksClient;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import java.lang.reflect.Method;
 
 /**
  * Trims after another mod's own armor layer (a biped armor layer subclass, or Mo' Bends' own), which this mod cannot
@@ -78,8 +81,8 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
         }
     }
 
-    private static java.lang.reflect.Method hookMethod;
-    private static java.lang.reflect.Method visibleMethod;
+    private static Method hookMethod;
+    private static Method visibleMethod;
     private static boolean reflectFailed;
 
     /**
@@ -111,7 +114,7 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
         if (!reflectFailed) {
             try {
                 if (visibleMethod == null) {
-                    visibleMethod = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findMethod(LayerArmorBase.class,
+                    visibleMethod = ObfuscationReflectionHelper.findMethod(LayerArmorBase.class,
                             "func_188359_a", void.class, ModelBase.class, EntityEquipmentSlot.class);
                 }
                 visibleMethod.invoke(layer, model, slot);

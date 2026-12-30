@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.settings;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A slider that stops at a list of values spread evenly along it, so its scale can be finer at one end (the Biome
  * Weights page: hundredths below 0.25, quarters above 1). A value between two stops, typed in the config file, sits
@@ -16,7 +19,7 @@ public final class SliderStops {
      * @return every stop, ascending, each the exact decimal ({@code k / perUnit})
      */
     public static double[] of(double[] bounds, int[] perUnit) {
-        java.util.List<Double> out = new java.util.ArrayList<Double>();
+        List<Double> out = new ArrayList<Double>();
         out.add(bounds[0]);
         for (int part = 0; part < perUnit.length; part++) {
             long from = Math.round(bounds[part] * perUnit[part]);

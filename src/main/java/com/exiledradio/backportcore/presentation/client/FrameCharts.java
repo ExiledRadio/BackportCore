@@ -1,5 +1,15 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.opengl.GL11;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.command.tick.TickRateManager;
 import com.exiledradio.backportcore.command.tick.Ticks;
@@ -26,14 +36,6 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * 1.20.2's F3 + 2 and F3 + 1 ({@link VanillaRevisions#debugFrameCharts}; 26.3's {@code FpsDebugChart},
@@ -62,24 +64,28 @@ public final class FrameCharts {
     public static final int IDLE = 3;
     public static final DebugCharts.Samples TICKS = new DebugCharts.Samples(4);
 
-    private static final int TICK_METHOD_COLOR = -6745839;
-    private static final int TASK_COLOR = -4548257;
-    private static final int OTHER_COLOR = -10547572;
+    /** The pie chart's radius, and half the size of the area it takes. */
+    private static final float PIE_RADIUS = 105.0F;
+    private static final int PIE_HALF_WIDTH = 130;
+    private static final int PIE_HALF_HEIGHT = 62;
+    private static final int TICK_METHOD_COLOR = 0xFF991111;
+    private static final int TASK_COLOR = 0xFFBA995F;
+    private static final int OTHER_COLOR = 0xFF5F0E8C;
     private static final DecimalFormat PERCENT = new DecimalFormat("##0.00", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
     private static long tickStart = -1L;
     private static long lastTickStart = -1L;
     /** 26.3's {@code smoothedTickTimeMillis}, of the integrated server's {@code tick()}. */
-    public static volatile float smoothedTickMillis;
+    static volatile float smoothedTickMillis;
 
     private static Method displayDebugInfo;
     private static Field profilerName;
 
     /** For the client self-test: chart frames drawn, and pies drawn. */
-    public static volatile int frames;
-    public static volatile int pies;
+    private static volatile int frames;
+    private static volatile int pies;
     /** For the client self-test: the pie's last box (left, top, right, bottom). */
-    public static volatile int[] lastPie;
+    private static volatile int[] lastPie;
 
     private FrameCharts() {
     }
@@ -257,7 +263,7 @@ public final class FrameCharts {
             hLine(left, left + width - 1, bottom - 30, -1);
             int limit = Minecraft.getMinecraft().gameSettings.limitFramerate;
             if (limit > 0 && limit <= 250) {
-                hLine(left, left + width - 1, bottom - DebugCharts.fpsHeight(1.0E9 / limit) - 1, -16711681);
+                hLine(left, left + width - 1, bottom - DebugCharts.fpsHeight(1.0E9 / limit) - 1, 0xFF00FFFF);
             }
         }
     }
@@ -299,11 +305,11 @@ public final class FrameCharts {
         }
         Profiler.Result node = list.remove(0);
         ScaledResolution res = new ScaledResolution(mc);
-        GlStateManager.clear(256);
-        GlStateManager.matrixMode(5889);
+        GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, res.getScaledWidth_double(), res.getScaledHeight_double(), 0.0D, 1000.0D, 3000.0D);
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.loadIdentity();
         GlStateManager.translate(0.0F, 0.0F, -2000.0F);
         int[] scaled = DebugScale.begin(mc);
@@ -333,19 +339,19 @@ public final class FrameCharts {
             }
             return (String) profilerName.get(mc);
         } catch (Exception e) {
-            return "root";
+            return "root"; // another mod changed the field: the chart shows the whole tick
         }
     }
 
     /** 26.3's {@code ProfilerPieChart.extractRenderState} with {@code GuiProfilerChartRenderer}'s pie. */
     static void drawPie(FontRenderer font, Profiler.Result node, List<Profiler.Result> list, int width, int height, int bottomOffset) {
-        int centerX = width - 130 - 10;
-        int left = centerX - 130;
-        int right = centerX + 130;
+        int centerX = width - PIE_HALF_WIDTH - 10;
+        int left = centerX - PIE_HALF_WIDTH;
+        int right = centerX + PIE_HALF_WIDTH;
         int textHeight = list.size() * 9;
         int bottom = height - bottomOffset - 5;
         int textTop = bottom - textHeight;
-        int centerY = textTop - 62 - 5;
+        int centerY = textTop - PIE_HALF_HEIGHT - 5;
         String total = PERCENT.format(node.totalUsePercentage) + "%";
         int totalWidth = font.getStringWidth(total);
         int zeroWidth = font.getStringWidth("[0] ");
@@ -356,7 +362,7 @@ public final class FrameCharts {
             name = "root";
         }
         List<String> nameLines = splitName(font, name, topWidth, topWidth - 10);
-        int nameTop = centerY - 62 - (nameLines.size() - 1) * 9;
+        int nameTop = centerY - PIE_HALF_HEIGHT - (nameLines.size() - 1) * 9;
         Gui.drawRect(left - 5, nameTop - 5, right + 5, bottom + 5, DebugCharts.BACKGROUND);
         lastPie = new int[] {left - 5, nameTop - 5, right + 5, bottom + 5};
         pie(list, centerX, centerY);
@@ -399,21 +405,21 @@ public final class FrameCharts {
             int red = color >> 16 & 255;
             int green = color >> 8 & 255;
             int blue = color & 255;
-            b.begin(6, DefaultVertexFormats.POSITION_COLOR);
+            b.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION_COLOR);
             b.pos(cx, cy, 0.0).color(red, green, blue, 255).endVertex();
             for (int j = steps; j >= 0; j--) {
                 float dir = (float) ((current + slice * j / steps) * (Math.PI * 2) / 100.0);
-                b.pos(cx + MathHelper.sin(dir) * 105.0F, cy + MathHelper.cos(dir) * 105.0F * 0.5F, 0.0).color(red, green, blue, 255).endVertex();
+                b.pos(cx + MathHelper.sin(dir) * PIE_RADIUS, cy + MathHelper.cos(dir) * PIE_RADIUS * 0.5F, 0.0).color(red, green, blue, 255).endVertex();
             }
             tessellator.draw();
-            b.begin(7, DefaultVertexFormats.POSITION_COLOR);
+            b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
             for (int j = steps; j > 0; j--) {
                 float d0 = (float) ((current + slice * j / steps) * (Math.PI * 2) / 100.0);
-                float x0 = MathHelper.sin(d0) * 105.0F;
-                float y0 = MathHelper.cos(d0) * 105.0F * 0.5F;
+                float x0 = MathHelper.sin(d0) * PIE_RADIUS;
+                float y0 = MathHelper.cos(d0) * PIE_RADIUS * 0.5F;
                 float d1 = (float) ((current + slice * (j - 1) / steps) * (Math.PI * 2) / 100.0);
-                float x1 = MathHelper.sin(d1) * 105.0F;
-                float y1 = MathHelper.cos(d1) * 105.0F * 0.5F;
+                float x1 = MathHelper.sin(d1) * PIE_RADIUS;
+                float y1 = MathHelper.cos(d1) * PIE_RADIUS * 0.5F;
                 if (!((y0 + y1) / 2.0F < 0.0F)) {
                     b.pos(cx + x0, cy + y0, 0.0).color(red >> 1, green >> 1, blue >> 1, 255).endVertex();
                     b.pos(cx + x0, cy + y0 + 10.0F, 0.0).color(red >> 1, green >> 1, blue >> 1, 255).endVertex();
@@ -456,5 +462,20 @@ public final class FrameCharts {
             lines.add(name);
         }
         return lines;
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #pies}. */
+    public static int piesForTests() {
+        return pies;
+    }
+
+    /** For Core's self-tests: {@link #lastPie}. */
+    public static int[] lastPieForTests() {
+        return lastPie;
     }
 }

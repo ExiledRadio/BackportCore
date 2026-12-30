@@ -7,6 +7,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityFireball;
 import net.minecraft.entity.projectile.EntityPotion;
+import net.minecraft.entity.projectile.EntitySmallFireball;
 import net.minecraft.init.PotionTypes;
 import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.EnumFacing;
@@ -58,7 +59,7 @@ public final class CampfireEvents {
         EntityFireball ball = event.getFireball();
         RayTraceResult hit = event.getRayTraceResult();
         if (ball.world.isRemote || hit.typeOfHit != RayTraceResult.Type.BLOCK
-                || !(ball instanceof net.minecraft.entity.projectile.EntitySmallFireball)) {
+                || !(ball instanceof EntitySmallFireball)) {
             return;
         }
         if (!(ball.shootingEntity instanceof EntityPlayer)

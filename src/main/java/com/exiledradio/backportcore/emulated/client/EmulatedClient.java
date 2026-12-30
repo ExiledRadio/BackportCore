@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.block.statemap.StateMapperBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -20,8 +21,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * Phase 8's client side: the display entities' renderer, the light item's model (one per level), and the light block
- * targetable while the player holds a light item.
+ * The client side of {@link com.exiledradio.backportcore.emulated.EmulatedContent}: the display entities' renderer, the
+ * light item's model (one per level), and the light block targetable while the player holds a light item.
  *
  * @since 1.9.0
  */
@@ -37,11 +38,11 @@ public final class EmulatedClient {
         RenderingRegistry.registerEntityRenderingHandler(EntityDisplay.BlockDisplay.class, RenderDisplay::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityDisplay.ItemDisplay.class, RenderDisplay::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityDisplay.TextDisplay.class, RenderDisplay::new);
-        BlockModernLight.targetable = () -> {
+        BlockModernLight.setTargetable(() -> {
             EntityPlayer p = Minecraft.getMinecraft().player;
             Item light = EmulatedContent.lightItem();
             return p != null && light != null && (p.getHeldItemMainhand().getItem() == light || p.getHeldItemOffhand().getItem() == light);
-        };
+        });
     }
 
     @SubscribeEvent
@@ -52,7 +53,7 @@ public final class EmulatedClient {
         }
         for (int level = 0; level < 16; level++) {
             ModelLoader.setCustomModelResourceLocation(item, level, new ModelResourceLocation(
-                    new net.minecraft.util.ResourceLocation(BackportCore.MOD_ID, String.format("light_%02d", level)), "inventory"));
+                    new ResourceLocation(BackportCore.MOD_ID, String.format("light_%02d", level)), "inventory"));
         }
         // Never drawn: one blockstate variant for every level.
         ModelLoader.setCustomStateMapper(EmulatedContent.light(), new StateMapperBase() {

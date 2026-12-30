@@ -1,25 +1,46 @@
 package com.exiledradio.backportcore.mcfunction.nbt;
 
+import com.exiledradio.backportcore.boat.BoatLeash;
+import com.exiledradio.backportcore.boat.Boats;
+import com.exiledradio.backportcore.datapack.component.AttributeComponents;
 import com.exiledradio.backportcore.mcfunction.cmd.WorldCommands;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernExport;
+import com.exiledradio.backportcore.structure.ModernNbt;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.supply.tile.ModernTileData;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ResourceIds;
+import com.exiledradio.backportcore.worn.AnimalGear;
+import com.mojang.authlib.GameProfile;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagDouble;
 import net.minecraft.nbt.NBTTagIntArray;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.potion.Potion;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 
 import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -61,7 +82,7 @@ final class EntityFields {
     private static final String CARRIED = "CarriedVillager";
     private static final String ZOMBIE_DATA = "backportcore:VillagerData";
     /** Village &amp; Pillage Backport's compound of a raider, and its fields. */
-    private static final String RAIDER = "villagerbackport";
+    private static final String RAIDER = ModIds.VILLAGE_AND_PILLAGE;
     /** Nether Update Backport's anger of zombified piglins, wolves, endermen and polar bears ({@code AngerTime}, {@code AngryAt}). */
     private static final String ANGER = "netherupdatebackport:anger";
     private static final String[][] RAID = {{"RaidId", "RaidId"}, {"Wave", "RaidWave"}, {"PatrolLeader", "RaidLeader"}};
@@ -80,6 +101,61 @@ final class EntityFields {
 
     static void toLegacy(NBTTagCompound modern, NBTTagCompound out) {
         NBTTagCompound forge = out.getCompoundTag("ForgeData");
+        tablesToLegacy(modern, out);
+        forgeToLegacy(modern, forge);
+        if (modern.getIntArray("home_pos").length == 3 && modern.hasKey("home_radius", 99)) {
+            forge.setIntArray(EntityExtras.HOME, modern.getIntArray("home_pos"));
+        }
+        trader(modern, out, forge);
+        if (modern.getInteger("TicksFrozen") > 0) {
+            NBTTagCompound freeze = forge.getCompoundTag(FREEZE);
+            freeze.setInteger("Ticks", modern.getInteger("TicksFrozen"));
+            forge.setTag(FREEZE, freeze);
+        }
+        leash(modern, out);
+        for (String key : new String[] {"LootTable", "DeathLootTable"}) {
+            if (modern.hasKey(key, 8)) {
+                out.setString(key, ModernPalette.lootTable(modern.getString(key)));
+            }
+        }
+        kindToLegacy(modern, out, forge);
+        stew(modern, forge);
+        trustedToLegacy(modern, out);
+        angerToLegacy(modern, out);
+        if (modern.getBoolean("FromBucket") && ResourceIds.of(modern.getString("id")).getPath().equals("tadpole")) {
+            out.setBoolean("PersistenceRequired", true); // all it does to one
+        }
+        if (modern.hasKey("ChestedHorse", 99) && modern.hasKey("Items", 9)) {
+            // Today's slots start at the chest; 1.12.2's after the saddle and armor.
+            NBTTagList items = out.getTagList("Items", 10);
+            for (int i = 0; i < items.tagCount(); i++) {
+                items.getCompoundTagAt(i).setByte("Slot", (byte) (items.getCompoundTagAt(i).getByte("Slot") + 2));
+            }
+        }
+        animalGearToLegacy(modern, out);
+        potion(modern, out);
+        if (modern.hasKey("item", 10) && "minecraft:trident".equals(
+                ResourceIds.of(modern.getCompoundTag("item").getString("id")).toString())) {
+            out.setTag("Trident", item(modern.getCompoundTag("item"))); // Update Aquatic Backport's, thrown
+        }
+        if (modern.hasKey("LastOutput")) {
+            out.setString("LastOutput", Texts.toJson(Texts.ofNbt(modern.getTag("LastOutput"))));
+        }
+        if (modern.hasKey("SpawnData", 10) || modern.hasKey("SpawnPotentials", 9)) {
+            for (String key : new String[] {"SpawnData", "SpawnPotentials"}) {
+                if (modern.hasKey(key)) {
+                    out.setTag(key, modern.getTag(key).copy());
+                }
+            }
+            ModernTileData.spawner(out);
+        }
+        if (!forge.isEmpty()) {
+            out.setTag("ForgeData", forge);
+        }
+    }
+
+    /** The fields of the tables above that both games keep in the entity itself. */
+    private static void tablesToLegacy(NBTTagCompound modern, NBTTagCompound out) {
         for (String[] n : NUMBERS) {
             if (modern.hasKey(n[0], 99)) {
                 for (int i = 1; i < n.length; i++) {
@@ -119,6 +195,10 @@ final class EntityFields {
         if (modern.hasKey("DisplayState", 10)) {
             out.setBoolean("CustomDisplayTile", true);
         }
+    }
+
+    /** What the backports keep in Forge's data: the tables, raids, clocks and a stray's conversion. */
+    private static void forgeToLegacy(NBTTagCompound modern, NBTTagCompound forge) {
         for (String[] n : FORGE) {
             if (modern.hasKey(n[0])) {
                 forge.setTag(n[1], modern.getTag(n[0]).copy());
@@ -151,23 +231,12 @@ final class EntityFields {
                 forge.setTag(FREEZE, freeze);
             }
         }
-        if (modern.getIntArray("home_pos").length == 3 && modern.hasKey("home_radius", 99)) {
-            forge.setIntArray(EntityExtras.HOME, modern.getIntArray("home_pos"));
-        }
-        trader(modern, out, forge);
-        if (modern.getInteger("TicksFrozen") > 0) {
-            NBTTagCompound freeze = forge.getCompoundTag(FREEZE);
-            freeze.setInteger("Ticks", modern.getInteger("TicksFrozen"));
-            forge.setTag(FREEZE, freeze);
-        }
-        leash(modern, out);
-        for (String key : new String[] {"LootTable", "DeathLootTable"}) {
-            if (modern.hasKey(key, 8)) {
-                out.setString(key, ModernPalette.lootTable(modern.getString(key)));
-            }
-        }
+    }
+
+    /** A cat's {@code variant} and a mooshroom's {@code Type}. */
+    private static void kindToLegacy(NBTTagCompound modern, NBTTagCompound out, NBTTagCompound forge) {
         if (modern.hasKey("variant", 8)) {
-            String v = com.exiledradio.backportcore.util.ResourceIds.of(modern.getString("variant")).toString();
+            String v = ResourceIds.of(modern.getString("variant")).toString();
             for (int i = 0; i < CATS.length; i++) {
                 if (("minecraft:" + CATS[i]).equals(v)) {
                     out.setInteger("CatType", i);
@@ -177,18 +246,25 @@ final class EntityFields {
         if (modern.hasKey("Type", 8) && ("brown".equals(modern.getString("Type")) || "red".equals(modern.getString("Type")))) {
             forge.setBoolean(BROWN, "brown".equals(modern.getString("Type")));
         }
-        stew(modern, forge);
+    }
+
+    /** Whom a fox trusts. */
+    private static void trustedToLegacy(NBTTagCompound modern, NBTTagCompound out) {
         if (modern.hasKey("Trusted", 9)) {
             NBTTagList trusted = new NBTTagList();
             NBTTagList in = modern.getTagList("Trusted", 11);
             for (int i = 0; i < in.tagCount(); i++) {
                 UUID id = uuid(in.getIntArrayAt(i));
                 if (id != null) {
-                    trusted.appendTag(net.minecraft.nbt.NBTUtil.createUUIDTag(id));
+                    trusted.appendTag(NBTUtil.createUUIDTag(id));
                 }
             }
             out.setTag("TrustedUUIDs", trusted);
         }
+    }
+
+    /** At whom it is angry and for how long. */
+    private static void angerToLegacy(NBTTagCompound modern, NBTTagCompound out) {
         if (modern.hasKey("anger_end_time", 99)) {
             out.setInteger("AngerTime", (int) Math.max(0, Math.min(Integer.MAX_VALUE, modern.getLong("anger_end_time") - time())));
         }
@@ -209,16 +285,10 @@ final class EntityFields {
             caps.setTag(ANGER, anger);
             out.setTag("ForgeCaps", caps);
         }
-        if (modern.getBoolean("FromBucket") && ResourceIds.of(modern.getString("id")).getPath().equals("tadpole")) {
-            out.setBoolean("PersistenceRequired", true); // all it does to one
-        }
-        if (modern.hasKey("ChestedHorse", 99) && modern.hasKey("Items", 9)) {
-            // Today's slots start at the chest; 1.12.2's after the saddle and armor.
-            NBTTagList items = out.getTagList("Items", 10);
-            for (int i = 0; i < items.tagCount(); i++) {
-                items.getCompoundTagAt(i).setByte("Slot", (byte) (items.getCompoundTagAt(i).getByte("Slot") + 2));
-            }
-        }
+    }
+
+    /** {@code equipment}'s {@code body} and {@code saddle}. */
+    private static void animalGearToLegacy(NBTTagCompound modern, NBTTagCompound out) {
         if (modern.hasKey("equipment", 10)) {
             NBTTagCompound worn = modern.getCompoundTag("equipment");
             if (worn.hasKey("body", 10)) {
@@ -226,34 +296,15 @@ final class EntityFields {
                 for (String key : new String[] {"ArmorItem", "DecorItem", "body_armor_item"}) {
                     out.setTag(key, body.copy());
                 }
-                com.exiledradio.backportcore.worn.AnimalGear.save(out, "body", body, chance(modern, "body"));
+                AnimalGear.save(out, "body", body, chance(modern, "body"));
             }
             if (worn.hasKey("saddle", 10)) {
                 NBTTagCompound saddle = item(worn.getCompoundTag("saddle"));
                 out.setTag("SaddleItem", saddle.copy());
                 out.setTag("saddle", saddle);
                 out.setBoolean("Saddle", !saddle.isEmpty());
-                com.exiledradio.backportcore.worn.AnimalGear.save(out, "saddle", saddle, chance(modern, "saddle"));
+                AnimalGear.save(out, "saddle", saddle, chance(modern, "saddle"));
             }
-        }
-        potion(modern, out);
-        if (modern.hasKey("item", 10) && "minecraft:trident".equals(
-                ResourceIds.of(modern.getCompoundTag("item").getString("id")).toString())) {
-            out.setTag("Trident", item(modern.getCompoundTag("item"))); // Update Aquatic Backport's, thrown
-        }
-        if (modern.hasKey("LastOutput")) {
-            out.setString("LastOutput", Texts.toJson(Texts.ofNbt(modern.getTag("LastOutput"))));
-        }
-        if (modern.hasKey("SpawnData", 10) || modern.hasKey("SpawnPotentials", 9)) {
-            for (String key : new String[] {"SpawnData", "SpawnPotentials"}) {
-                if (modern.hasKey(key)) {
-                    out.setTag(key, modern.getTag(key).copy());
-                }
-            }
-            ModernTileData.spawner(out);
-        }
-        if (!forge.isEmpty()) {
-            out.setTag("ForgeData", forge);
         }
     }
 
@@ -334,7 +385,7 @@ final class EntityFields {
     }
 
     private static long time() {
-        net.minecraft.world.WorldServer world = DimensionManager.getWorld(0);
+        WorldServer world = DimensionManager.getWorld(0);
         return world == null ? 0L : world.getTotalWorldTime();
     }
 
@@ -384,29 +435,29 @@ final class EntityFields {
         byId(modern, out, leash);
     }
 
-    private static final java.util.Set<String> FIREBALLS = new java.util.HashSet<String>(java.util.Arrays.asList(
+    private static final Set<String> FIREBALLS = new HashSet<String>(Arrays.asList(
             "fireball", "small_fireball", "dragon_fireball", "wither_skull"));
 
     /** Null for a player this server never saw. */
     private static String playerName(UUID id) {
-        net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (server == null) {
             return null;
         }
-        net.minecraft.entity.player.EntityPlayerMP online = server.getPlayerList().getPlayerByUUID(id);
-        com.mojang.authlib.GameProfile known = online != null ? online.getGameProfile() : server.getPlayerProfileCache().getProfileByUUID(id);
+        EntityPlayerMP online = server.getPlayerList().getPlayerByUUID(id);
+        GameProfile known = online != null ? online.getGameProfile() : server.getPlayerProfileCache().getProfileByUUID(id);
         return known == null ? null : known.getName();
     }
 
     /** What today's id alone says: a boat's wood, which potion is thrown. Fireballs need their way and push here, or they go at once. */
     private static void byId(NBTTagCompound modern, NBTTagCompound out, NBTTagCompound leash) {
         String id = modern.hasKey("id", 8) ? ResourceIds.of(modern.getString("id")).toString() : "";
-        String[] boat = com.exiledradio.backportcore.boat.Boats.ofToday(id);
+        String[] boat = Boats.ofToday(id);
         if (boat != null) {
             out.setString(boat[0].equals("minecraft:boat") ? "Type" : "Wood", boat[1]);
             if (leash != null) {
                 NBTTagCompound forge = out.getCompoundTag("ForgeData");
-                forge.setTag(com.exiledradio.backportcore.boat.BoatLeash.KEY, leash.copy());
+                forge.setTag(BoatLeash.KEY, leash.copy());
                 out.setTag("ForgeData", forge);
             }
         } else if ((id.equals("minecraft:splash_potion") || id.equals("minecraft:lingering_potion")) && !modern.hasKey("Item", 10)) {
@@ -443,8 +494,8 @@ final class EntityFields {
             NBTTagList direction = new NBTTagList();
             NBTTagList power = new NBTTagList();
             for (double d : new double[] {x, y, z}) {
-                direction.appendTag(new net.minecraft.nbt.NBTTagDouble(d));
-                power.appendTag(new net.minecraft.nbt.NBTTagDouble(d * push));
+                direction.appendTag(new NBTTagDouble(d));
+                power.appendTag(new NBTTagDouble(d * push));
             }
             out.setTag("direction", direction);
             out.setTag("power", power);
@@ -456,10 +507,10 @@ final class EntityFields {
         NBTTagList effects = modern.getTagList("stew_effects", 10);
         if (effects.tagCount() > 0) {
             NBTTagCompound fx = effects.getCompoundTagAt(0);
-            net.minecraft.potion.Potion p = net.minecraft.potion.Potion.REGISTRY.getObject(
-                    com.exiledradio.backportcore.util.ResourceIds.of(fx.getString("id")));
+            Potion p = Potion.REGISTRY.getObject(
+                    ResourceIds.of(fx.getString("id")));
             if (p != null) {
-                forge.setInteger(STEW, net.minecraft.potion.Potion.getIdFromPotion(p));
+                forge.setInteger(STEW, Potion.getIdFromPotion(p));
                 forge.setInteger(STEW_TIME, fx.hasKey("duration", 99) ? fx.getInteger("duration") : 160);
             }
         }
@@ -492,7 +543,7 @@ final class EntityFields {
         }
         if (modern.hasKey("custom_particle", 10)) {
             EnumParticleTypes type = WorldCommands.particleType(
-                    com.exiledradio.backportcore.util.ResourceIds.of(modern.getCompoundTag("custom_particle").getString("type")).getPath());
+                    ResourceIds.of(modern.getCompoundTag("custom_particle").getString("type")).getPath());
             if (type != null) {
                 out.setString("Particle", type.getParticleName());
             }
@@ -505,12 +556,12 @@ final class EntityFields {
         for (int i = 0; i < modern.tagCount(); i++) {
             NBTTagCompound m = modern.getCompoundTagAt(i);
             NBTTagCompound l = new NBTTagCompound();
-            String id = com.exiledradio.backportcore.util.ResourceIds.of(m.getString("id")).toString();
+            String id = ResourceIds.of(m.getString("id")).toString();
             l.setString("Name", id);
             l.setDouble("Amount", m.getDouble("amount"));
-            int op = java.util.Arrays.asList(OPERATIONS).indexOf(m.getString("operation"));
+            int op = Arrays.asList(OPERATIONS).indexOf(m.getString("operation"));
             l.setInteger("Operation", Math.max(0, op));
-            l.setUniqueId("UUID", UUID.nameUUIDFromBytes(id.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            l.setUniqueId("UUID", UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)));
             out.appendTag(l);
         }
         return out;
@@ -520,6 +571,85 @@ final class EntityFields {
 
     static void toModern(NBTTagCompound raw, NBTTagCompound out) {
         NBTTagCompound forge = raw.getCompoundTag("ForgeData");
+        tablesToModern(raw, out);
+        forgeToModern(raw, forge, out);
+        if (forge.hasKey(EntityExtras.HOME_RADIUS) && forge.hasKey(EntityExtras.HOME, 11)) {
+            out.setTag("home_pos", forge.getTag(EntityExtras.HOME).copy());
+        }
+        traderView(raw, forge, out);
+        if (raw.hasKey("ChestedHorse", 99) && raw.hasKey("Items", 9)) {
+            NBTTagList items = out.getTagList("Items", 10);
+            for (int i = 0; i < items.tagCount(); i++) {
+                items.getCompoundTagAt(i).setByte("Slot", (byte) (items.getCompoundTagAt(i).getByte("Slot") - 2));
+            }
+        }
+        if (raw.hasKey("Trident", 10)) {
+            out.setTag("item", EntityNbt.itemToModern(raw.getCompoundTag("Trident")));
+        }
+        spawnerToModern(raw, out);
+        if (forge.hasKey(RAIDER, 10)) {
+            for (String[] n : RAID) {
+                if (forge.getCompoundTag(RAIDER).hasKey(n[1], 99)) {
+                    out.setTag(n[0], forge.getCompoundTag(RAIDER).getTag(n[1]).copy());
+                }
+            }
+        }
+        if (forge.hasKey(FREEZE, 10)) {
+            out.setInteger("TicksFrozen", forge.getCompoundTag(FREEZE).getInteger("Ticks"));
+        }
+        angerToModern(raw, out);
+        dropperToModern(raw, out);
+        if (raw.hasKey("Potion", 10)) {
+            out.setTag("Item", EntityNbt.itemToModern(raw.getCompoundTag("Potion")));
+        }
+        if (raw.hasKey("power", 9) && raw.hasKey("direction", 9)) {
+            NBTTagList power = raw.getTagList("power", 6);
+            out.setDouble("acceleration_power", Math.sqrt(power.getDoubleAt(0) * power.getDoubleAt(0)
+                    + power.getDoubleAt(1) * power.getDoubleAt(1) + power.getDoubleAt(2) * power.getDoubleAt(2)));
+        }
+        leashToModern(raw, forge, out);
+        for (String key : new String[] {"LootTable", "DeathLootTable"}) {
+            if (raw.hasKey(key, 8)) {
+                out.setString(key, ModernPalette.modernLootTable(raw.getString(key)));
+            }
+        }
+        if (raw.hasKey("CatType", 99) && raw.hasKey("CollarColor", 99)) {
+            int cat = raw.getInteger("CatType");
+            out.setString("variant", "minecraft:" + CATS[cat < 0 || cat >= CATS.length ? 0 : cat]);
+        }
+        if (forge.hasKey(BROWN)) {
+            out.setString("Type", forge.getBoolean(BROWN) ? "brown" : "red");
+        }
+        stewToModern(forge, out);
+        if (raw.hasKey("TrustedUUIDs", 9)) {
+            NBTTagList trusted = new NBTTagList();
+            NBTTagList in = raw.getTagList("TrustedUUIDs", 10);
+            for (int i = 0; i < in.tagCount(); i++) {
+                trusted.appendTag(Snbt.uuidTag(NBTUtil.getUUIDFromTag(in.getCompoundTagAt(i))));
+            }
+            out.setTag("Trusted", trusted);
+        }
+        if (raw.hasKey("AngerTime", 99)) {
+            out.setLong("anger_end_time", raw.getInteger("AngerTime") <= 0 ? -1L : time() + raw.getInteger("AngerTime"));
+        }
+        if (raw.hasKey("Attributes", 9)) {
+            attributes(raw.getTagList("Attributes", 10), out);
+        }
+        if (raw.hasKey("ArmorDropChances", 9) && raw.hasKey("HandDropChances", 9)) {
+            NBTTagCompound chances = new NBTTagCompound();
+            chances(raw.getTagList("ArmorDropChances", 5), chances, "feet", "legs", "chest", "head");
+            chances(raw.getTagList("HandDropChances", 5), chances, "mainhand", "offhand");
+            out.setTag("drop_chances", chances);
+        }
+        gear(raw, out);
+        cloud(raw, out);
+        if (raw.hasKey("LastOutput", 8)) {
+            out.setTag("LastOutput", Texts.ofLegacy(Texts.parse(raw.getString("LastOutput")).getFormattedText().replaceAll("§r$", "")));
+        }
+    }
+
+    /** The fields of the tables above that both games keep in the entity itself. */
+    private static void tablesToModern(NBTTagCompound raw, NBTTagCompound out) {
         for (String[] n : NUMBERS) {
             for (int i = 1; i < n.length; i++) {
                 if (raw.hasKey(n[i], 99) && !out.hasKey(n[0])) {
@@ -552,11 +682,15 @@ final class EntityFields {
         for (String[] n : STATES) {
             if (raw.hasKey(n[1]) && !out.hasKey(n[0]) && (!"DisplayState".equals(n[0]) || raw.getBoolean("CustomDisplayTile"))) {
                 Block b = raw.hasKey(n[1], 8) ? Block.getBlockFromName(raw.getString(n[1])) : Block.getBlockById(raw.getInteger(n[1]));
-                if (b != null && (b != net.minecraft.init.Blocks.AIR || "BlockState".equals(n[0]))) {
+                if (b != null && (b != Blocks.AIR || "BlockState".equals(n[0]))) {
                     out.setTag(n[0], state(b.getStateFromMeta(raw.getInteger(n[2]) & 15)));
                 }
             }
         }
+    }
+
+    /** What the backports keep in Forge's data: the table, clocks and a stray's conversion. */
+    private static void forgeToModern(NBTTagCompound raw, NBTTagCompound forge, NBTTagCompound out) {
         for (String[] n : FORGE) {
             if (forge.hasKey(n[1])) {
                 out.setTag(n[0], forge.getTag(n[1]).copy());
@@ -578,19 +712,10 @@ final class EntityFields {
         if (forge.getCompoundTag(FREEZE).hasKey("Convert", 99)) {
             out.setInteger("StrayConversionTime", forge.getCompoundTag(FREEZE).getInteger("Convert"));
         }
-        if (forge.hasKey(EntityExtras.HOME_RADIUS) && forge.hasKey(EntityExtras.HOME, 11)) {
-            out.setTag("home_pos", forge.getTag(EntityExtras.HOME).copy());
-        }
-        traderView(raw, forge, out);
-        if (raw.hasKey("ChestedHorse", 99) && raw.hasKey("Items", 9)) {
-            NBTTagList items = out.getTagList("Items", 10);
-            for (int i = 0; i < items.tagCount(); i++) {
-                items.getCompoundTagAt(i).setByte("Slot", (byte) (items.getCompoundTagAt(i).getByte("Slot") - 2));
-            }
-        }
-        if (raw.hasKey("Trident", 10)) {
-            out.setTag("item", EntityNbt.itemToModern(raw.getCompoundTag("Trident")));
-        }
+    }
+
+    /** A spawner minecart's mobs. */
+    private static void spawnerToModern(NBTTagCompound raw, NBTTagCompound out) {
         if (raw.hasKey("SpawnData", 10) || raw.hasKey("SpawnPotentials", 9)) {
             NBTTagCompound spawner = new NBTTagCompound();
             for (String key : new String[] {"SpawnData", "SpawnPotentials"}) {
@@ -598,22 +723,16 @@ final class EntityFields {
                     spawner.setTag(key, raw.getTag(key).copy());
                 }
             }
-            com.exiledradio.backportcore.structure.ModernNbt.spawner(spawner);
+            ModernNbt.spawner(spawner);
             out.merge(spawner);
             if (spawner.hasKey("SpawnData")) {
                 out.setTag("SpawnData", spawner.getTag("SpawnData"));
             }
         }
-        if (forge.hasKey(RAIDER, 10)) {
-            for (String[] n : RAID) {
-                if (forge.getCompoundTag(RAIDER).hasKey(n[1], 99)) {
-                    out.setTag(n[0], forge.getCompoundTag(RAIDER).getTag(n[1]).copy());
-                }
-            }
-        }
-        if (forge.hasKey(FREEZE, 10)) {
-            out.setInteger("TicksFrozen", forge.getCompoundTag(FREEZE).getInteger("Ticks"));
-        }
+    }
+
+    /** At whom it is angry and until when. */
+    private static void angerToModern(NBTTagCompound raw, NBTTagCompound out) {
         NBTTagCompound anger = raw.getCompoundTag("ForgeCaps").getCompoundTag(ANGER);
         if (anger.hasKey("AngerTime", 99)) {
             int left = anger.getInteger("AngerTime");
@@ -633,25 +752,25 @@ final class EntityFields {
                 }
             }
         }
+    }
+
+    /** An item's {@code Owner} and {@code Thrower}: names in 1.12.2, ids today. */
+    private static void dropperToModern(NBTTagCompound raw, NBTTagCompound out) {
         if (raw.hasKey("PickupDelay", 99)) {
-            net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+            MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
             for (String key : new String[] {"Owner", "Thrower"}) {
-                net.minecraft.entity.player.EntityPlayerMP player = server == null || raw.getString(key).isEmpty() ? null
+                EntityPlayerMP player = server == null || raw.getString(key).isEmpty() ? null
                         : server.getPlayerList().getPlayerByUsername(raw.getString(key));
                 if (player != null) {
                     out.setTag(key, Snbt.uuidTag(player.getUniqueID()));
                 }
             }
         }
-        if (raw.hasKey("Potion", 10)) {
-            out.setTag("Item", EntityNbt.itemToModern(raw.getCompoundTag("Potion")));
-        }
-        if (raw.hasKey("power", 9) && raw.hasKey("direction", 9)) {
-            NBTTagList power = raw.getTagList("power", 6);
-            out.setDouble("acceleration_power", Math.sqrt(power.getDoubleAt(0) * power.getDoubleAt(0)
-                    + power.getDoubleAt(1) * power.getDoubleAt(1) + power.getDoubleAt(2) * power.getDoubleAt(2)));
-        }
-        String lead = forge.hasKey(com.exiledradio.backportcore.boat.BoatLeash.KEY, 10) ? com.exiledradio.backportcore.boat.BoatLeash.KEY : EntityExtras.LEASH;
+    }
+
+    /** What it is tied to. */
+    private static void leashToModern(NBTTagCompound raw, NBTTagCompound forge, NBTTagCompound out) {
+        String lead = forge.hasKey(BoatLeash.KEY, 10) ? BoatLeash.KEY : EntityExtras.LEASH;
         boolean tied = forge.hasKey(lead, 10) && !raw.hasKey("Leash");
         if (raw.getBoolean("Leashed") && raw.hasKey("Leash", 10) || tied) {
             NBTTagCompound leash = tied ? forge.getCompoundTag(lead) : raw.getCompoundTag("Leash");
@@ -663,20 +782,12 @@ final class EntityFields {
                 out.setTag("leash", position(leash));
             }
         }
-        for (String key : new String[] {"LootTable", "DeathLootTable"}) {
-            if (raw.hasKey(key, 8)) {
-                out.setString(key, ModernPalette.modernLootTable(raw.getString(key)));
-            }
-        }
-        if (raw.hasKey("CatType", 99) && raw.hasKey("CollarColor", 99)) {
-            int cat = raw.getInteger("CatType");
-            out.setString("variant", "minecraft:" + CATS[cat < 0 || cat >= CATS.length ? 0 : cat]);
-        }
-        if (forge.hasKey(BROWN)) {
-            out.setString("Type", forge.getBoolean(BROWN) ? "brown" : "red");
-        }
+    }
+
+    /** The stew a brown mooshroom gives next. */
+    private static void stewToModern(NBTTagCompound forge, NBTTagCompound out) {
         if (forge.hasKey(STEW, 99)) {
-            net.minecraft.potion.Potion p = net.minecraft.potion.Potion.getPotionById(forge.getInteger(STEW));
+            Potion p = Potion.getPotionById(forge.getInteger(STEW));
             if (p != null) {
                 NBTTagCompound fx = new NBTTagCompound();
                 fx.setString("id", String.valueOf(p.getRegistryName()));
@@ -685,31 +796,6 @@ final class EntityFields {
                 effects.appendTag(fx);
                 out.setTag("stew_effects", effects);
             }
-        }
-        if (raw.hasKey("TrustedUUIDs", 9)) {
-            NBTTagList trusted = new NBTTagList();
-            NBTTagList in = raw.getTagList("TrustedUUIDs", 10);
-            for (int i = 0; i < in.tagCount(); i++) {
-                trusted.appendTag(Snbt.uuidTag(net.minecraft.nbt.NBTUtil.getUUIDFromTag(in.getCompoundTagAt(i))));
-            }
-            out.setTag("Trusted", trusted);
-        }
-        if (raw.hasKey("AngerTime", 99)) {
-            out.setLong("anger_end_time", raw.getInteger("AngerTime") <= 0 ? -1L : time() + raw.getInteger("AngerTime"));
-        }
-        if (raw.hasKey("Attributes", 9)) {
-            attributes(raw.getTagList("Attributes", 10), out);
-        }
-        if (raw.hasKey("ArmorDropChances", 9) && raw.hasKey("HandDropChances", 9)) {
-            NBTTagCompound chances = new NBTTagCompound();
-            chances(raw.getTagList("ArmorDropChances", 5), chances, "feet", "legs", "chest", "head");
-            chances(raw.getTagList("HandDropChances", 5), chances, "mainhand", "offhand");
-            out.setTag("drop_chances", chances);
-        }
-        gear(raw, out);
-        cloud(raw, out);
-        if (raw.hasKey("LastOutput", 8)) {
-            out.setTag("LastOutput", Texts.ofLegacy(Texts.parse(raw.getString("LastOutput")).getFormattedText().replaceAll("§r$", "")));
         }
     }
 
@@ -756,7 +842,7 @@ final class EntityFields {
             NBTTagCompound carried = forge.getCompoundTag(CARRIED);
             as.setInteger("Career", carried.getInteger("CareerId"));
             as.setInteger("CareerLevel", carried.getInteger("CareerLevel"));
-            out.setTag("VillagerData", com.exiledradio.backportcore.structure.ModernNbt.villagerData(as));
+            out.setTag("VillagerData", ModernNbt.villagerData(as));
         }
         if (forge.getCompoundTag(CARRIED).hasKey("Offers", 10)) {
             out.setTag("Offers", EntityNbt.blockToModern(forge.getCompoundTag(CARRIED).getCompoundTag("Offers")));
@@ -790,7 +876,7 @@ final class EntityFields {
         for (int i = 0; i < legacy.tagCount(); i++) {
             NBTTagCompound a = legacy.getCompoundTagAt(i);
             NBTTagCompound m = new NBTTagCompound();
-            m.setString("id", com.exiledradio.backportcore.datapack.component.StandardComponents.modernAttribute(a.getString("Name")));
+            m.setString("id", AttributeComponents.modernAttribute(a.getString("Name")));
             m.setDouble("base", a.getDouble("Base"));
             NBTTagList in = a.getTagList("Modifiers", 10);
             if (in.tagCount() > 0) {
@@ -812,7 +898,7 @@ final class EntityFields {
 
     /** @return today's id for a modifier 1.12.2 has under a name ({@code Random spawn bonus}) */
     static String modifierId(String name) {
-        return name.indexOf(':') > 0 ? name : "minecraft:" + name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_./-]", "_");
+        return name.indexOf(':') > 0 ? name : "minecraft:" + name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_./-]", "_");
     }
 
     /** Today's map leaves out the chances nobody changed. */
@@ -837,14 +923,15 @@ final class EntityFields {
                 worn.setTag("saddle", EntityNbt.itemToModern(raw.getCompoundTag(key)));
             }
         }
-        NBTTagCompound kept = com.exiledradio.backportcore.worn.AnimalGear.saved(raw);
+        NBTTagCompound kept = AnimalGear.saved(raw);
         for (String key : kept == null ? new String[0] : new String[] {"body", "saddle"}) {
-            if (kept.getCompoundTag(key).hasKey("id", 8) && !worn.hasKey(key) && (key.equals("body") || !raw.hasKey("Saddle", 99) || raw.getBoolean("Saddle"))) {
+            if (kept.getCompoundTag(key).hasKey("id", 8) && !worn.hasKey(key)
+                    && (key.equals("body") || !raw.hasKey("Saddle", 99) || raw.getBoolean("Saddle"))) {
                 worn.setTag(key, EntityNbt.itemToModern(kept.getCompoundTag(key)));
             }
         }
         if (raw.getBoolean("Saddle") && !worn.hasKey("saddle")) {
-            worn.setTag("saddle", EntityNbt.itemView(new ItemStack(net.minecraft.init.Items.SADDLE)));
+            worn.setTag("saddle", EntityNbt.itemView(new ItemStack(Items.SADDLE)));
         }
         if (!worn.isEmpty()) {
             out.setTag("equipment", worn);
@@ -866,7 +953,7 @@ final class EntityFields {
             tag.setTag("CustomPotionEffects", raw.getTag("Effects").copy());
         }
         if (!tag.isEmpty()) {
-            ItemStack potion = new ItemStack(net.minecraft.init.Items.POTIONITEM);
+            ItemStack potion = new ItemStack(Items.POTIONITEM);
             potion.setTagCompound(tag);
             NBTTagCompound components = ItemComponents.get().read(potion);
             if (components.hasKey("minecraft:potion_contents")) {

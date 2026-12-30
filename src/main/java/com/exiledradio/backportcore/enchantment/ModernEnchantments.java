@@ -2,11 +2,17 @@ package com.exiledradio.backportcore.enchantment;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.WorldEntries;
+import com.exiledradio.backportcore.datapack.WorldPackSync;
+import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
+import com.exiledradio.backportcore.tag.TagRegistry;
 import com.exiledradio.backportcore.tag.Tags;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -14,8 +20,12 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -42,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Data-driven enchantments (1.21's {@code data/<ns>/enchantment/<path>.json}) on 1.12.2's enchantment registry.
@@ -79,7 +90,7 @@ public final class ModernEnchantments {
             "block_experience", "mob_experience", "item_damage", "armor_effectiveness", "knockback", "repair_with_xp"));
 
     private static Map<String, JsonObject> builtin;
-    private static final List<DataEnchantment> DATA = new java.util.concurrent.CopyOnWriteArrayList<DataEnchantment>();
+    private static final List<DataEnchantment> DATA = new CopyOnWriteArrayList<DataEnchantment>();
     /** Made for some world this game, by id: the same objects when a world has them again. */
     private static final Map<String, DataEnchantment> MADE = new LinkedHashMap<String, DataEnchantment>();
     /** In {@link #DATA} for the open world (or the server this client is on) only. */
@@ -150,7 +161,7 @@ public final class ModernEnchantments {
             return null;
         }
         String name = id.startsWith("#") ? id.substring(1) : id;
-        name = name.indexOf(':') < 0 ? "minecraft:" + name : name;
+        name = ResourceIds.full(name);
         if ("minecraft:sweeping_edge".equals(name)) {
             name = "minecraft:sweeping";
         }
@@ -261,9 +272,9 @@ public final class ModernEnchantments {
 
     /** Pre-init: the registrar and the effect events. */
     public static void preInit() {
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Registrar());
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new EnchantmentEvents());
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Missing());
+        MinecraftForge.EVENT_BUS.register(new Registrar());
+        MinecraftForge.EVENT_BUS.register(new EnchantmentEvents());
+        MinecraftForge.EVENT_BUS.register(new Missing());
     }
 
     /** Registered on the mod event bus in pre-init; runs after every mod has registered its enchantments. */
@@ -281,7 +292,7 @@ public final class ModernEnchantments {
     public static final class Missing {
         @SubscribeEvent
         public void missing(RegistryEvent.MissingMappings<Enchantment> event) {
-            if (!net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide().isClient()) {
+            if (!FMLCommonHandler.instance().getEffectiveSide().isClient()) {
                 return;
             }
             for (RegistryEvent.MissingMappings.Mapping<Enchantment> m : event.getAllMappings()) {
@@ -338,7 +349,7 @@ public final class ModernEnchantments {
     }
 
     private static File seenFile() {
-        return new File(net.minecraftforge.fml.common.Loader.instance().getConfigDir(), SEEN_FILE);
+        return new File(Loader.instance().getConfigDir(), SEEN_FILE);
     }
 
     // ---- one world's (since 1.9.0)
@@ -374,7 +385,7 @@ public final class ModernEnchantments {
         for (Map.Entry<String, Integer> s : seen.entrySet()) {
             if (!here(s.getKey())) {
                 DataEnchantment e = made(s.getKey(), s.getValue());
-                com.exiledradio.backportcore.datapack.WorldEntries.add(ForgeRegistries.ENCHANTMENTS, e);
+                WorldEntries.add(ForgeRegistries.ENCHANTMENTS, e);
                 join(e);
             }
         }
@@ -395,7 +406,7 @@ public final class ModernEnchantments {
     private static DataEnchantment made(String id, int level) {
         DataEnchantment e = MADE.get(id);
         if (e == null) {
-            e = new DataEnchantment(com.exiledradio.backportcore.util.ResourceIds.of(id), null);
+            e = new DataEnchantment(ResourceIds.of(id), null);
             MADE.put(id, e);
         }
         e.placeholderLevel = Math.max(1, level);
@@ -420,8 +431,8 @@ public final class ModernEnchantments {
     }
 
     /** Server: the numbers of every enchantment packs added, for clients (a client may lack the global packs too). */
-    public static synchronized net.minecraft.nbt.NBTTagCompound writeNumbers() {
-        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+    public static synchronized NBTTagCompound writeNumbers() {
+        NBTTagCompound out = new NBTTagCompound();
         for (DataEnchantment e : DATA) {
             out.setIntArray(String.valueOf(e.getRegistryName()), new int[] {Enchantment.getEnchantmentID(e), e.getMaxLevel()});
         }
@@ -429,12 +440,12 @@ public final class ModernEnchantments {
     }
 
     /** Client, before the server's first chunk: its packs' enchantments this client lacks, at its numbers. */
-    public static synchronized void readNumbers(net.minecraft.nbt.NBTTagCompound tag) {
+    public static synchronized void readNumbers(NBTTagCompound tag) {
         for (String id : tag.getKeySet()) {
             int[] n = tag.getIntArray(id);
             if (n.length == 2 && resolve(id) == null) {
                 DataEnchantment e = made(id, n[1]);
-                com.exiledradio.backportcore.datapack.WorldEntries.addRemote(ForgeRegistries.ENCHANTMENTS, e, n[0]);
+                WorldEntries.addRemote(ForgeRegistries.ENCHANTMENTS, e, n[0]);
                 joined = true;
                 join(e);
             }
@@ -443,14 +454,14 @@ public final class ModernEnchantments {
 
     /** Core's pre-init: clients get the server's packs' enchantment files, for names, levels, costs and tooltips. */
     public static void initSync() {
-        com.exiledradio.backportcore.datapack.WorldPackSync.register("enchantments", new com.exiledradio.backportcore.datapack.WorldPackSync.Part() {
+        WorldPackSync.register("enchantments", new WorldPackSync.Part() {
             @Override
-            public net.minecraft.nbt.NBTTagCompound write() {
+            public NBTTagCompound write() {
                 return writeFiles();
             }
 
             @Override
-            public void read(net.minecraft.nbt.NBTTagCompound tag) {
+            public void read(NBTTagCompound tag) {
                 readFiles(tag);
             }
 
@@ -467,8 +478,8 @@ public final class ModernEnchantments {
     }
 
     /** @return the server's packs' enchantment files as clients get them */
-    public static net.minecraft.nbt.NBTTagCompound writeFiles() {
-        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+    public static NBTTagCompound writeFiles() {
+        NBTTagCompound out = new NBTTagCompound();
         if (!enabled()) {
             return out;
         }
@@ -479,7 +490,7 @@ public final class ModernEnchantments {
             if (top == null || !top.pack()) {
                 continue;
             }
-            net.minecraft.nbt.NBTTagCompound f = new net.minecraft.nbt.NBTTagCompound();
+            NBTTagCompound f = new NBTTagCompound();
             f.setString("json", top.json.toString());
             if (top.format != null) {
                 f.setInteger("major", top.format.major);
@@ -491,12 +502,12 @@ public final class ModernEnchantments {
     }
 
     /** Client: the server's files in place of its own packs', until it leaves. */
-    public static void readFiles(net.minecraft.nbt.NBTTagCompound tag) {
+    public static void readFiles(NBTTagCompound tag) {
         Map<ResourceLocation, Copy> files = new LinkedHashMap<ResourceLocation, Copy>();
         for (String id : tag.getKeySet()) {
-            net.minecraft.nbt.NBTTagCompound f = tag.getCompoundTag(id);
+            NBTTagCompound f = tag.getCompoundTag(id);
             try {
-                files.put(com.exiledradio.backportcore.util.ResourceIds.of(id), new Copy(new JsonParser().parse(f.getString("json")).getAsJsonObject(),
+                files.put(ResourceIds.of(id), new Copy(new JsonParser().parse(f.getString("json")).getAsJsonObject(),
                         f.hasKey("major") ? new PackFormat(f.getInteger("major"), f.getInteger("minor")) : null, "the server's " + id, true));
             } catch (RuntimeException e) {
                 BackportCore.LOGGER.warn("Data pack enchantment {} from the server does not read here: {}", id, e.toString());
@@ -621,7 +632,7 @@ public final class ModernEnchantments {
 
     @Nullable
     private static JsonElement readFile(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(r);
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read data pack file {}.", file, e);
@@ -663,7 +674,7 @@ public final class ModernEnchantments {
 
     private static void build(State s, boolean withWorld) {
         // Tags first: which enchantment tags a pack touches.
-        for (String tag : Tags.ids(com.exiledradio.backportcore.tag.TagRegistry.ENCHANTMENT)) {
+        for (String tag : Tags.ids(TagRegistry.ENCHANTMENT)) {
             if (touched(tag, new HashSet<String>())) {
                 s.touchedTags.add(normalize(tag));
             }
@@ -794,7 +805,7 @@ public final class ModernEnchantments {
     private static Map<String, JsonElement> normalizedKeys(JsonObject o) {
         Map<String, JsonElement> out = new LinkedHashMap<String, JsonElement>();
         for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-            out.put(com.exiledradio.backportcore.loot.ModernLoot.name(e.getKey()), e.getValue());
+            out.put(ModernLoot.name(e.getKey()), e.getValue());
         }
         return out;
     }
@@ -862,7 +873,7 @@ public final class ModernEnchantments {
 
     /** @return true if a data pack (not a mod jar) has a copy of this enchantment tag or of a tag it includes */
     private static boolean touched(String tag, Set<String> visiting) {
-        String id = tag.indexOf(':') < 0 ? "minecraft:" + tag : tag;
+        String id = ResourceIds.full(tag);
         if (!visiting.add(id)) {
             return false;
         }
@@ -898,6 +909,7 @@ public final class ModernEnchantments {
             }
             return (Enchantment.Rarity) rarityField.get(e);
         } catch (Exception ex) {
+            // The field cannot be read: no rarity of its own is known.
             return null;
         }
     }

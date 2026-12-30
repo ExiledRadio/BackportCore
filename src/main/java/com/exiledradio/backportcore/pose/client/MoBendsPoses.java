@@ -11,6 +11,7 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -89,7 +90,7 @@ public final class MoBendsPoses {
     private static void takeOut(Object entity, RenderLivingBase<?> renderer) throws ReflectiveOperationException {
         if (registry == null) {
             Class<?> r = Class.forName("goblinbob.mobends.core.bender.EntityBenderRegistry");
-            bender = r.getMethod("getForEntity", net.minecraft.entity.EntityLivingBase.class);
+            bender = r.getMethod("getForEntity", EntityLivingBase.class);
             mutator = Class.forName("goblinbob.mobends.core.bender.EntityBender").getMethod("getMutator", RenderLivingBase.class);
             demutate = Class.forName("goblinbob.mobends.core.mutators.Mutator").getMethod("demutate", RenderLivingBase.class);
             registry = r.getField("instance").get(null);
@@ -134,7 +135,8 @@ public final class MoBendsPoses {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static List<LayerRenderer<?>> layers(RenderLivingBase<?> renderer) {
-        return (List<LayerRenderer<?>>) (List) ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class, (RenderLivingBase) renderer, "field_177097_h");
+        return (List<LayerRenderer<?>>) (List) ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class, (RenderLivingBase) renderer,
+                "field_177097_h");
     }
 
     private static Field[] parts(Class<?> model) {

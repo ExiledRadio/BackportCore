@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.pose;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.pose.client.SwimmingClient;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.google.common.collect.MapMaker;
 
@@ -88,7 +89,7 @@ public final class SwimMovement implements PlayerMovement {
     @Override
     public void beforeClientMove(EntityPlayer player) {
         if (Swimming.on()) {
-            com.exiledradio.backportcore.pose.client.SwimmingClient.beforeMove(player);
+            SwimmingClient.beforeMove(player);
         }
     }
 

@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.presentation.versions.look121.client;
 
 import com.exiledradio.backportcore.presentation.versions.Look121;
+import com.exiledradio.backportcore.shape.Shape;
+import com.exiledradio.backportcore.shape.client.ShapeOutlines;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -26,9 +28,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class HighContrastOutline {
 
-    /** For a look in game and the log: outlines drawn. */
-    public static volatile int drawn;
-
     @SubscribeEvent
     public void highlight(DrawBlockHighlightEvent event) {
         RayTraceResult target = event.getTarget();
@@ -49,7 +48,7 @@ public final class HighContrastOutline {
         double y = player.lastTickPosY + (player.posY - player.lastTickPosY) * partial;
         double z = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partial;
         // A multi-box block (shape.ShapedBlock, Core 1.6.0): every edge of its shape, as today.
-        com.exiledradio.backportcore.shape.Shape shape = com.exiledradio.backportcore.shape.client.ShapeOutlines.outline(world, pos);
+        Shape shape = ShapeOutlines.outline(world, pos);
         AxisAlignedBB box = shape != null ? null : state.getSelectedBoundingBox(world, pos).grow(0.002D).offset(-x, -y, -z);
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
@@ -58,19 +57,18 @@ public final class HighContrastOutline {
         GlStateManager.depthMask(false);
         GlStateManager.glLineWidth(7.0F);
         if (shape != null) {
-            com.exiledradio.backportcore.shape.client.ShapeOutlines.drawEdges(shape, pos, x, y, z, 0.0F, 0.0F, 0.0F, 1.0F);
+            ShapeOutlines.drawEdges(shape, pos, x, y, z, 0.0F, 0.0F, 0.0F, 1.0F);
         } else {
             RenderGlobal.drawSelectionBoundingBox(box, 0.0F, 0.0F, 0.0F, 1.0F);
         }
         GlStateManager.glLineWidth(2.0F);
         if (shape != null) {
-            com.exiledradio.backportcore.shape.client.ShapeOutlines.drawEdges(shape, pos, x, y, z, 0x57 / 255.0F, 0xFF / 255.0F, 0xE1 / 255.0F, 1.0F);
+            ShapeOutlines.drawEdges(shape, pos, x, y, z, 0x57 / 255.0F, 0xFF / 255.0F, 0xE1 / 255.0F, 1.0F);
         } else {
             RenderGlobal.drawSelectionBoundingBox(box, 0x57 / 255.0F, 0xFF / 255.0F, 0xE1 / 255.0F, 1.0F);
         }
         GlStateManager.depthMask(true);
         GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();
-        drawn++;
     }
 }

@@ -1,8 +1,9 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.density.Anchor;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -78,7 +79,7 @@ public final class Numbers {
     }
 
     private static String type(JsonObject o) {
-        String id = Fns.id(o.get("type").getAsString());
+        String id = ResourceIds.full(o.get("type").getAsString());
         return id.substring(id.indexOf(':') + 1);
     }
 
@@ -192,7 +193,7 @@ public final class Numbers {
             return new Whole() {
                 @Override
                 public int pick(Rng r) {
-                    return M.clamp(source.pick(r), min, max);
+                    return ModernMath.clamp(source.pick(r), min, max);
                 }
             };
         }
@@ -202,7 +203,7 @@ public final class Numbers {
             return new Whole() {
                 @Override
                 public int pick(Rng r) {
-                    return (int) M.clamp(mean + (float) r.nextGaussian() * deviation, (float) min, (float) max);
+                    return (int) ModernMath.clamp(mean + (float) r.nextGaussian() * deviation, (float) min, (float) max);
                 }
             };
         }
@@ -271,7 +272,7 @@ public final class Numbers {
             return new Fraction() {
                 @Override
                 public float pick(Rng r) {
-                    return M.clamp(mean + (float) r.nextGaussian() * deviation, min, max);
+                    return ModernMath.clamp(mean + (float) r.nextGaussian() * deviation, min, max);
                 }
             };
         }

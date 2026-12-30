@@ -9,6 +9,7 @@ import mezz.jei.api.recipe.IFocus;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.oredict.OreDictionary;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,7 +89,7 @@ final class UpgradeRecipe extends CyclingPage {
         List<ItemStack> out = new ArrayList<ItemStack>();
         for (ItemStack s : list) {
             if (s.getItem() == f.getItem() && (s.getMetadata() == f.getMetadata()
-                    || s.getMetadata() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE)) {
+                    || s.getMetadata() == OreDictionary.WILDCARD_VALUE)) {
                 out.add(s);
             }
         }

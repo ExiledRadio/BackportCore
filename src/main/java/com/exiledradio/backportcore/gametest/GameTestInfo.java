@@ -19,9 +19,11 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -38,7 +40,7 @@ public final class GameTestInfo {
     private final Collection<GameTestListener> listeners = new ArrayList<GameTestListener>();
     private final int timeoutTicks;
     /** Action to the tick it runs on; an identity map, as today's (each scheduled action is its own object). */
-    private final Map<Runnable, Long> runAtTickTimeMap = new java.util.IdentityHashMap<Runnable, Long>();
+    private final Map<Runnable, Long> runAtTickTimeMap = new IdentityHashMap<Runnable, Long>();
     private boolean placedStructure;
     private boolean chunksLoaded;
     private int tickCount;
@@ -265,14 +267,14 @@ public final class GameTestInfo {
 
     /** Places the test instance block (test, size of the structure, the extra rotation) and the structure. */
     public GameTestInfo prepareTestStructure() {
-        this.testInstanceBlockEntity = createTestInstanceBlock(java.util.Objects.requireNonNull(this.testBlockPos), this.extraRotation, this.level);
+        this.testInstanceBlockEntity = createTestInstanceBlock(Objects.requireNonNull(this.testBlockPos), this.extraRotation, this.level);
         placeStructure();
         return this;
     }
 
     private TileEntityTestInstance createTestInstanceBlock(BlockPos pos, Rotation rotation, WorldServer world) {
         world.setBlockState(pos, CoreBlocks.testInstanceBlock.getDefaultState());
-        TileEntityTestInstance te = (TileEntityTestInstance) java.util.Objects.requireNonNull(world.getTileEntity(pos));
+        TileEntityTestInstance te = (TileEntityTestInstance) Objects.requireNonNull(world.getTileEntity(pos));
         BlockPos size = TestStructures.size(world, this.test.id());
         te.set(new TileEntityTestInstance.Data(this.test.id(), size == null ? new BlockPos(1, 1, 1) : size, rotation, false,
                 TileEntityTestInstance.Status.CLEARED, null));

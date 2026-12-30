@@ -7,6 +7,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.management.ManagementFactory;
+import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -99,7 +101,7 @@ final class StartDrawer {
 
     private static final int[] MARKS = {0xFF00FF, 0x00FF00, 0x0000FF, 0xFFFF00, 0x00FFFF};
     private static final int RELOADS = 5;
-    private final java.nio.ByteBuffer pixel = BufferUtils.createByteBuffer(64);
+    private final ByteBuffer pixel = BufferUtils.createByteBuffer(64);
     private int mark;
     private int reloads;
     private int ground = RED;
@@ -521,7 +523,7 @@ final class StartDrawer {
 
     /** Green while there is room, through yellow, to red; half as bright as it could be. */
     private int memoryColor() {
-        return java.awt.Color.HSBtoRGB((1F - (float) Math.pow(clamp(this.memory), 1.5)) / 3F, 1F, 0.5F) & 0xFFFFFF;
+        return Color.HSBtoRGB((1F - (float) Math.pow(clamp(this.memory), 1.5)) / 3F, 1F, 0.5F) & 0xFFFFFF;
     }
 
     // ---- Textures ----

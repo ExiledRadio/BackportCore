@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.loot;
 
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 import com.exiledradio.backportcore.structure.ModernItems;
 
 import com.google.gson.JsonArray;
@@ -183,7 +184,7 @@ public final class ItemMatch implements Predicate<ItemStack> {
     static NBTTagCompound nbt(JsonElement json) {
         String snbt = json.isJsonPrimitive() ? json.getAsString() : json.toString();
         try {
-            return com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(snbt);
+            return Snbt.ofPack(snbt);
         } catch (NBTException e) {
             throw new JsonSyntaxException("Invalid nbt " + snbt + ": " + e.getMessage());
         }

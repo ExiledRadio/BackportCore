@@ -8,6 +8,7 @@ import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityEnderPearl;
 import net.minecraft.entity.monster.EntityEndermite;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.nbt.NBTTagCompound;
@@ -26,6 +27,7 @@ import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.EnderTeleportEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -211,6 +213,7 @@ public final class EnderPearls {
             }
             return queuedEndExit.getBoolean(player);
         } catch (Exception e) {
+            // Unknown counts as not leaving.
             return false;
         }
     }
@@ -333,7 +336,7 @@ public final class EnderPearls {
     static boolean allowedToTeleport(Entity owner, World to) {
         if (owner.world.provider.getDimension() == to.provider.getDimension()) {
             return owner instanceof EntityLivingBase
-                    ? owner.isEntityAlive() && !(owner instanceof net.minecraft.entity.player.EntityPlayer && ((net.minecraft.entity.player.EntityPlayer) owner).isPlayerSleeping())
+                    ? owner.isEntityAlive() && !(owner instanceof EntityPlayer && ((EntityPlayer) owner).isPlayerSleeping())
                     : owner.isEntityAlive();
         }
         return owner.isEntityAlive();
@@ -496,7 +499,7 @@ public final class EnderPearls {
     }
 
     @SubscribeEvent
-    public static void worldUnload(net.minecraftforge.event.world.WorldEvent.Unload event) {
+    public static void worldUnload(WorldEvent.Unload event) {
         if (!event.getWorld().isRemote) {
             PearlTickets.unload((WorldServer) event.getWorld());
         }

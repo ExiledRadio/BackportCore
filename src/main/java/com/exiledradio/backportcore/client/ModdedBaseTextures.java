@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,7 @@ public final class ModdedBaseTextures {
     private static volatile BufferedImage[][] bases = new BufferedImage[0][];
     private static final Map<ResourceLocation, byte[]> DONE = new ConcurrentHashMap<ResourceLocation, byte[]>();
     /** The self-tests' before shot: nothing repainted from the next resource load on. */
-    public static volatile boolean disabledForTest;
+    private static volatile boolean disabledForTest;
 
     private ModdedBaseTextures() {
     }
@@ -91,7 +92,7 @@ public final class ModdedBaseTextures {
             return;
         }
         DONE.clear();
-        java.util.List<BufferedImage[]> now = new java.util.ArrayList<BufferedImage[]>();
+        List<BufferedImage[]> now = new ArrayList<BufferedImage[]>();
         for (ResourceLocation base : disabledForTest ? new ResourceLocation[0] : BASES) {
             BufferedImage current = null;
             try (IResource r = mc.getResourceManager().getResource(base)) {
@@ -125,7 +126,7 @@ public final class ModdedBaseTextures {
 
     /** @return every look of a vanilla texture: 1.12.2's, then each texture layer's that has it */
     static List<BufferedImage> looks(Minecraft mc, ResourceLocation base) {
-        List<BufferedImage> out = new java.util.ArrayList<BufferedImage>();
+        List<BufferedImage> out = new ArrayList<BufferedImage>();
         try (InputStream in = mc.getResourcePackRepository().rprDefaultResourcePack.getInputStream(base)) {
             out.add(BasePainter.argb(ImageIO.read(in)));
         } catch (IOException | RuntimeException e) {
@@ -287,5 +288,10 @@ public final class ModdedBaseTextures {
         public String getPackName() {
             return BackportCore.MOD_ID + ":modded_bases";
         }
+    }
+
+    /** For Core's self-tests: {@link #disabledForTest}. */
+    public static void disableForTests(boolean value) {
+        disabledForTest = value;
     }
 }

@@ -6,8 +6,10 @@ import com.exiledradio.backportcore.presentation.DebugKeys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiScreenBook;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.gui.inventory.GuiEditSign;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -36,9 +38,6 @@ public final class DebugScreen {
     private static DebugEntries.Lines lines;
     private static Field actionKeyF3;
     private static final Map<Class<?>, List<Field>> TEXT_FIELDS = new HashMap<Class<?>, List<Field>>();
-
-    /** For the client self-test: F3 combinations handled with a menu open. */
-    public static volatile int menuCombos;
 
     private DebugScreen() {
     }
@@ -173,7 +172,6 @@ public final class DebugScreen {
                 return;
             }
             if (PresentationHooks.processKeyF3(mc, key)) {
-                menuCombos++;
                 markF3Used(mc);
                 event.setCanceled(true);
             }
@@ -220,6 +218,6 @@ public final class DebugScreen {
                 return true;
             }
         }
-        return screen instanceof net.minecraft.client.gui.inventory.GuiEditSign || screen instanceof net.minecraft.client.gui.GuiScreenBook;
+        return screen instanceof GuiEditSign || screen instanceof GuiScreenBook;
     }
 }

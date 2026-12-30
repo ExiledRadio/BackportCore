@@ -31,7 +31,7 @@ public final class ScoreSync {
     private static boolean changed;
 
     /** What the server last sent, on a client (objective stand-in names as keys). */
-    public static volatile NBTTagCompound client = new NBTTagCompound();
+    private static volatile NBTTagCompound client = new NBTTagCompound();
 
     private ScoreSync() {
     }
@@ -95,5 +95,9 @@ public final class ScoreSync {
                 return null;
             }
         }
+    }
+
+    public static NBTTagCompound client() {
+        return client;
     }
 }

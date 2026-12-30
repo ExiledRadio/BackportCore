@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
@@ -77,7 +79,7 @@ public final class JukeboxSignalTransformer implements IClassTransformer {
         MethodNode m = Asm.method(node, name, name, desc);
         if (m == null) {
             m = new MethodNode(Opcodes.ACC_PUBLIC, name, desc, null, null);
-            int args = org.objectweb.asm.Type.getArgumentTypes(desc).length;
+            int args = Type.getArgumentTypes(desc).length;
             for (int i = 0; i <= args; i++) {
                 m.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
             }
@@ -85,7 +87,7 @@ public final class JukeboxSignalTransformer implements IClassTransformer {
             m.instructions.add(new InsnNode(Opcodes.IRETURN));
             node.methods.add(m);
         }
-        for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions.toArray()) {
+        for (AbstractInsnNode insn : m.instructions.toArray()) {
             if (insn.getOpcode() == Opcodes.IRETURN) {
                 InsnList call = new InsnList();
                 if (at) {

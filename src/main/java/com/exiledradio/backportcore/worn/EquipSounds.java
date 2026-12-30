@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.worn;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.sound.ModernSounds;
 
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
@@ -83,7 +84,7 @@ public final class EquipSounds {
         if (stack.getItem() == Items.ELYTRA) {
             return SoundEvents.ITEM_ARMOR_EQIIP_ELYTRA;
         }
-        return net.minecraft.entity.EntityLiving.getSlotForItemStack(stack).getSlotType() == EntityEquipmentSlot.Type.ARMOR
+        return EntityLiving.getSlotForItemStack(stack).getSlotType() == EntityEquipmentSlot.Type.ARMOR
                 ? SoundEvents.ITEM_ARMOR_EQUIP_GENERIC : null;
     }
 }

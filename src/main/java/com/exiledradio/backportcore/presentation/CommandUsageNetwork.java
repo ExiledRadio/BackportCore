@@ -6,6 +6,9 @@ import net.minecraft.command.ICommand;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.server.MinecraftServer;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.handshake.NetworkDispatcher;
@@ -47,7 +50,7 @@ public final class CommandUsageNetwork {
         channel.registerMessage(AskHandler.class, Ask.class, 0, Side.SERVER);
         channel.registerMessage(AnswerHandler.class, Answer.class, 1, Side.CLIENT);
         channel.registerMessage(HelloHandler.class, Hello.class, 2, Side.CLIENT);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Events());
+        MinecraftForge.EVENT_BUS.register(new Events());
     }
 
     /** @return client side: whether the server runs Core (it said hello this connection) */
@@ -61,8 +64,8 @@ public final class CommandUsageNetwork {
     }
 
     public static final class Events {
-        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-        public void onLogin(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event) {
+        @SubscribeEvent
+        public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
             if (channel != null && event.player instanceof EntityPlayerMP) {
                 EntityPlayerMP player = (EntityPlayerMP) event.player;
                 if (player.connection != null && remoteHasCore(player.connection.getNetworkManager())) {

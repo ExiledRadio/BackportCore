@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockTable;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
@@ -7,7 +8,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -40,7 +41,7 @@ abstract class Processor {
             return Collections.emptyList();
         }
         if (json.isJsonPrimitive()) {
-            String id = Fns.id(json.getAsString());
+            String id = ResourceIds.full(json.getAsString());
             JsonElement file = f.data.json("processor_list", id);
             if (file == null) {
                 throw new IllegalArgumentException("no processor_list called " + id);
@@ -55,7 +56,7 @@ abstract class Processor {
     }
 
     static Processor read(JsonObject o, Features f) {
-        String type = Fns.id(o.get("processor_type").getAsString());
+        String type = ResourceIds.full(o.get("processor_type").getAsString());
         type = type.startsWith("minecraft:") ? type.substring(10) : type;
         switch (type) {
             case "nop":
@@ -77,7 +78,8 @@ abstract class Processor {
             case "protected_blocks":
                 return spare(new BlockSet(f.blocks.list(o.get("value"))));
             case "gravity":
-                return gravity(Heightmap.of(o.has("heightmap") ? o.get("heightmap").getAsString() : "WORLD_SURFACE_WG"), o.has("offset") ? o.get("offset").getAsInt() : 0);
+                return gravity(Heightmap.of(o.has("heightmap") ? o.get("heightmap").getAsString() : "WORLD_SURFACE_WG"), o.has("offset")
+                        ? o.get("offset").getAsInt() : 0);
             case "jigsaw_replacement":
                 return jigsaw();
             case "lava_submerged_block":
@@ -153,7 +155,7 @@ abstract class Processor {
         int tag = text.indexOf('{');
         String s = tag < 0 ? text : text.substring(0, tag);
         int open = s.indexOf('[');
-        String id = Fns.id(open < 0 ? s : s.substring(0, open));
+        String id = ResourceIds.full(open < 0 ? s : s.substring(0, open));
         if (!BlockTable.knows(id)) {
             return null;
         }
@@ -271,7 +273,7 @@ abstract class Processor {
             this.location = Match.read(o.get("location_predicate"), f);
             this.to = State.read(o.get("output_state"));
             this.where = o.has("position_predicate") ? o.getAsJsonObject("position_predicate") : new JsonObject();
-            String test = this.where.has("predicate_type") ? Fns.id(this.where.get("predicate_type").getAsString()) : "minecraft:always_true";
+            String test = this.where.has("predicate_type") ? ResourceIds.full(this.where.get("predicate_type").getAsString()) : "minecraft:always_true";
             this.far = !test.equals("minecraft:always_true");
             String along = this.where.has("axis") ? this.where.get("axis").getAsString() : "y";
             this.axis = test.equals("minecraft:axis_aligned_linear_pos") ? "xyz".indexOf(along) : -1;
@@ -285,7 +287,7 @@ abstract class Processor {
             JsonObject change = o.has("block_entity_modifier") ? o.getAsJsonObject("block_entity_modifier") : null;
             this.change = change != null ? Features.type(change) : o.has("output_nbt") ? "set" : "passthrough";
             this.add = change != null && change.has("data") ? change.getAsJsonObject("data") : o.has("output_nbt") ? o.getAsJsonObject("output_nbt") : null;
-            this.loot = change != null && change.has("loot_table") ? Fns.id(change.get("loot_table").getAsString()) : null;
+            this.loot = change != null && change.has("loot_table") ? ResourceIds.full(change.get("loot_table").getAsString()) : null;
         }
 
         private float number(String name) {
@@ -303,7 +305,8 @@ abstract class Processor {
             }
             int distance = this.axis == 0 ? Math.abs(p.x - reference.x) : this.axis == 1 ? Math.abs(p.y - reference.y)
                     : this.axis == 2 ? Math.abs(p.z - reference.z) : p.blocks(reference);
-            return random.nextFloat() <= M.clampedMap((float) distance, (float) this.distances[0], (float) this.distances[1], this.chances[0], this.chances[1]);
+            return random.nextFloat() <= ModernMath.clampedMap((float) distance, (float) this.distances[0], (float) this.distances[1], this.chances[0],
+                    this.chances[1]);
         }
 
         JsonObject tag(JsonObject own, Rng random) {

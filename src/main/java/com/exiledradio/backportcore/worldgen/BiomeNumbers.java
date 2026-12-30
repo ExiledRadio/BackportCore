@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.worldgen;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.WorldEntries;
+import com.exiledradio.backportcore.worldgen.pack.host.Chunk112;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,6 +17,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -57,7 +59,7 @@ public final class BiomeNumbers {
 
     /** @return the biomes whose number past 255 this game can't use: it must not give them another. Before the world loads */
     public static Set<String> unusable(File world) {
-        return WideBiomes.on() || com.exiledradio.backportcore.worldgen.pack.host.Chunk112.others() ? new HashSet<String>() : load(file(world)).keySet();
+        return WideBiomes.on() || Chunk112.others() ? new HashSet<String>() : load(file(world)).keySet();
     }
 
     private static File file(File world) {
@@ -169,7 +171,7 @@ public final class BiomeNumbers {
         try {
             file.getParentFile().mkdirs();
             Files.write(part.toPath(), new GsonBuilder().setPrettyPrinting().create().toJson(out).getBytes(StandardCharsets.UTF_8));
-            Files.move(part.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (IOException e) {
             BackportCore.LOGGER.error("{} can't be written.", file, e);

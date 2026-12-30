@@ -10,6 +10,8 @@ import com.sun.jna.ptr.IntByReference;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.opengl.Display;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -31,8 +33,6 @@ public final class DarkTitleBar {
     /** The window Core made dark; 0 for none. */
     private long dark;
     private boolean broken;
-    /** For the client self-test: the window that is dark now, 0 for none. */
-    public static volatile long darkWindow;
 
     /** Once a second ({@link PresentationClient.TitleBar}), as borderless fullscreen makes a new window on LWJGL 2. */
     void update(boolean want) {
@@ -48,7 +48,7 @@ public final class DarkTitleBar {
             if (want || window == this.dark) {
                 set(window, want);
             }
-            darkWindow = this.dark = want ? window : 0L;
+            this.dark = want ? window : 0L;
         } catch (Throwable t) {
             this.broken = true;
             BackportCore.LOGGER.warn("Couldn't change the window's title bar; it stays as it is.", t);
@@ -69,7 +69,7 @@ public final class DarkTitleBar {
         }
         // Windows 10 keeps the old color until the frame is drawn the other way and back (SetWindowPos does not do it).
         Function send = NativeLibrary.getInstance("user32").getFunction("SendMessageW", Function.ALT_CONVENTION);
-        long active = org.lwjgl.opengl.Display.isActive() ? 1L : 0L;
+        long active = Display.isActive() ? 1L : 0L;
         send.invokePointer(new Object[] {window, WM_NCACTIVATE, new Pointer(1L - active), Pointer.NULL});
         send.invokePointer(new Object[] {window, WM_NCACTIVATE, new Pointer(active), Pointer.NULL});
     }
@@ -92,7 +92,8 @@ public final class DarkTitleBar {
                 Class<?> video = Class.forName("org.lwjgl.sdl.SDLVideo", true, loader);
                 sdlCurrent = video.getMethod("SDL_GL_GetCurrentWindow");
                 sdlProps = video.getMethod("SDL_GetWindowProperties", long.class);
-                sdlPointer = Class.forName("org.lwjgl.sdl.SDLProperties", true, loader).getMethod("SDL_GetPointerProperty", int.class, CharSequence.class, long.class);
+                sdlPointer = Class.forName("org.lwjgl.sdl.SDLProperties", true, loader).getMethod("SDL_GetPointerProperty", int.class,
+                        CharSequence.class, long.class);
             } catch (ReflectiveOperationException | LinkageError e) {
                 sdlCurrent = null;
             }
@@ -103,7 +104,7 @@ public final class DarkTitleBar {
     /** Cleanroom's lwjglx Display has getWindow (and no display_impl), whatever the borderless check found. */
     private static boolean lwjglx() {
         try {
-            org.lwjgl.opengl.Display.class.getMethod("getWindow");
+            Display.class.getMethod("getWindow");
             return true;
         } catch (NoSuchMethodException e) {
             return false;
@@ -115,7 +116,7 @@ public final class DarkTitleBar {
         ClassLoader loader = DarkTitleBar.class.getClassLoader();
         if (VanillaRevisions.lwjglxBorderless() != null || lwjglxWindow != null || lwjglx()) {
             if (lwjglxWindow == null) {
-                lwjglxWindow = org.lwjgl.opengl.Display.class.getMethod("getWindow");
+                lwjglxWindow = Display.class.getMethod("getWindow");
                 glfwWindow = Class.forName("org.lwjgl.glfw.GLFWNativeWin32", true, loader).getMethod("glfwGetWin32Window", long.class);
             }
             long window = (Long) lwjglxWindow.invoke(null);

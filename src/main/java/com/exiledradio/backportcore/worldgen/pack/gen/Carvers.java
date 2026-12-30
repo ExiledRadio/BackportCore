@@ -1,8 +1,9 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -101,7 +102,8 @@ public final class Carvers {
                 }
                 c = read(json.getAsJsonObject());
             } catch (RuntimeException e) {
-                LogManager.getLogger("Backport Core").error("Data packs: carver {} is left out: {}", id, e.getMessage() == null ? e.toString() : e.getMessage());
+                LogManager.getLogger("Backport Core").error("Data packs: carver {} is left out: {}", id, e.getMessage() == null ? e.toString()
+                        : e.getMessage());
             }
             this.known.put(id, c);
         }
@@ -113,7 +115,7 @@ public final class Carvers {
     }
 
     static Carver read(JsonObject json) {
-        String type = Fns.id(json.get("type").getAsString());
+        String type = ResourceIds.full(json.get("type").getAsString());
         JsonObject o = json.has("config") ? json.getAsJsonObject("config") : json;
         Carver out;
         if (type.equals("minecraft:canyon")) {
@@ -132,7 +134,8 @@ public final class Carvers {
                 c.start = fraction(o, "start_vertical_radius_multiplier", 1.0F);
             } else {
                 // What the two kinds had in their code before 26.3.
-                c.count = Numbers.whole(new JsonParser().parse("{\"type\":\"very_biased_to_bottom\",\"min_inclusive\":0,\"max_inclusive\":" + (nether ? 9 : 14) + "}"));
+                c.count = Numbers.whole(new JsonParser().parse("{\"type\":\"very_biased_to_bottom\",\"min_inclusive\":0,\"max_inclusive\":"
+                        + (nether ? 9 : 14) + "}"));
                 c.thickness = Numbers.fraction(new JsonParser().parse(nether ? "{\"type\":\"trapezoid\",\"min\":0,\"max\":6,\"plateau\":2}"
                         : "{\"type\":\"trapezoid\",\"min\":0,\"max\":3,\"plateau\":1}"));
                 c.weird = !nether;
@@ -185,12 +188,12 @@ public final class Carvers {
         }
         int ox = chunkX << 4;
         int oz = chunkZ << 4;
-        int x0 = Math.max(M.floor(x - wide) - ox - 1, 0);
-        int x1 = Math.min(M.floor(x + wide) - ox, 15);
-        int y0 = Math.max(M.floor(y - high) - 1, mask.minY);
-        int y1 = Math.min(M.floor(y + high) + 1, mask.maxY);
-        int z0 = Math.max(M.floor(z - wide) - oz - 1, 0);
-        int z1 = Math.min(M.floor(z + wide) - oz, 15);
+        int x0 = Math.max(ModernMath.floor(x - wide) - ox - 1, 0);
+        int x1 = Math.min(ModernMath.floor(x + wide) - ox, 15);
+        int y0 = Math.max(ModernMath.floor(y - high) - 1, mask.minY);
+        int y1 = Math.min(ModernMath.floor(y + high) + 1, mask.maxY);
+        int z0 = Math.max(ModernMath.floor(z - wide) - oz - 1, 0);
+        int z1 = Math.min(ModernMath.floor(z + wide) - oz, 15);
         for (int ix = x0; ix <= x1; ix++) {
             double dx = ((double) (ox + ix) + 0.5D - x) / wide;
             for (int iz = z0; iz <= z1; iz++) {
@@ -239,7 +242,7 @@ public final class Carvers {
                 if (r.nextInt(4) == 0) {
                     double scale = (double) this.room.pick(r);
                     float thick = 1.0F + r.nextFloat() * 6.0F;
-                    double radius = 1.5D + (double) (M.sin((double) ((float) Math.PI / 2.0F)) * thick);
+                    double radius = 1.5D + (double) (ModernMath.sin((double) ((float) Math.PI / 2.0F)) * thick);
                     hollow(chunkX, chunkZ, x + 1.0D, y, z, radius, radius * scale, mask, keep);
                     tunnels += r.nextInt(4);
                 }
@@ -265,12 +268,12 @@ public final class Carvers {
             float turning = 0.0F;
             float tilting = 0.0F;
             for (int i = from; i < steps; i++) {
-                double radius = 1.5D + (double) (M.sin((double) ((float) Math.PI * (float) i / (float) steps)) * thick);
+                double radius = 1.5D + (double) (ModernMath.sin((double) ((float) Math.PI * (float) i / (float) steps)) * thick);
                 double tall = radius * scale;
-                float flat = M.cos((double) tilt);
-                x += (double) (M.cos((double) turn) * flat);
-                y += (double) M.sin((double) tilt);
-                z += (double) (M.sin((double) turn) * flat);
+                float flat = ModernMath.cos((double) tilt);
+                x += (double) (ModernMath.cos((double) turn) * flat);
+                y += (double) ModernMath.sin((double) tilt);
+                z += (double) (ModernMath.sin((double) turn) * flat);
                 tilt *= steep ? 0.92F : 0.7F;
                 tilt += tilting * 0.1F;
                 turn += turning * 0.1F;
@@ -347,16 +350,16 @@ public final class Carvers {
             float turning = 0.0F;
             float tilting = 0.0F;
             for (int i = 0; i < steps; i++) {
-                double radius = 1.5D + (double) (M.sin((double) ((float) i * (float) Math.PI / (float) steps)) * thick);
+                double radius = 1.5D + (double) (ModernMath.sin((double) ((float) i * (float) Math.PI / (float) steps)) * thick);
                 double tall = radius * scale;
                 radius *= (double) this.wide.pick(r);
                 float middle = 1.0F - Math.abs(0.5F - (float) i / (float) steps) * 2.0F;
                 tall = (double) (this.high + this.highMiddle * middle) * tall * (double) (r.nextFloat() * (1.0F - 0.75F) + 0.75F);
-                float flat = M.cos((double) tilt);
-                float rise = M.sin((double) tilt);
-                x += (double) (M.cos((double) turn) * flat);
+                float flat = ModernMath.cos((double) tilt);
+                float rise = ModernMath.sin((double) tilt);
+                x += (double) (ModernMath.cos((double) turn) * flat);
                 y += (double) rise;
-                z += (double) (M.sin((double) turn) * flat);
+                z += (double) (ModernMath.sin((double) turn) * flat);
                 tilt *= 0.7F;
                 tilt += tilting * 0.05F;
                 turn += turning * 0.05F;

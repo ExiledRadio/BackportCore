@@ -10,6 +10,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,7 +25,7 @@ import java.util.Set;
 public final class OutlineChain extends ShaderGroup {
 
     private static final String ID = "minecraft:entity_outline";
-    private static final Set<String> TARGETS = Collections.unmodifiableSet(new HashSet<String>(java.util.Arrays.asList(ChainFile.MAIN, ID)));
+    private static final Set<String> TARGETS = Collections.unmodifiableSet(new HashSet<String>(Arrays.asList(ChainFile.MAIN, ID)));
     private static boolean failed;
 
     private final Framebuffer outline;

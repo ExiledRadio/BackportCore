@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.horse.client;
 
+import com.exiledradio.backportcore.worn.client.GearLayer;
+
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -9,6 +11,8 @@ import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import java.util.Arrays;
 
 /**
  * The horse model 1.13 brought (18w03a), as 1.14.4's {@code HorseModel} has it (1.14 added only the inflate for its
@@ -106,8 +110,8 @@ public class ModernHorseModel extends ModelBase {
 
     /** Leaves the head and neck without the tack, seen from the side, as this model's only part. Never drawn after. */
     ModernHorseModel faceOnly() {
-        this.headParts.childModels.removeAll(java.util.Arrays.asList(this.saddleParts));
-        this.headParts.childModels.removeAll(java.util.Arrays.asList(this.ridingParts));
+        this.headParts.childModels.removeAll(Arrays.asList(this.saddleParts));
+        this.headParts.childModels.removeAll(Arrays.asList(this.ridingParts));
         this.headParts.rotateAngleY = (float) (Math.PI / 2);
         this.boxList.clear();
         this.boxList.add(this.headParts);
@@ -132,7 +136,7 @@ public class ModernHorseModel extends ModelBase {
         // LivingEntity.getScale(): 0.5 for a baby.
         float size = baby ? 0.5F : 1.0F;
         boolean saddled = this.saddle != null ? this.saddle
-                : horse.isHorseSaddled() && !com.exiledradio.backportcore.worn.client.GearLayer.instead(horse, true);
+                : horse.isHorseSaddled() && !GearLayer.instead(horse, true);
         boolean ridden = horse.isBeingRidden();
         for (ModelRenderer part : this.saddleParts) {
             part.showModel = saddled;

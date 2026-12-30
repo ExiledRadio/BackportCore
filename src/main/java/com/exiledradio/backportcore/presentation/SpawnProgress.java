@@ -91,7 +91,7 @@ public final class SpawnProgress {
     private static volatile long stageEnds;
     /** For the self-tests: the prepared radius in place of the installed backports' answer (below 0 for none). */
     @Nullable
-    public static volatile Integer testRadius;
+    private static volatile Integer testRadius;
     /** True once the overworld has been made (its capabilities attached), before its spawn is set. */
     private static volatile boolean worldMade;
     @Nullable
@@ -528,5 +528,15 @@ public final class SpawnProgress {
             }
             return this.cells[(dz + this.radius) * this.side + dx + this.radius];
         }
+    }
+
+    /** For Core's self-tests: {@link #testRadius}. */
+    public static void setRadiusForTests(Integer value) {
+        testRadius = value;
+    }
+
+    /** For Core's self-tests: {@link #testRadius}. */
+    public static Integer testRadiusForTests() {
+        return testRadius;
     }
 }

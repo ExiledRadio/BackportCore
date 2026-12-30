@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** {@link WideBiomes} and {@link IdsSections} on a chunk of no world. */
+/** {@link WideBiomes} and {@link ReidSections} on a chunk of no world. */
 public final class WideBiomesCheck {
     private static final List<String> WRONG = new ArrayList<String>();
 
@@ -152,7 +152,7 @@ public final class WideBiomesCheck {
         list.appendTag(one);
         NBTTagCompound level = new NBTTagCompound();
         level.setTag("Sections", list);
-        IdsSections.read(level);
+        ReidSections.read(level);
         ExtendedBlockStorage storage = new ExtendedBlockStorage(0, true);
         byte[] b = one.getByteArray("Blocks");
         byte[] d = one.getByteArray("Data");
@@ -171,7 +171,7 @@ public final class WideBiomesCheck {
         NBTTagCompound mine = new NBTTagCompound();
         mine.setTag("Sections", plains);
         NBTTagCompound before = mine.copy();
-        IdsSections.read(mine);
+        ReidSections.read(mine);
         check("a section of this game stays", mine.equals(before));
     }
 }

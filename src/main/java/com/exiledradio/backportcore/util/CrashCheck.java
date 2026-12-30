@@ -1,20 +1,26 @@
 package com.exiledradio.backportcore.util;
 
 import com.exiledradio.backportcore.asm.Asm;
+import net.minecraft.crash.CrashReport;
+import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.ICrashCallable;
 import net.minecraftforge.fml.common.ModContainer;
 import org.apache.logging.log4j.Level;
 
 import javax.annotation.Nullable;
+import java.io.File;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,8 +39,8 @@ public final class CrashCheck implements ICrashCallable {
     private static boolean registered;
 
     /** Each report's lines by its cause, until it is saved. */
-    private static final java.util.Map<Throwable, List<String>> LINES =
-            Collections.synchronizedMap(new java.util.WeakHashMap<Throwable, List<String>>());
+    private static final Map<Throwable, List<String>> LINES =
+            Collections.synchronizedMap(new WeakHashMap<Throwable, List<String>>());
 
     /** A mixin config named in a message: "quark.mixins.json", "mixins.foo.json". */
     private static final Pattern MIXIN_CONFIG = Pattern.compile("([\\w.\\-]*mixins?[\\w.\\-]*\\.json)");
@@ -54,7 +60,7 @@ public final class CrashCheck implements ICrashCallable {
      */
     public static void saved(Object report) {
         try {
-            List<String> lines = LINES.remove(((net.minecraft.crash.CrashReport) report).getCrashCause());
+            List<String> lines = LINES.remove(((CrashReport) report).getCrashCause());
             if (lines != null && FMLCommonHandler.instance().getSide().isServer()) {
                 for (String line : lines) {
                     BackportCheck.LOG.log(Level.ERROR, BackportCheck.PREFIX + line);
@@ -255,7 +261,7 @@ public final class CrashCheck implements ICrashCallable {
             return null;
         }
         try {
-            Class<?> c = Class.forName(className, false, net.minecraft.launchwrapper.Launch.classLoader);
+            Class<?> c = Class.forName(className, false, Launch.classLoader);
             for (Method m : c.getDeclaredMethods()) {
                 if (!m.getName().equals(method)) {
                     continue;
@@ -284,8 +290,9 @@ public final class CrashCheck implements ICrashCallable {
         Class<?> classInfo;
         try {
             classInfo = Class.forName("org.spongepowered.asm.mixin.transformer.ClassInfo", false,
-                    net.minecraft.launchwrapper.Launch.classLoader);
+                    Launch.classLoader);
         } catch (Throwable e) {
+            // No Mixin library, so none applied.
             return false;
         }
         try {
@@ -293,7 +300,7 @@ public final class CrashCheck implements ICrashCallable {
             if (info == null) {
                 return false;
             }
-            java.util.Collection<?> applied = (java.util.Collection<?>) classInfo.getMethod("getAppliedMixins").invoke(info);
+            Collection<?> applied = (Collection<?>) classInfo.getMethod("getAppliedMixins").invoke(info);
             return applied != null && !applied.isEmpty();
         } catch (Throwable t) {
             BackportCheck.failedOnce("crash:mixinCache", "could not read Mixin's class cache for a crash report;"
@@ -338,9 +345,9 @@ public final class CrashCheck implements ICrashCallable {
                     continue;
             }
             try {
-                net.minecraft.crash.CrashReport report = new net.minecraft.crash.CrashReport("Backport check test: " + kind, t);
+                CrashReport report = new CrashReport("Backport check test: " + kind, t);
                 BackportCheck.LOG.info("Test crash report ({}):\n{}", kind, report.getCompleteReport());
-                java.io.File file = java.io.File.createTempFile("backportcheck", ".txt");
+                File file = File.createTempFile("backportcheck", ".txt");
                 report.saveToFile(file);
                 file.delete();
             } catch (Throwable e) {

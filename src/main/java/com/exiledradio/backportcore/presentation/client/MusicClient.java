@@ -1,21 +1,41 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.LookArea;
+import com.exiledradio.backportcore.presentation.MenuMusic;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.google.common.collect.Multimap;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
+import net.minecraft.client.audio.PositionedSound;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.audio.SoundHandler;
 import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenOptionsSounds;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -24,13 +44,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Mouse;
-
-import javax.annotation.Nullable;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Random;
 
 /**
  * 1.21.6's music changes, once a backport of 1.21.6 or later is installed (their options are Core's:
@@ -80,11 +93,6 @@ public final class MusicClient {
     private static final long TOAST_MS = 5000L;
     private static final long SLIDE_MS = 600L;
 
-    /** For the client self-test. */
-    public static volatile int toastFrames;
-    public static volatile int resumedChannels;
-    public static volatile int previews;
-
     @Nullable
     private ISound lastTrack;
     private long toastStart = -1L;
@@ -104,7 +112,7 @@ public final class MusicClient {
      * seconds, within the track's own wait.
      */
     public static int delay(int minDelay, int maxDelay, Random random) {
-        return com.exiledradio.backportcore.presentation.MenuMusic.frequencyDelay(Presentation.MUSIC_FREQUENCY.get(), minDelay, maxDelay, random);
+        return MenuMusic.frequencyDelay(Presentation.MUSIC_FREQUENCY.get(), minDelay, maxDelay, random);
     }
 
     // ---- music while paused ----
@@ -139,7 +147,7 @@ public final class MusicClient {
             SoundManager manager = ObfuscationReflectionHelper.getPrivateValue(SoundHandler.class, handler, "field_147694_f");
             Map<String, ISound> playing = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148629_h");
             Map<String, Integer> stopTimes = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148624_n");
-            com.google.common.collect.Multimap<SoundCategory, String> categories =
+            Multimap<SoundCategory, String> categories =
                     ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_188776_k");
             Object system = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148620_e");
             for (String channel : categories.get(SoundCategory.MUSIC).toArray(new String[0])) {
@@ -167,14 +175,13 @@ public final class MusicClient {
             if (paused == null || paused.isEmpty()) {
                 return;
             }
-            com.google.common.collect.Multimap<SoundCategory, String> categories =
+            Multimap<SoundCategory, String> categories =
                     ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_188776_k");
             Object system = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148620_e");
             Collection<String> music = categories.get(SoundCategory.MUSIC);
             for (String channel : music.toArray(new String[0])) {
                 if (paused.remove(channel)) {
                     ((paulscode.sound.SoundSystem) system).play(channel);
-                    resumedChannels++;
                 }
             }
         } catch (RuntimeException e) {
@@ -198,7 +205,7 @@ public final class MusicClient {
     }
 
     /** A button click at the UI volume. */
-    static final class UiSound extends net.minecraft.client.audio.PositionedSound {
+    static final class UiSound extends PositionedSound {
         UiSound(float volume) {
             super(SoundEvents.UI_BUTTON_CLICK, SoundCategory.MASTER);
             this.volume = 0.25F * volume;
@@ -209,7 +216,7 @@ public final class MusicClient {
 
     @SubscribeEvent
     public void mouse(GuiScreenEvent.MouseInputEvent.Post event) {
-        if (!(event.getGui() instanceof GuiScreenOptionsSounds) || !Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.MUSIC, "1.21.9")) {
+        if (!(event.getGui() instanceof GuiScreenOptionsSounds) || !Presentation.isAtLeast(LookArea.MUSIC, "1.21.9")) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -230,7 +237,7 @@ public final class MusicClient {
         if (category == null || category == SoundCategory.MUSIC || category == SoundCategory.MASTER) {
             return;
         }
-        net.minecraft.util.SoundEvent sample;
+        SoundEvent sample;
         switch (category) {
             case RECORDS: sample = SoundEvents.BLOCK_NOTE_HARP; break;
             case WEATHER: sample = SoundEvents.WEATHER_RAIN; break;
@@ -242,9 +249,8 @@ public final class MusicClient {
             case VOICE: sample = SoundEvents.ENTITY_VILLAGER_AMBIENT; break;
             default: return;
         }
-        mc.getSoundHandler().playSound(new net.minecraft.client.audio.PositionedSoundRecord(sample.getSoundName(), category, 1.0F, 1.0F,
+        mc.getSoundHandler().playSound(new PositionedSoundRecord(sample.getSoundName(), category, 1.0F, 1.0F,
                 false, 0, ISound.AttenuationType.NONE, 0.0F, 0.0F, 0.0F));
-        previews++;
     }
 
     @Nullable
@@ -252,11 +258,11 @@ public final class MusicClient {
         if (!(mc.currentScreen instanceof GuiScreenOptionsSounds)) {
             return null;
         }
-        java.util.List<net.minecraft.client.gui.GuiButton> buttons =
-                ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.gui.GuiScreen.class, mc.currentScreen, "field_146292_n");
+        List<GuiButton> buttons =
+                ObfuscationReflectionHelper.getPrivateValue(GuiScreen.class, mc.currentScreen, "field_146292_n");
         int x = Mouse.getEventX() * mc.currentScreen.width / mc.displayWidth;
         int y = mc.currentScreen.height - Mouse.getEventY() * mc.currentScreen.height / mc.displayHeight - 1;
-        for (net.minecraft.client.gui.GuiButton b : buttons) {
+        for (GuiButton b : buttons) {
             if (x >= b.x && y >= b.y && x < b.x + b.width && y < b.y + b.height && b.id >= 0 && b.id < SoundCategory.values().length) {
                 return SoundCategory.values()[b.id];
             }
@@ -309,12 +315,12 @@ public final class MusicClient {
     private static void draw(Minecraft mc, String name, float shown) {
         FontRenderer font = mc.fontRenderer;
         int width = 30 + font.getStringWidth(name) + 7;
-        net.minecraft.client.gui.ScaledResolution res = new net.minecraft.client.gui.ScaledResolution(mc);
-        GlStateManager.clear(256);
-        GlStateManager.matrixMode(5889);
+        ScaledResolution res = new ScaledResolution(mc);
+        GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, res.getScaledWidth_double(), res.getScaledHeight_double(), 0.0D, 1000.0D, 3000.0D);
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.loadIdentity();
         GlStateManager.translate(width * shown - width, 0.0F, -2000.0F);
         GlStateManager.enableBlend();
@@ -328,7 +334,6 @@ public final class MusicClient {
             Gui.drawModalRectWithCustomSizedTexture(7, 7, 0.0F, frame * 16.0F, 16, 16, 16.0F, 128.0F);
         }
         font.drawString(name, 30, 15 - 9 / 2, TEXT_COLOR);
-        toastFrames++;
     }
 
     /** A nine-slice sprite of {@code tw} by {@code th} with a {@code border}-pixel edge, stretched to w by h. */

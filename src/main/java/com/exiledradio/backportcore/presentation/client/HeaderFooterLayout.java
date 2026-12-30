@@ -23,6 +23,7 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -71,7 +72,7 @@ public final class HeaderFooterLayout {
     private static Attached current;
 
     /** For the client self-test: frames in which an attached screen's title or list was drawn. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private HeaderFooterLayout() {
     }
@@ -151,7 +152,8 @@ public final class HeaderFooterLayout {
             f.set(screen, "");
             return v instanceof String ? (String) v : null;
         } catch (Exception e) {
-            BackportCore.LOGGER.warn("Header and footer: {} has no title field {}", owner.getName(), java.util.Arrays.toString(fieldNames));
+            // The screen keeps its own title; what is missing is the field named here.
+            BackportCore.LOGGER.warn("Header and footer: {} has no title field {}", owner.getName(), Arrays.toString(fieldNames));
             return null;
         }
     }
@@ -355,5 +357,10 @@ public final class HeaderFooterLayout {
                 a.list.handleMouseInput();
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

@@ -4,7 +4,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonObject;
 
@@ -136,7 +136,7 @@ final class Crevasse extends Feature {
             float strength = random.nextFloat();
             speed = speed * 0.5F + way * strength * this.twist;
             yaw += speed * this.turn;
-            Pos p = this.surface(r, M.floor(x), y, M.floor(z), this.cursorRange);
+            Pos p = this.surface(r, ModernMath.floor(x), y, ModernMath.floor(z), this.cursorRange);
             if (p != null) {
                 float left = 1.0F - (float) step / (float) steps * this.taper;
                 this.round(r, columns, p, Math.max((float) this.width * 0.5F * left, 0.5F), Math.max((int) ((float) depth * left), 1));

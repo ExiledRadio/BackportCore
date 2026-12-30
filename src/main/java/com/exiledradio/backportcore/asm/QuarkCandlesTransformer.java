@@ -4,6 +4,7 @@ import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -41,7 +42,7 @@ public final class QuarkCandlesTransformer implements IClassTransformer {
             return basicClass;
         }
         boolean hasField = false;
-        for (org.objectweb.asm.tree.FieldNode f : node.fields) {
+        for (FieldNode f : node.fields) {
             if ("influences".equals(f.name) && "Ljava/util/Map;".equals(f.desc)) {
                 hasField = true;
             }

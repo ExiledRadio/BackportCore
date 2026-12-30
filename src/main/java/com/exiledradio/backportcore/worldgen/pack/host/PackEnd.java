@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.worldgen.pack.host;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldProviderEnd;
@@ -38,7 +39,8 @@ public final class PackEnd extends WorldProviderEnd {
 
     @Override
     public float calculateCelestialAngle(long time, float partialTicks) {
-        return this.as.dimension().sky().equals("end") ? super.calculateCelestialAngle(time, partialTicks) : this.as.calculateCelestialAngle(time, partialTicks);
+        return this.as.dimension().sky().equals("end") ? super.calculateCelestialAngle(time, partialTicks)
+                : this.as.calculateCelestialAngle(time, partialTicks);
     }
 
     @Override
@@ -48,7 +50,8 @@ public final class PackEnd extends WorldProviderEnd {
 
     @Override
     public float getSunBrightnessFactor(float partialTicks) {
-        return this.as.dimension().timeline.has("gameplay/sky_light_level") ? this.as.getSunBrightnessFactor(partialTicks) : super.getSunBrightnessFactor(partialTicks);
+        return this.as.dimension().timeline.has("gameplay/sky_light_level") ? this.as.getSunBrightnessFactor(partialTicks)
+                : super.getSunBrightnessFactor(partialTicks);
     }
 
     @SideOnly(Side.CLIENT)
@@ -79,7 +82,7 @@ public final class PackEnd extends WorldProviderEnd {
     }
 
     @Override
-    public int getRespawnDimension(net.minecraft.entity.player.EntityPlayerMP player) {
+    public int getRespawnDimension(EntityPlayerMP player) {
         return this.as.respawn(player, this.world, this.getDimension());
     }
 

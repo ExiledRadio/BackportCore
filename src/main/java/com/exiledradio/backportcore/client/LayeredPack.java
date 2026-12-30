@@ -11,6 +11,7 @@ import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 
 import net.minecraft.client.resources.IResourcePack;
@@ -44,7 +45,7 @@ final class LayeredPack implements IResourcePack {
 
     /** @return the layers in use now, oldest first */
     synchronized List<TextureLayers.Layer> active() {
-        GameVersion newest = Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.TEXTURES);
+        GameVersion newest = Presentation.newest(LookArea.TEXTURES);
         if (!newest.equals(activeFor)) {
             active = TextureLayers.active(newest);
             activeFor = newest;

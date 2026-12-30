@@ -1,0 +1,16 @@
+{
+  "structures": [
+    {
+      "structure": "mypack:my_house",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 12,
+    "separation": 4,
+    "salt": 14357618,
+    "spread_type": "linear",
+    "frequency": 1.0
+  }
+}

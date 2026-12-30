@@ -18,6 +18,7 @@ import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
@@ -324,20 +325,8 @@ final class Bo3 {
         if (y < this.minHeight || y > this.maxHeight || y < 0 || y >= 256) {
             return false;
         }
-        for (Check c : this.checks) {
-            int[] t = turn(c.x, c.z, rot);
-            BlockPos p = new BlockPos(x + t[0], baseY + c.y, z + t[1]);
-            if (!inArea(p.getX(), p.getZ(), x0, z0)) {
-                return false;
-            }
-            if (c.light) {
-                int l = world.getLight(p);
-                if (l < c.min || l > c.max) {
-                    return false;
-                }
-            } else if (c.matcher.matches(world.getBlockState(p)) == c.not) {
-                return false;
-            }
+        if (!checksPass(world, x, baseY, z, rot, x0, z0)) {
+            return false;
         }
         int n = this.blocks.size();
         int maxOut = (int) Math.ceil(n * (this.maxOutside / 100.0D));
@@ -389,22 +378,7 @@ final class Bo3 {
             int[] t = turn(b[0], b[2], rot);
             m.setPos(x + t[0], y + b[1], z + t[1]);
             world.setBlockState(m, state, 2 | 16);
-            String nbt = this.optNbt.get(opt);
-            if (nbt != null && state.getBlock().hasTileEntity(state)) {
-                NBTTagCompound tag = Bo4.nbt(this.path, nbt);
-                TileEntity te = world.getTileEntity(m);
-                if (tag != null && te != null) {
-                    tag.setInteger("x", m.getX());
-                    tag.setInteger("y", m.getY());
-                    tag.setInteger("z", m.getZ());
-                    try {
-                        te.readFromNBT(tag);
-                        te.markDirty();
-                    } catch (RuntimeException e) {
-                        BackportCore.LOGGER.debug("Dregora: tile data at {} did not load.", m, e);
-                    }
-                }
-            }
+            fillTile(world, m, state, this.optNbt.get(opt));
         }
         for (Object[] e : this.entities) {
             int[] p = (int[]) e[0];
@@ -412,6 +386,45 @@ final class Bo3 {
             spawnEntity(world, (String) e[1], (String) e[2], x + t[0] + 0.5D, y + p[1], z + t[1] + 0.5D, Math.max(1, p[3]));
         }
         return true;
+    }
+
+    /** Whether every block and light check holds where it would stand. */
+    private boolean checksPass(World world, int x, int baseY, int z, int rot, int x0, int z0) {
+        for (Check c : this.checks) {
+            int[] t = turn(c.x, c.z, rot);
+            BlockPos p = new BlockPos(x + t[0], baseY + c.y, z + t[1]);
+            if (!inArea(p.getX(), p.getZ(), x0, z0)) {
+                return false;
+            }
+            if (c.light) {
+                int l = world.getLight(p);
+                if (l < c.min || l > c.max) {
+                    return false;
+                }
+            } else if (c.matcher.matches(world.getBlockState(p)) == c.not) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Puts the data the file gives a block into its tile entity. */
+    private void fillTile(World world, BlockPos m, IBlockState state, @Nullable String nbt) {
+        if (nbt != null && state.getBlock().hasTileEntity(state)) {
+            NBTTagCompound tag = Bo4.nbt(this.path, nbt);
+            TileEntity te = world.getTileEntity(m);
+            if (tag != null && te != null) {
+                tag.setInteger("x", m.getX());
+                tag.setInteger("y", m.getY());
+                tag.setInteger("z", m.getZ());
+                try {
+                    te.readFromNBT(tag);
+                    te.markDirty();
+                } catch (RuntimeException e) {
+                    BackportCore.LOGGER.debug("Dregora: tile data at {} did not load.", m, e);
+                }
+            }
+        }
     }
 
     /** OTG's CustomObject resource: Frequency tries at Rarity, each as a tree in the chunk. */
@@ -471,7 +484,7 @@ final class Bo3 {
         boolean all;
         boolean solid;
         boolean nonSolid;
-        final Map<net.minecraft.block.Block, List<Integer>> blocks = new HashMap<>();
+        final Map<Block, List<Integer>> blocks = new HashMap<>();
 
         static Matcher of(String[] names, int from) {
             Matcher m = new Matcher();

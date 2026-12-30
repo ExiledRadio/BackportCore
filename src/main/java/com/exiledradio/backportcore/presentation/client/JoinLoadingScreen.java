@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.presentation.client;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.JoinShield;
 import com.exiledradio.backportcore.presentation.LoadingRevision;
+import com.exiledradio.backportcore.presentation.LoadingStatus;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.SpawnProgress;
 
@@ -16,11 +17,13 @@ import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -48,7 +51,8 @@ import java.lang.reflect.Method;
  * outside the build height, the player a spectator or dead, or the section is still unbuilt 2 seconds after the
  * chunks came in ({@link #SECTION_GRACE_MS}: a renderer that builds nothing behind a screen);</li>
  * <li>or nothing has moved for 60 seconds ({@link #STALL_TIMEOUT_MS}: no new chunk of the 7 by 7 on the client and
- * none loaded on the server), or for 10 with the ground around the player there ({@link #NEAR_STALL_MS}), or 10 minutes have passed since the join ({@link #MAX_WAIT_MS}), whatever else;</li>
+ * none loaded on the server), or for 10 with the ground around the player there ({@link #NEAR_STALL_MS}), or 10 minutes
+ * have passed since the join ({@link #MAX_WAIT_MS}), whatever else;</li>
  * <li>then 500 ms more ({@code LEVEL_LOAD_CLOSE_DELAY_MS}, as {@code doWorldLoad} makes its tracker).</li>
  * </ul>
  *
@@ -80,31 +84,31 @@ public final class JoinLoadingScreen extends GuiScreen {
     static final long SECTION_GRACE_MS = 2000L;
 
     /** For the client self-test. */
-    public static volatile int opened;
-    public static volatile int framesDrawn;
-    public static volatile int framesInWorld;
-    public static volatile boolean timedOut;
-    public static volatile boolean closedReady;
+    private static volatile int opened;
+    private static volatile int framesDrawn;
+    private static volatile int framesInWorld;
+    private static volatile boolean timedOut;
+    private static volatile boolean closedReady;
     /** True when the close went ahead without the camera's section built ({@link #SECTION_GRACE_MS}). */
-    public static volatile boolean sectionGraceUsed;
+    private static volatile boolean sectionGraceUsed;
     /** The client's own player's living ticks skipped while the screen was up. */
-    public static volatile int playerTicksHeld;
+    private static volatile int playerTicksHeld;
     /** The world's sounds not played while the screen was up. */
-    public static volatile int soundsHeld;
+    private static volatile int soundsHeld;
     /** At the close: the grid's center, the chunks of the player's 7 by 7 tracked, the percentage, how long it was up. */
-    public static volatile ChunkPos centerAtClose;
-    public static volatile int playerAreaAtClose;
-    public static volatile int percentAtClose;
+    private static volatile ChunkPos centerAtClose;
+    private static volatile int playerAreaAtClose;
+    private static volatile int percentAtClose;
     /** At the close: the chunks of the 7 by 7 full, the cells drawn in all, and the cells drawn outside the square. */
-    public static volatile int fullAtClose;
-    public static volatile int shownAtClose;
-    public static volatile int outsideAtClose;
-    public static volatile long upMs;
+    private static volatile int fullAtClose;
+    private static volatile int shownAtClose;
+    private static volatile int outsideAtClose;
+    private static volatile long upMs;
     /**
      * For the client self-test: until this time ({@code Minecraft.getSystemTime}), the screen counts the player's chunks
      * as missing while still loading, as a slow first join does.
      */
-    public static volatile long testHoldUntil;
+    private static volatile long testHoldUntil;
 
     private static Field viewFrustum;
     private static Method renderChunkAt;
@@ -183,7 +187,8 @@ public final class JoinLoadingScreen extends GuiScreen {
             long patience = this.chunksWithin(1) == 9 && this.playerSectionReady() ? NEAR_STALL_MS : STALL_TIMEOUT_MS;
             boolean stalled = now > this.lastProgressAt + patience;
             if (stalled || now > this.joinedAt + MAX_WAIT_MS) {
-                BackportCore.LOGGER.warn("Timed out while waiting for the client to load chunks ({} of the player's chunks in, {}), letting the player into the world anyway",
+                BackportCore.LOGGER.warn("Timed out while waiting for the client to load chunks ({} of the player's chunks in, {}), "
+                        + "letting the player into the world anyway",
                         client, stalled ? "nothing loaded for " + patience / 1000L + " s" : "up " + MAX_WAIT_MS / 60000L + " min");
                 timedOut = true;
                 this.readyAt = now;
@@ -318,7 +323,7 @@ public final class JoinLoadingScreen extends GuiScreen {
         int r = SpawnProgress.GRID_RADIUS;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
-                com.exiledradio.backportcore.presentation.LoadingStatus s = SpawnProgress.status(dx, dz);
+                LoadingStatus s = SpawnProgress.status(dx, dz);
                 if (s == null) {
                     continue;
                 }
@@ -327,7 +332,7 @@ public final class JoinLoadingScreen extends GuiScreen {
                 if (d > SpawnProgress.PLAYER_VIEW_RADIUS) {
                     outside++;
                 }
-                if (d <= SpawnProgress.PLAYER_RADIUS && s == com.exiledradio.backportcore.presentation.LoadingStatus.FULL) {
+                if (d <= SpawnProgress.PLAYER_RADIUS && s == LoadingStatus.FULL) {
                     full++;
                 }
             }
@@ -395,12 +400,12 @@ public final class JoinLoadingScreen extends GuiScreen {
          * sent to hear until then. Music and the menus' clicks go on.
          */
         @SubscribeEvent(priority = EventPriority.LOWEST)
-        public void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+        public void onSound(PlaySoundEvent event) {
             if (!(Minecraft.getMinecraft().currentScreen instanceof JoinLoadingScreen) || event.getSound() == null) {
                 return;
             }
-            net.minecraft.util.SoundCategory category = event.getSound().getCategory();
-            if (category != net.minecraft.util.SoundCategory.MASTER && category != net.minecraft.util.SoundCategory.MUSIC) {
+            SoundCategory category = event.getSound().getCategory();
+            if (category != SoundCategory.MASTER && category != SoundCategory.MUSIC) {
                 event.setResultSound(null);
                 soundsHeld++;
             }
@@ -415,5 +420,85 @@ public final class JoinLoadingScreen extends GuiScreen {
                 playerTicksHeld++;
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #opened}. */
+    public static int openedForTests() {
+        return opened;
+    }
+
+    /** For Core's self-tests: {@link #framesDrawn}. */
+    public static int framesDrawnForTests() {
+        return framesDrawn;
+    }
+
+    /** For Core's self-tests: {@link #framesInWorld}. */
+    public static int framesInWorldForTests() {
+        return framesInWorld;
+    }
+
+    /** For Core's self-tests: {@link #timedOut}. */
+    public static boolean timedOutForTests() {
+        return timedOut;
+    }
+
+    /** For Core's self-tests: {@link #closedReady}. */
+    public static boolean closedReadyForTests() {
+        return closedReady;
+    }
+
+    /** For Core's self-tests: {@link #sectionGraceUsed}. */
+    public static boolean sectionGraceUsedForTests() {
+        return sectionGraceUsed;
+    }
+
+    /** For Core's self-tests: {@link #playerTicksHeld}. */
+    public static int playerTicksHeldForTests() {
+        return playerTicksHeld;
+    }
+
+    /** For Core's self-tests: {@link #soundsHeld}. */
+    public static int soundsHeldForTests() {
+        return soundsHeld;
+    }
+
+    /** For Core's self-tests: {@link #centerAtClose}. */
+    public static ChunkPos centerAtCloseForTests() {
+        return centerAtClose;
+    }
+
+    /** For Core's self-tests: {@link #playerAreaAtClose}. */
+    public static int playerAreaAtCloseForTests() {
+        return playerAreaAtClose;
+    }
+
+    /** For Core's self-tests: {@link #percentAtClose}. */
+    public static int percentAtCloseForTests() {
+        return percentAtClose;
+    }
+
+    /** For Core's self-tests: {@link #fullAtClose}. */
+    public static int fullAtCloseForTests() {
+        return fullAtClose;
+    }
+
+    /** For Core's self-tests: {@link #shownAtClose}. */
+    public static int shownAtCloseForTests() {
+        return shownAtClose;
+    }
+
+    /** For Core's self-tests: {@link #outsideAtClose}. */
+    public static int outsideAtCloseForTests() {
+        return outsideAtClose;
+    }
+
+    /** For Core's self-tests: {@link #upMs}. */
+    public static long upMsForTests() {
+        return upMs;
+    }
+
+    /** For Core's self-tests: {@link #testHoldUntil}. */
+    public static void holdUntilForTests(long value) {
+        testHoldUntil = value;
     }
 }

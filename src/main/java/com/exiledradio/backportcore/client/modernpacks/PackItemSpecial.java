@@ -7,6 +7,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import javax.vecmath.Matrix4f;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.ModernItems;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -14,6 +15,7 @@ import com.google.gson.JsonParseException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBook;
+import net.minecraft.client.model.ModelChest;
 import net.minecraft.client.model.ModelHumanoidHead;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelShulker;
@@ -23,11 +25,14 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.tileentity.TileEntityEndPortalRenderer;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntityEndPortal;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -167,7 +172,7 @@ abstract class PackItemSpecial {
                     try {
                         found = Minecraft.getMinecraft().getTextureManager().getDynamicTextureLocation("packitem", new DynamicTexture(p.image(f)));
                     } catch (IOException | RuntimeException e) {
-                        com.exiledradio.backportcore.BackportCore.LOGGER.warn("Modern item models: {} does not read ({})", f, e.toString());
+                        BackportCore.LOGGER.warn("Modern item models: {} does not read ({})", f, e.toString());
                     }
                     break;
                 }
@@ -248,9 +253,9 @@ abstract class PackItemSpecial {
                 }
                 if (!item.isEmpty()) {
                     GlStateManager.disableCull();
-                    if (item.getItem() == net.minecraft.init.Items.SKULL && animation != 0
-                            && net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer.instance != null) {
-                        net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer.instance.renderSkull(0, 0, 0, EnumFacing.UP, 180,
+                    if (item.getItem() == Items.SKULL && animation != 0
+                            && TileEntitySkullRenderer.instance != null) {
+                        TileEntitySkullRenderer.instance.renderSkull(0, 0, 0, EnumFacing.UP, 180,
                                 item.getMetadata(), null, -1, animation);
                     } else {
                         drawItem(item, stack);
@@ -319,7 +324,7 @@ abstract class PackItemSpecial {
             ResourceLocation raw = raw(texture[0], texture[1]);
             if (raw == null && texture[0].equals("minecraft") && half.equals("single")) {
                 bind(null, "minecraft:textures/" + texture[1] + ".png");
-                net.minecraft.client.model.ModelChest m = new net.minecraft.client.model.ModelChest();
+                ModelChest m = new ModelChest();
                 GlStateManager.pushMatrix();
                 GlStateManager.enableRescaleNormal();
                 GlStateManager.translate(0, 1, 1);
@@ -434,7 +439,7 @@ abstract class PackItemSpecial {
             model.pagesLeft.rotateAngleY = -open;
             model.flippingPageRight.rotateAngleY = open - open * 2 * page1;
             model.flippingPageLeft.rotateAngleY = open - open * 2 * page2;
-            float x = net.minecraft.util.math.MathHelper.sin(open);
+            float x = MathHelper.sin(open);
             model.pagesRight.rotationPointX = x;
             model.pagesLeft.rotationPointX = x;
             model.flippingPageRight.rotationPointX = x;

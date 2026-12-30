@@ -15,10 +15,12 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ClassInheritanceMultiMap;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
@@ -27,6 +29,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -34,6 +37,7 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -120,7 +124,7 @@ public final class FutureMcCommand extends CommandBase {
     }
 
     private static void needFutureMc() throws CommandException {
-        if (!net.minecraftforge.fml.common.Loader.isModLoaded(FutureMcTable.FUTURE_MC)) {
+        if (!Loader.isModLoaded(FutureMcTable.FUTURE_MC)) {
             throw new CommandException("Future MC isn't installed. Its blocks are converted automatically "
                     + "when a world that had them loads without it.");
         }
@@ -282,7 +286,7 @@ public final class FutureMcCommand extends CommandBase {
                 world.notifyBlockUpdate(pos, now, now, 2);
             }
             for (ItemStack stack : leftovers) {
-                net.minecraft.inventory.InventoryHelper.spawnItemStack(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+                InventoryHelper.spawnItemStack(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
             }
         }
     }
@@ -295,7 +299,7 @@ public final class FutureMcCommand extends CommandBase {
                     report.items += inventory(tile, apply);
                 }
             }
-            for (net.minecraft.util.ClassInheritanceMultiMap<Entity> list : chunk.getEntityLists()) {
+            for (ClassInheritanceMultiMap<Entity> list : chunk.getEntityLists()) {
                 List<Entity> entities = new ArrayList<Entity>();
                 for (Entity entity : list.getByClass(Entity.class)) {
                     entities.add(entity);
@@ -456,7 +460,7 @@ public final class FutureMcCommand extends CommandBase {
         File file = new File(server.getDataDirectory(), "futuremc_states.json");
         try (Writer out = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
             new GsonBuilder().setPrettyPrinting().create().toJson(root, out);
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             throw new CommandException("Couldn't write " + file + ": " + e.getMessage());
         }
         sender.sendMessage(new TextComponentString("Wrote how Future MC saves " + blocks + " blocks to " + file.getAbsolutePath()));

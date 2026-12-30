@@ -13,6 +13,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
@@ -247,7 +248,7 @@ public final class PackBiomes {
     /** Forge warns of every name that isn't the running mod's; these are the packs'. */
     private static void name(Biome b, ResourceLocation id) {
         try {
-            Field f = net.minecraftforge.registries.IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
+            Field f = IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
             f.setAccessible(true);
             f.set(b, id);
         } catch (ReflectiveOperationException e) {
@@ -308,7 +309,8 @@ public final class PackBiomes {
         float t = file.get("temperature").getAsFloat();
         boolean rain = WorldBiome.precipitation(file);
         int water = looks.color(null, "water_color");
-        return new Object[] {t, file.has("downfall") ? file.get("downfall").getAsFloat() : 0.0F, water == Looks.NONE ? null : (Object) water, rain && t < 0.15F, rain};
+        return new Object[] {t, file.has("downfall") ? file.get("downfall").getAsFloat() : 0.0F, water == Looks.NONE ? null : (Object) water, rain
+                && t < 0.15F, rain};
     }
 
     private static void change(Biome b, JsonObject file) {

@@ -1,7 +1,9 @@
 package com.exiledradio.backportcore.horse.client;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -16,6 +18,8 @@ import org.apache.logging.log4j.Level;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.client.ModernTextures;
 import com.exiledradio.backportcore.client.TextureLayers;
+import com.exiledradio.backportcore.client.modernpacks.ModernModels;
+import com.exiledradio.backportcore.client.modernpacks.ModernPacks;
 import com.exiledradio.backportcore.util.BackportCheck;
 import com.exiledradio.backportcore.util.ModOwner;
 
@@ -40,6 +44,7 @@ import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.entity.passive.EntityMule;
 import net.minecraft.entity.passive.EntitySkeletonHorse;
 import net.minecraft.entity.passive.EntityZombieHorse;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -79,7 +84,7 @@ public final class HorseLook {
 
     private static final String TEXTURES = "assets/minecraft/textures/entity/horse/";
     /** Layers of vanilla's horse renderer that are fine to leave out on the newer model, which draws its own armor. */
-    private static final Set<String> KNOWN_LAYERS = new HashSet<String>(java.util.Arrays.asList(
+    private static final Set<String> KNOWN_LAYERS = new HashSet<String>(Arrays.asList(
             "com.exiledradio.villagerbackport.flora.client.LayerLeatherHorseArmor",
             "com.exiledradio.backportcore.worn.client.GearLayer"));
 
@@ -101,7 +106,7 @@ public final class HorseLook {
     }
 
     /** @return the horse armor a horse wears, as the client knows it */
-    public static net.minecraft.item.ItemStack armor(EntityHorse horse) {
+    public static ItemStack armor(EntityHorse horse) {
         return ModernHorseArmorLayer.armor(horse);
     }
 
@@ -158,7 +163,7 @@ public final class HorseLook {
 
     private static final Map<Class<?>, Kind> BY_ENTITY = new IdentityHashMap<Class<?>, Kind>();
     private static final Map<Kind, ModernHorseRender> MODERN = new LinkedHashMap<Kind, ModernHorseRender>();
-    private static final Map<Kind, ModernHorseRender> FACES = new java.util.EnumMap<Kind, ModernHorseRender>(Kind.class);
+    private static final Map<Kind, ModernHorseRender> FACES = new EnumMap<Kind, ModernHorseRender>(Kind.class);
     /** The kinds another mod draws, with why. */
     private static final Map<Kind, String> FOREIGN = new LinkedHashMap<Kind, String>();
     /** Layer counts last checked on each vanilla renderer. */
@@ -207,10 +212,10 @@ public final class HorseLook {
             for (String file : k.files()) {
                 String name = file.substring("assets/minecraft/textures/".length(), file.length() - ".png".length());
                 if (foreign.containsKey(k)) {
-                    com.exiledradio.backportcore.client.modernpacks.ModernModels.release(name);
+                    ModernModels.release(name);
                 } else {
-                    com.exiledradio.backportcore.client.modernpacks.ModernModels.claim(name);
-                    any |= com.exiledradio.backportcore.client.modernpacks.ModernModels.servedLater(manager, name);
+                    ModernModels.claim(name);
+                    any |= ModernModels.servedLater(manager, name);
                 }
             }
         }
@@ -465,10 +470,10 @@ public final class HorseLook {
         List<IResourcePack> packs = new ArrayList<IResourcePack>();
         for (ResourcePackRepository.Entry entry : repository.getRepositoryEntries()) {
             // What the game reads: a modern pack's view never serves horses (client.modernpacks.ModernPack).
-            packs.add(com.exiledradio.backportcore.client.modernpacks.ModernPacks.view(entry.getResourcePack()));
+            packs.add(ModernPacks.view(entry.getResourcePack()));
         }
         if (repository.getServerResourcePack() != null) {
-            packs.add(com.exiledradio.backportcore.client.modernpacks.ModernPacks.view(repository.getServerResourcePack()));
+            packs.add(ModernPacks.view(repository.getServerResourcePack()));
         }
         String prefix = "assets/minecraft/";
         for (IResourcePack pack : packs) {
@@ -477,7 +482,7 @@ public final class HorseLook {
                 String name = location.getPath().substring("textures/".length(), location.getPath().length() - ".png".length());
                 try {
                     // A modern pack's 1.14 file, which the newer model draws, is no override.
-                    if (pack.resourceExists(location) && !com.exiledradio.backportcore.client.modernpacks.ModernModels.servesLater(pack, name)) {
+                    if (pack.resourceExists(location) && !ModernModels.servesLater(pack, name)) {
                         return pack.getPackName() + " (" + location.getPath() + ")";
                     }
                 } catch (RuntimeException e) {

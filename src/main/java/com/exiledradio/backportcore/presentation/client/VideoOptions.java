@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
@@ -45,7 +46,7 @@ public final class VideoOptions {
         if (changed) {
             s.saveOptions();
             BackportCore.LOGGER.info("Presentation: Video Settings as of {}: anaglyph {}, VBOs {}",
-                    com.exiledradio.backportcore.presentation.Presentation.newest(), s.anaglyph, s.useVbo);
+                    Presentation.newest(), s.anaglyph, s.useVbo);
         }
     }
 

@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
@@ -161,7 +162,7 @@ public final class OtgTerrain implements ColumnTerrain {
             }
         } catch (Exception e) {
             BackportCore.LOGGER.warn("Reading Open Terrain Generator's terrain failed at chunk {}, {}.", chunkX, chunkZ, e);
-            java.util.Arrays.fill(out, TerrainHeights.pack(64, 64, false));
+            Arrays.fill(out, TerrainHeights.pack(64, 64, false));
         }
         return out;
     }

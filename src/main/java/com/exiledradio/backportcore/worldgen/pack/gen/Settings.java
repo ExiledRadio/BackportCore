@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.density.Fn;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
@@ -40,7 +41,7 @@ public final class Settings {
     public static Settings read(JsonElement json, PackData data) {
         if (json.isJsonPrimitive()) {
             String id = json.getAsString();
-            json = data.json("noise_settings", Fns.id(id));
+            json = data.json("noise_settings", ResourceIds.full(id));
             if (json == null) {
                 throw new IllegalArgumentException("no such noise settings: " + id);
             }
@@ -125,7 +126,7 @@ public final class Settings {
                 }
             } else {
                 for (Map.Entry<String, JsonElement> f : o.entrySet()) {
-                    point.put(this.fns.named(Fns.id(f.getKey())), range(f.getValue()));
+                    point.put(this.fns.named(ResourceIds.full(f.getKey())), range(f.getValue()));
                 }
             }
             this.spawn.add(point);
@@ -183,15 +184,20 @@ public final class Settings {
                 + "'when_out_of_range':{'type':'negate','input':@}}", toggle, router.get("vein_ridged"));
         JsonElement side = iron ? make("{'type':'negate','input':@}", toggle) : toggle;
         String edge = "{'type':'add','left':{'type':'sub','left':@,'right':0.4},'right':{'type':'add','left':{'type':'mul','left':{'type':'clamp','min':0.0,"
-                + "'max':20.0,'input':{'type':'min','left':{'type':'sub','left':" + high + ",'right':'minecraft:y'},'right':{'type':'sub','left':'minecraft:y','right':"
+                + "'max':20.0,'input':{'type':'min','left':{'type':'sub','left':" + high
+                + ",'right':'minecraft:y'},'right':{'type':'sub','left':'minecraft:y','right':"
                 + low + "}}},'right':0.01},'right':-0.2}}";
         JsonElement density = make("{'type':'range_choice','input':'minecraft:y','min_inclusive':" + low + ",'max_exclusive':" + (high + 1)
-                + ",'when_in_range':{'type':'range_choice','input':@,'min_inclusive':0.0,'max_exclusive':1000000.0,'when_in_range':{'type':'range_choice','input':"
+                + ",'when_in_range':{'type':'range_choice','input':@,'min_inclusive':0.0,'max_exclusive':1000000.0,"
+                + "'when_in_range':{'type':'range_choice','input':"
                 + edge + ",'min_inclusive':0.0,'max_exclusive':1000000.0,'when_in_range':0.7,'when_out_of_range':-1.0},'when_out_of_range':-1.0},"
                 + "'when_out_of_range':-1.0}", mask, side);
-        return make("{'type':'ore_vein','ore_block':'" + (iron ? "deepslate_iron_ore" : "copper_ore") + "','raw_ore_block':'" + (iron ? "raw_iron_block" : "raw_copper_block")
-                + "','filler_block':'" + (iron ? "tuff" : "granite") + "','raw_ore_chance':0.02,'density':@,'richness':{'type':'add','left':{'type':'mul','left':"
-                + "{'type':'clamp','min':0.4,'max':0.6,'input':{'type':'abs','input':@}},'right':1.0},'right':-0.3},'filler_gap':{'type':'sub','left':-0.3,'right':@}}",
+        return make("{'type':'ore_vein','ore_block':'" + (iron ? "deepslate_iron_ore" : "copper_ore") + "','raw_ore_block':'"
+                + (iron ? "raw_iron_block" : "raw_copper_block")
+                + "','filler_block':'" + (iron ? "tuff" : "granite")
+                + "','raw_ore_chance':0.02,'density':@,'richness':{'type':'add','left':{'type':'mul','left':"
+                + "{'type':'clamp','min':0.4,'max':0.6,'input':{'type':'abs','input':@}},'right':1.0},'right':-0.3},"
+                + "'filler_gap':{'type':'sub','left':-0.3,'right':@}}",
                 density, toggle, router.get("vein_gap"));
     }
 }

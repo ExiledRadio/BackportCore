@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.mcfunction;
 import com.exiledradio.backportcore.brigadier.ParseResults;
 import com.exiledradio.backportcore.brigadier.StringReader;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
@@ -13,6 +14,7 @@ import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nullable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -173,12 +175,12 @@ public final class McFunction {
         }
         if (tag instanceof NBTTagFloat || tag instanceof NBTTagDouble) {
             double d = ((NBTPrimitive) tag).getDouble();
-            java.math.BigDecimal big = new java.math.BigDecimal(tag instanceof NBTTagFloat ? Float.toString(((NBTPrimitive) tag).getFloat()) : Double.toString(d));
+            BigDecimal big = new BigDecimal(tag instanceof NBTTagFloat ? Float.toString(((NBTPrimitive) tag).getFloat()) : Double.toString(d));
             return big.stripTrailingZeros().toPlainString();
         }
         if (tag instanceof NBTPrimitive) {
             return Long.toString(((NBTPrimitive) tag).getLong());
         }
-        return com.exiledradio.backportcore.mcfunction.nbt.Snbt.write(tag);
+        return Snbt.write(tag);
     }
 }

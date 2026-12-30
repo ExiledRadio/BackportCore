@@ -11,6 +11,7 @@ import net.minecraft.world.gen.IChunkGenerator;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -107,60 +108,40 @@ public final class TerrainHeights {
         }
 
         if (OtgTerrain.handles(live)) {
-            OtgTerrain terrain = OtgTerrain.of(world, live);
-            if (terrain != null) {
-                sampler = new TerrainHeights(null, terrain);
-                SAMPLERS.put(world, sampler);
-                return sampler;
-            }
-            UNSUPPORTED.put(world, Boolean.TRUE);
-            return null;
+            return answers(world, OtgTerrain.of(world, live));
         }
 
         if (RtgTerrain.handles(live)) {
-            RtgTerrain terrain = RtgTerrain.of(world, live);
-            if (terrain != null) {
-                sampler = new TerrainHeights(null, terrain);
-                SAMPLERS.put(world, sampler);
-                return sampler;
-            }
-            UNSUPPORTED.put(world, Boolean.TRUE);
-            return null;
+            return answers(world, RtgTerrain.of(world, live));
         }
 
         if (BopTerrain.handles(live)) {
-            BopTerrain terrain = BopTerrain.of(world, live);
-            if (terrain != null) {
-                sampler = new TerrainHeights(null, terrain);
-                SAMPLERS.put(world, sampler);
-                return sampler;
-            }
-            UNSUPPORTED.put(world, Boolean.TRUE);
-            return null;
+            return answers(world, BopTerrain.of(world, live));
         }
 
         if (FlatTerrain.handles(live)) {
-            FlatTerrain terrain = FlatTerrain.of(live);
-            if (terrain != null) {
-                sampler = new TerrainHeights(null, terrain);
-                SAMPLERS.put(world, sampler);
-                return sampler;
-            }
-            UNSUPPORTED.put(world, Boolean.TRUE);
-            return null;
+            return answers(world, FlatTerrain.of(live));
         }
 
         if (FfdTerrain.handles(live)) {
             FfdTerrain terrain = new FfdTerrain(live);
-            if (terrain.usable()) {
-                sampler = new TerrainHeights(null, terrain);
-                SAMPLERS.put(world, sampler);
-                return sampler;
-            }
+            return answers(world, terrain.usable() ? terrain : null);
+        }
+
+        ChunkGeneratorOverworld copy = copyOf(world, live);
+
+        if (copy == null) {
             UNSUPPORTED.put(world, Boolean.TRUE);
             return null;
         }
+        sampler = new TerrainHeights(copy, null);
+        SAMPLERS.put(world, sampler);
+        return sampler;
+    }
 
+    /** A second generator like the world's own to ask, or null where the terrain is not vanilla's. */
+    @Nullable
+    private static ChunkGeneratorOverworld copyOf(World world, @Nullable IChunkGenerator live) {
         ChunkGeneratorOverworld copy = null;
         if (live instanceof ChunkGeneratorOverworld && reshapesTerrain(live.getClass())) {
             // A subclass that builds its chunks its own way but still answers vanilla's noise would
@@ -182,12 +163,17 @@ public final class TerrainHeights {
             BackportCore.LOGGER.info("World generator {} is not the overworld generator, so 1.14 structures "
                     + "cannot be planned in it. Villages and the like there stay 1.12.2's.", live == null ? "none" : live.getClass().getName());
         }
+        return copy;
+    }
 
-        if (copy == null) {
+    /** Remembers a mod's terrain for the world, or that there is none to ask. */
+    @Nullable
+    private static TerrainHeights answers(World world, @Nullable ColumnTerrain terrain) {
+        if (terrain == null) {
             UNSUPPORTED.put(world, Boolean.TRUE);
             return null;
         }
-        sampler = new TerrainHeights(copy, null);
+        TerrainHeights sampler = new TerrainHeights(null, terrain);
         SAMPLERS.put(world, sampler);
         return sampler;
     }
@@ -292,7 +278,7 @@ public final class TerrainHeights {
         boolean makesChunks = false;
         boolean shapesNoise = false;
         for (Class<?> c = type; c != null && c != ChunkGeneratorOverworld.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+            for (Method m : c.getDeclaredMethods()) {
                 String name = m.getName();
                 if (("generateChunk".equals(name) || "func_185932_a".equals(name)) && m.getParameterTypes().length == 2) {
                     makesChunks = true;

@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.ownership;
 
+import com.exiledradio.backportcore.util.ModIds;
+
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
@@ -14,7 +16,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * Which backport owns each block more than one of them needs (the family plan's Rule 1).
+ * Which backport owns each block more than one of them needs.
  *
  * <p>Some blocks belong to one update but are needed by another: 1.14's villages are built from 1.13's
  * stripped logs and blue ice, so Village &amp; Pillage ships them. The mod that ships a block first
@@ -64,10 +66,10 @@ public final class BlockOwnership {
 
         // Village & Pillage Backport (1.14): the smithing table, which Nether Update (netherite) and Trails & Tales
         // (templates) copy.
-        own("villagerbackport", "smithing_table");
+        own(ModIds.VILLAGE_AND_PILLAGE, "smithing_table");
 
         // Caves & Cliffs Backport (1.17): tuff and the copper set, which Tricky Trials (1.21) copies.
-        String cc = "cavesandcliffsbackport";
+        String cc = ModIds.CAVES_AND_CLIFFS;
         own(cc, "tuff", "copper_ore", "raw_copper_block");
         for (String stage : new String[] {"", "exposed_", "weathered_", "oxidized_"}) {
             String block = stage.isEmpty() ? "copper_block" : stage + "copper";
@@ -78,14 +80,14 @@ public final class BlockOwnership {
         }
 
         // Wild Update Backport (1.19): the sculk sensor, which Trails & Tales (1.20) copies for its calibrated one.
-        own("wildupdatebackport", "sculk_sensor");
+        own(ModIds.WILD_UPDATE, "sculk_sensor");
         // Amethyst and its geodes' layers, which Trails & Tales (1.20) copies for the calibrated sculk sensor and
         // the amethyst trim.
         own(cc, "amethyst_block", "budding_amethyst", "small_amethyst_bud", "medium_amethyst_bud",
                 "large_amethyst_bud", "amethyst_cluster", "calcite", "smooth_basalt");
 
         // Tricky Trials Backport (1.21.5's leaf litter), which Game Drops Backport's dappled forest drops from its poplars.
-        own("trickytrialsbackport", "leaf_litter");
+        own(ModIds.TRICKY_TRIALS, "leaf_litter");
     }
 
     private BlockOwnership() {

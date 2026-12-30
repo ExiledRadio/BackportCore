@@ -20,7 +20,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * 1.14.4's horse renderers ({@code AbstractHorseRenderer} and its {@code HorseRenderer}, {@code ChestedHorseRenderer},
  * {@code UndeadHorseRenderer}) in one: the model, its scale (horse 1.1, mule 0.92, donkey 0.87, skeleton and zombie
  * horses 1.0), 0.75 shadow, and for the horse its coat and markings as one layered texture, with the armor as a layer
- * of its own from 1.14 ({@link ModernHorseArmorLayer}) and baked into that texture before, as 1.13 did. {@link HorseLook} draws it in place of vanilla's renderer, whose leash and
+ * of its own from 1.14 ({@link ModernHorseArmorLayer}) and baked into that texture before, as 1.13 did. {@link
+ * HorseLook} draws it in place of vanilla's renderer, whose leash and
  * shadow still draw, so this one draws no leash.
  */
 @SideOnly(Side.CLIENT)

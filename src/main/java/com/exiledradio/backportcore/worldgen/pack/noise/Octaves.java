@@ -5,6 +5,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.Arrays;
+
 /**
  * A file of {@code worldgen/noise}: how many octaves, how strong. Read in today's form ({@code base_octave},
  * {@code octave_count}) and in the one of 1.16 to 26.2 ({@code firstOctave}, {@code amplitudes}), which is turned into
@@ -52,7 +54,7 @@ public final class Octaves {
         double[] modifiers = json.has("amplitude_modifiers") ? doubles(json.getAsJsonArray("amplitude_modifiers")) : new double[0];
         if (modifiers.length == 0) {
             modifiers = new double[count];
-            java.util.Arrays.fill(modifiers, 1.0D);
+            Arrays.fill(modifiers, 1.0D);
         } else if (modifiers.length != count) {
             throw new IllegalArgumentException("amplitude_modifiers had size " + modifiers.length + ", but octave_count was " + count);
         }
@@ -87,7 +89,7 @@ public final class Octaves {
 
     /** The sum as a stream of doubles adds it: with the error carried along. */
     private static double sum(double[] values) {
-        return java.util.Arrays.stream(values).filter(v -> v != 0.0D).map(Math::abs).sum();
+        return Arrays.stream(values).filter(v -> v != 0.0D).map(Math::abs).sum();
     }
 
     private static double factor(double target, double[] amplitudes) {

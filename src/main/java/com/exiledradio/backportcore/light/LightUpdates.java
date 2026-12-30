@@ -3,8 +3,10 @@ package com.exiledradio.backportcore.light;
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
@@ -121,9 +123,9 @@ public final class LightUpdates {
                 if (packet != null) {
                     // One packet each: a sent FMLProxyPacket's buffer is released, so a second player
                     // given the same packet was disconnected (refCnt: 0) when two players watched a chunk.
-                    for (net.minecraft.entity.player.EntityPlayer p : this.world.playerEntities) {
-                        if (p instanceof net.minecraft.entity.player.EntityPlayerMP && entry.containsPlayer((net.minecraft.entity.player.EntityPlayerMP) p)) {
-                            ((net.minecraft.entity.player.EntityPlayerMP) p).connection.sendPacket(channel.getPacketFrom(packet));
+                    for (EntityPlayer p : this.world.playerEntities) {
+                        if (p instanceof EntityPlayerMP && entry.containsPlayer((EntityPlayerMP) p)) {
+                            ((EntityPlayerMP) p).connection.sendPacket(channel.getPacketFrom(packet));
                         }
                     }
                 }
@@ -132,8 +134,8 @@ public final class LightUpdates {
         }
 
         @Override
-        public void notifyBlockUpdate(World worldIn, BlockPos pos, net.minecraft.block.state.IBlockState oldState,
-                net.minecraft.block.state.IBlockState newState, int flags) {
+        public void notifyBlockUpdate(World worldIn, BlockPos pos, IBlockState oldState,
+                IBlockState newState, int flags) {
         }
 
         @Override

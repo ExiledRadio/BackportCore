@@ -1,6 +1,14 @@
 package com.exiledradio.backportcore.locator.client;
 
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.hud.HudCompat;
 import com.exiledradio.backportcore.locator.LocatorBar;
 import com.exiledradio.backportcore.locator.LocatorMath;
 import com.exiledradio.backportcore.presentation.Feature;
@@ -16,6 +24,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -25,12 +34,6 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import javax.annotation.Nullable;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * 1.21.6's locator bar, the client's half ({@code LocatorBarRenderer}, {@code Gui.nextContextualInfoState}): while the
@@ -58,8 +61,8 @@ public final class LocatorBarClient {
     /** The waypoints the server sent last, in its order. */
     private static volatile List<LocatorBar.Waypoint> waypoints = Collections.emptyList();
     /** For the client self-test and a look in game: frames the bar was drawn, and dots drawn on the last one. */
-    public static volatile int frames;
-    public static volatile int lastDots;
+    private static volatile int frames;
+    private static volatile int lastDots;
 
     /** The server answered the last subscribe (a set of waypoints arrived). */
     private static volatile boolean answered;
@@ -80,10 +83,10 @@ public final class LocatorBarClient {
 
     /** From Core's client pre-init. */
     public static void init() {
-        LocatorBar.onWaypoints = list -> Minecraft.getMinecraft().addScheduledTask(() -> {
+        LocatorBar.setWaypointHandler(list -> Minecraft.getMinecraft().addScheduledTask(() -> {
             answered = true;
             waypoints = list;
-        });
+        }));
         MinecraftForge.EVENT_BUS.register(new LocatorBarClient());
     }
 
@@ -157,7 +160,7 @@ public final class LocatorBarClient {
     private boolean showing(Minecraft mc) {
         // A HUD mod that draws its own experience bar (Better UX, RPG-Hud) keeps it: no second bar over it.
         if (waypoints.isEmpty() || !enabled() || mc.player == null
-                || com.exiledradio.backportcore.hud.HudCompat.stepsAside(com.exiledradio.backportcore.hud.HudCompat.Bar.EXPERIENCE)) {
+                || HudCompat.stepsAside(HudCompat.Bar.EXPERIENCE)) {
             return false;
         }
         boolean experience = mc.playerController.gameIsSurvivalOrAdventure();
@@ -216,7 +219,7 @@ public final class LocatorBarClient {
         font.drawString(text, x - 1, y, 0);
         font.drawString(text, x, y + 1, 0);
         font.drawString(text, x, y - 1, 0);
-        font.drawString(text, x, y, 8453920);
+        font.drawString(text, x, y, 0x80FF20);
     }
 
     /** @return the dots drawn */
@@ -296,9 +299,9 @@ public final class LocatorBarClient {
     private static double[] blockPosition(Minecraft mc, LocatorBar.Waypoint w, float partialTicks) {
         EntityPlayer p = mc.world.getPlayerEntityByUUID(w.id);
         if (p != null) {
-            int bx = net.minecraft.util.math.MathHelper.floor(p.posX);
-            int by = net.minecraft.util.math.MathHelper.floor(p.posY);
-            int bz = net.minecraft.util.math.MathHelper.floor(p.posZ);
+            int bx = MathHelper.floor(p.posX);
+            int by = MathHelper.floor(p.posY);
+            int bz = MathHelper.floor(p.posZ);
             if (Math.abs(bx - w.x) + Math.abs(by - w.y) + Math.abs(bz - w.z) <= 3) {
                 return new double[] {p.lastTickPosX + (p.posX - p.lastTickPosX) * partialTicks,
                         p.lastTickPosY + (p.posY - p.lastTickPosY) * partialTicks + p.getEyeHeight(),
@@ -316,7 +319,17 @@ public final class LocatorBarClient {
             }
             return (Float) fovModifier.invoke(mc.entityRenderer, partialTicks, true);
         } catch (Exception e) {
-            return mc.gameSettings.fovSetting;
+            return mc.gameSettings.fovSetting; // another mod changed the method: the option's own value, without sprinting or water
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #lastDots}. */
+    public static int lastDotsForTests() {
+        return lastDots;
     }
 }

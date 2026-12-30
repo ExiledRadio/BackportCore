@@ -18,6 +18,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * 1.21.5's {@code GameTestInstance} ({@code data/<ns>/test_instance/<path>.json}): a {@code block_based} test, run by the
@@ -62,7 +63,7 @@ public final class GameTestInstance {
     }
 
     /** Reads one file; throws on a bad one. */
-    static GameTestInstance read(ResourceLocation id, JsonObject o, java.util.function.Function<ResourceLocation, TestEnvironment> environments) {
+    static GameTestInstance read(ResourceLocation id, JsonObject o, Function<ResourceLocation, TestEnvironment> environments) {
         String type = new ResourceLocation(o.get("type").getAsString()).toString();
         ResourceLocation function = null;
         if ("minecraft:function".equals(type)) {

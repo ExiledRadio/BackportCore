@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.datapack.codec.Codecs;
 import com.exiledradio.backportcore.datapack.codec.DecodeException;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 
 /**
  * A data pack format: a major number, and from 1.21.9 on a minor one ({@code 94.1}). Written in {@code pack.mcmeta}
@@ -45,7 +46,7 @@ public final class PackFormat implements Comparable<PackFormat> {
     };
 
     /** Today's Codec.INT: any number, as its intValue (94.1 is 94). */
-    private static int number(com.google.gson.JsonElement e, String path) throws DecodeException {
+    private static int number(JsonElement e, String path) throws DecodeException {
         return e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsNumber().intValue() : Codecs.INT.decode(e, path);
     }
 

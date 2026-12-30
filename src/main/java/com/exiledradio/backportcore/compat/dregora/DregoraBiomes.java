@@ -17,6 +17,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
@@ -108,7 +109,7 @@ public final class DregoraBiomes {
 
     /** From preInit, with Dregora installed. */
     static void preInit() {
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DregoraBiomes.Events());
+        MinecraftForge.EVENT_BUS.register(new DregoraBiomes.Events());
         DregoraOverlay.register();
     }
 

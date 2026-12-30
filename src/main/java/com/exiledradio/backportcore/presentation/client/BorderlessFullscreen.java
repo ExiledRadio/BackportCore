@@ -6,6 +6,9 @@ import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.fml.client.FMLClientHandler;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -13,6 +16,7 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 
 import java.lang.reflect.Field;
+import java.util.Locale;
 
 /**
  * 26.1's Exclusive Fullscreen turned off (26.3's default): Fullscreen is a window without a frame, the size of the
@@ -43,8 +47,8 @@ public final class BorderlessFullscreen {
     private static int windowX = -1;
     private static int windowY = -1;
     /** For the self-test: borderless windows entered and left. */
-    public static volatile int entered;
-    public static volatile int left;
+    private static volatile int entered;
+    private static volatile int left;
 
     private BorderlessFullscreen() {
     }
@@ -182,7 +186,7 @@ public final class BorderlessFullscreen {
      * check is marked done here, as it marks it itself; leaving fullscreen resets it as before.
      */
     private static void optifineFullscreenChecked() {
-        if (!net.minecraftforge.fml.client.FMLClientHandler.instance().hasOptifine()) {
+        if (!FMLClientHandler.instance().hasOptifine()) {
             return;
         }
         try {
@@ -207,9 +211,9 @@ public final class BorderlessFullscreen {
         private int frames;
         private boolean syncFailed;
 
-        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-        public void onRender(net.minecraftforge.fml.common.gameevent.TickEvent.RenderTickEvent event) {
-            if (event.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START || VanillaRevisions.lwjglxBorderless() == null
+        @SubscribeEvent
+        public void onRender(TickEvent.RenderTickEvent event) {
+            if (event.phase != TickEvent.Phase.START || VanillaRevisions.lwjglxBorderless() == null
                     || (!active && left == 0)) {
                 return;
             }
@@ -287,7 +291,7 @@ public final class BorderlessFullscreen {
             g.getMethod("glfwGetWindowPos", long.class, int[].class, int[].class).invoke(null, window, x, y);
             g.getMethod("glfwGetWindowSize", long.class, int[].class, int[].class).invoke(null, window, w, h);
             saved = new int[] {x[0], y[0], w[0], h[0]};
-            int extra = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win") ? 1 : 0;
+            int extra = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? 1 : 0;
             placed = new int[] {monitor[0], monitor[1], monitor[2], monitor[3] + extra};
             place(g, window);
         }
@@ -333,7 +337,7 @@ public final class BorderlessFullscreen {
                     .invoke(null, window, 0L, s[0], s[1], s[2], s[3], DONT_CARE);
         }
 
-        private static java.lang.reflect.Field fbWidth, fbHeight;
+        private static Field fbWidth, fbHeight;
         private static boolean loggedStale;
 
         /**
@@ -411,5 +415,10 @@ public final class BorderlessFullscreen {
 
     private static int field(Field f, Minecraft mc) throws Exception {
         return f.getInt(mc);
+    }
+
+    /** For Core's self-tests: {@link #entered}. */
+    public static int enteredForTests() {
+        return entered;
     }
 }

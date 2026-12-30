@@ -106,6 +106,7 @@ public final class FlatTerrain implements ColumnTerrain {
             field.setAccessible(true);
             return (Map<String, MapGenStructure>) field.get(generator);
         } catch (Exception e) {
+            // A changed generator: its structures are not known.
             return null;
         }
     }

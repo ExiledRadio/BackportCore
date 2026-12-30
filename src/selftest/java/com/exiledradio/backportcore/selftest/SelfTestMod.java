@@ -1,5 +1,64 @@
 package com.exiledradio.backportcore.selftest;
 
+import com.exiledradio.backportcore.selftest.block.OwnershipTests;
+import com.exiledradio.backportcore.selftest.block.RecipeTests;
+import com.exiledradio.backportcore.selftest.block.ShapeTests;
+import com.exiledradio.backportcore.selftest.block.SuppliedTests;
+import com.exiledradio.backportcore.selftest.block.SuppliedTileTests;
+import com.exiledradio.backportcore.selftest.client.ClientAttributeShots;
+import com.exiledradio.backportcore.selftest.client.ClientBackportPackTests;
+import com.exiledradio.backportcore.selftest.client.ClientBackportSoundTests;
+import com.exiledradio.backportcore.selftest.client.ClientHorseShots;
+import com.exiledradio.backportcore.selftest.client.ClientJoinLoadingTests;
+import com.exiledradio.backportcore.selftest.client.ClientLocateTests;
+import com.exiledradio.backportcore.selftest.client.ClientLocatorTests;
+import com.exiledradio.backportcore.selftest.client.ClientMenuShots;
+import com.exiledradio.backportcore.selftest.client.ClientModernPackShots;
+import com.exiledradio.backportcore.selftest.client.ClientMushroomTests;
+import com.exiledradio.backportcore.selftest.client.ClientNetherrackShots;
+import com.exiledradio.backportcore.selftest.client.ClientOptiFineTests;
+import com.exiledradio.backportcore.selftest.client.ClientPackFxTests;
+import com.exiledradio.backportcore.selftest.client.ClientPackResourcesTests;
+import com.exiledradio.backportcore.selftest.client.ClientPackScreenShots;
+import com.exiledradio.backportcore.selftest.client.ClientPanoramaShots;
+import com.exiledradio.backportcore.selftest.client.ClientPresentationTests;
+import com.exiledradio.backportcore.selftest.client.ClientRecipeBookTests;
+import com.exiledradio.backportcore.selftest.client.ClientRedstoneShots;
+import com.exiledradio.backportcore.selftest.client.ClientSettingsShots;
+import com.exiledradio.backportcore.selftest.client.ClientShapeShots;
+import com.exiledradio.backportcore.selftest.client.ClientStartupShots;
+import com.exiledradio.backportcore.selftest.client.ClientSuppliedTests;
+import com.exiledradio.backportcore.selftest.client.ClientSuppliedTileShots;
+import com.exiledradio.backportcore.selftest.client.ClientTextureTests;
+import com.exiledradio.backportcore.selftest.client.ClientVexShots;
+import com.exiledradio.backportcore.selftest.client.ClientVideoShots;
+import com.exiledradio.backportcore.selftest.client.ClientWaterPlaceTests;
+import com.exiledradio.backportcore.selftest.client.ClientWaterShots;
+import com.exiledradio.backportcore.selftest.client.HandsOff;
+import com.exiledradio.backportcore.selftest.client.OptionsRowsShots;
+import com.exiledradio.backportcore.selftest.command.FreezeTests;
+import com.exiledradio.backportcore.selftest.datapack.ComponentTests;
+import com.exiledradio.backportcore.selftest.datapack.NewWorldPacksTests;
+import com.exiledradio.backportcore.selftest.datapack.RecipePackTests;
+import com.exiledradio.backportcore.selftest.datapack.TagTests;
+import com.exiledradio.backportcore.selftest.entity.AttachmentTests;
+import com.exiledradio.backportcore.selftest.entity.CrawlTests;
+import com.exiledradio.backportcore.selftest.entity.GoatTests;
+import com.exiledradio.backportcore.selftest.entity.MechanicsTests;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
+import com.exiledradio.backportcore.selftest.presentation.PresentationTests;
+import com.exiledradio.backportcore.selftest.presentation.SettingsTests;
+import com.exiledradio.backportcore.selftest.structure.DataStructureTests;
+import com.exiledradio.backportcore.selftest.structure.NetherTests;
+import com.exiledradio.backportcore.selftest.structure.OverrideTests;
+import com.exiledradio.backportcore.selftest.structure.StructureExportTests;
+import com.exiledradio.backportcore.selftest.structure.StructureTests;
+import com.exiledradio.backportcore.selftest.worldgen.BiomeLocateTests;
+import com.exiledradio.backportcore.selftest.worldgen.BiomeWeightsTests;
+import com.exiledradio.backportcore.selftest.worldgen.FlatTests;
+import com.exiledradio.backportcore.selftest.worldgen.LocateTests;
+import com.exiledradio.backportcore.selftest.worldgen.PoiLocateTests;
+import com.exiledradio.backportcore.selftest.worldgen.SnowTests;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
@@ -21,7 +80,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
         dependencies = "required-after:backportcore", acceptableRemoteVersions = "*")
 public final class SelfTestMod {
 
-    static final String MOD_ID = "backportcore_selftest";
+    public static final String MOD_ID = "backportcore_selftest";
 
     public SelfTestMod() {
         MinecraftForge.EVENT_BUS.register(this);
@@ -172,7 +231,7 @@ public final class SelfTestMod {
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(TestBlocks.BinTile.class,
                 new net.minecraft.util.ResourceLocation(MOD_ID, "test_bin"));
         com.exiledradio.backportcore.mechanics.PistonRules.allowTileEntity(TestBlocks.bin);
-        RequestTests.blocks(event.getRegistry());
+        OwnershipTests.blocks(event.getRegistry());
         FreezeTests.blocks(event.getRegistry());
         ShapeTests.blocks(event.getRegistry());
     }
@@ -207,6 +266,8 @@ public final class SelfTestMod {
         SuppliedTileTests.preInit();
         StructureExportTests.preInit();
         AttachmentTests.preInit();
+        // Last: it takes a block off the list the others above add to.
+        NewWorldPacksTests.unlistBlock();
     }
 
     @Mod.EventHandler

@@ -5,7 +5,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonObject;
 
@@ -140,8 +140,8 @@ abstract class Trunk {
                     int dx = 0;
                     int dz = 0;
                     for (int i = 0; i < 5; i++) {
-                        dx = (int) (1.5F + M.cos((double) angle) * (float) i);
-                        dz = (int) (1.5F + M.sin((double) angle) * (float) i);
+                        dx = (int) (1.5F + ModernMath.cos((double) angle) * (float) i);
+                        dz = (int) (1.5F + ModernMath.sin((double) angle) * (float) i);
                         g.log(at.add(dx, y - 3 + i / 2, dz));
                     }
                     crowns.add(new Growth.Crown(at.add(dx, y, dz), -2, 1));

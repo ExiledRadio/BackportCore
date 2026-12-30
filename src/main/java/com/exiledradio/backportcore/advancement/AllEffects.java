@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.advancement;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.Criterion;
@@ -75,11 +76,11 @@ public final class AllEffects {
     private static final Map<String, Supplier<Potion>> REGISTERED = new ConcurrentHashMap<String, Supplier<Potion>>();
 
     /** For the self-tests: the effects the last change asked for, and how many times the advancement was changed. */
-    public static volatile List<String> lastRequired = Collections.emptyList();
-    public static volatile int applied;
+    private static volatile List<String> lastRequired = Collections.emptyList();
+    private static volatile int applied;
     /** For the self-tests: the predicate the last change put in. */
     @Nullable
-    public static volatile MobEffectsPredicate lastPredicate;
+    private static volatile MobEffectsPredicate lastPredicate;
 
     @Nullable
     private static Advancement changed;
@@ -95,7 +96,7 @@ public final class AllEffects {
      * @param effect the backport's effect; null or unregistered means not in this game
      */
     public static void register(String id, Supplier<Potion> effect) {
-        String full = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        String full = ResourceIds.full(id);
         if (since(full.substring(full.indexOf(':') + 1)) == null) {
             BackportCore.LOGGER.warn("How Did We Get Here?: {} is not one of vanilla's later effects; ignored", full);
             return;
@@ -106,7 +107,7 @@ public final class AllEffects {
 
     /** Takes back a {@link #register}ed effect (for the self-tests); the advancement changes at its next load. */
     public static void unregister(String id) {
-        REGISTERED.remove(id.indexOf(':') < 0 ? "minecraft:" + id : id);
+        REGISTERED.remove(ResourceIds.full(id));
         changed = null;
     }
 
@@ -222,5 +223,18 @@ public final class AllEffects {
                 }
             }
         }
+    }
+
+    @Nullable
+    public static MobEffectsPredicate lastPredicate() {
+        return lastPredicate;
+    }
+
+    public static List<String> lastRequired() {
+        return lastRequired;
+    }
+
+    public static int applied() {
+        return applied;
     }
 }

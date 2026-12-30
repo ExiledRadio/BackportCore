@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Lets players join without Core, or with a Core older than data pack support, while the world's packs add enchantments
@@ -64,14 +65,15 @@ public final class ClientViews {
         } else {
             return null;
         }
-        String key = kind + " " + new java.util.TreeSet<String>(absent);
+        String key = kind + " " + new TreeSet<String>(absent);
         ClientView view = VIEWS.get(key);
         if (view == null) {
             long start = System.nanoTime();
             view = new ClientView(kind, absent);
             VIEWS.put(key, view);
             BackportCore.LOGGER.info("Players {} see the nearest vanilla things in place of {} (worked out in {} ms)",
-                    kind == ClientView.Kind.VANILLA ? "without Forge" : kind == ClientView.Kind.FORGE ? "without Backport Core" : "with a Backport Core before 1.9.0",
+                    kind == ClientView.Kind.VANILLA ? "without Forge" : kind == ClientView.Kind.FORGE ? "without Backport Core"
+                    : "with a Backport Core before 1.9.0",
                     view.summary(), (System.nanoTime() - start) / 1000000L);
         }
         return view;
@@ -97,7 +99,8 @@ public final class ClientViews {
     static void attach(NetHandlerPlayServer net) {
         Channel channel = net.getNetworkManager().channel();
         NetworkDispatcher dispatcher = NetworkDispatcher.get(net.getNetworkManager());
-        Map<String, String> mods = dispatcher == null || dispatcher.getConnectionType() == NetworkDispatcher.ConnectionType.VANILLA ? null : dispatcher.getModList();
+        Map<String, String> mods = dispatcher == null || dispatcher.getConnectionType() == NetworkDispatcher.ConnectionType.VANILLA ? null
+                : dispatcher.getModList();
         ClientView view = of(mods);
         if (view != null && channel.pipeline().get(JoinConnection.NAME) == null && channel.pipeline().get("encoder") != null) {
             channel.pipeline().addAfter("encoder", JoinConnection.NAME, new JoinConnection(view, net));

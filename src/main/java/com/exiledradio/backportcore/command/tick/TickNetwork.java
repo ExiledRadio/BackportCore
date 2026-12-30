@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.command.tick;
 
+import com.exiledradio.backportcore.command.tick.client.ClientTicks;
+
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -90,7 +92,7 @@ public final class TickNetwork {
         public static final class Handler implements IMessageHandler<State, IMessage> {
             @Override
             public IMessage onMessage(State message, MessageContext ctx) {
-                com.exiledradio.backportcore.command.tick.client.ClientTicks.schedule(() -> applyState(message.tickRate, message.frozen));
+                ClientTicks.schedule(() -> applyState(message.tickRate, message.frozen));
                 return null;
             }
         }
@@ -120,7 +122,7 @@ public final class TickNetwork {
         public static final class Handler implements IMessageHandler<Step, IMessage> {
             @Override
             public IMessage onMessage(Step message, MessageContext ctx) {
-                com.exiledradio.backportcore.command.tick.client.ClientTicks.schedule(() -> applyStep(message.steps));
+                ClientTicks.schedule(() -> applyStep(message.steps));
                 return null;
             }
         }

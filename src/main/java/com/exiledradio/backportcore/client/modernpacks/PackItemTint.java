@@ -6,6 +6,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.potion.PotionUtils;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.ColorizerGrass;
@@ -77,13 +80,13 @@ abstract class PackItemTint {
                 return color(e.isJsonObject() ? e.getAsJsonObject().get("rgb") : e);
             }
             case "map_color": {
-                net.minecraft.nbt.NBTTagCompound d = c.stack.getSubCompound("display");
+                NBTTagCompound d = c.stack.getSubCompound("display");
                 return d != null && d.hasKey("MapColor", 99) ? 0xFF000000 | d.getInteger("MapColor") : or;
             }
             case "potion": {
                 boolean has = c.stack.hasTagCompound() && (c.stack.getTagCompound().hasKey("Potion")
                         || c.stack.getTagCompound().hasKey("CustomPotionEffects") || c.stack.getTagCompound().hasKey("CustomPotionColor"));
-                return has ? 0xFF000000 | net.minecraft.potion.PotionUtils.getColor(c.stack) : or;
+                return has ? 0xFF000000 | PotionUtils.getColor(c.stack) : or;
             }
             case "firework": {
                 JsonObject star = PackItemNode.object(c.stack, "minecraft:firework_explosion");
@@ -109,7 +112,7 @@ abstract class PackItemTint {
                 if (f == null || !f.isColor()) {
                     return or;
                 }
-                return 0xFF000000 | net.minecraft.client.Minecraft.getMinecraft().fontRenderer.getColorCode("0123456789abcdef".charAt(f.getColorIndex()));
+                return 0xFF000000 | Minecraft.getMinecraft().fontRenderer.getColorCode("0123456789abcdef".charAt(f.getColorIndex()));
             }
         }
     }

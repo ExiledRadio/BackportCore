@@ -3,23 +3,56 @@ package com.exiledradio.backportcore.presentation.client;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.DebugKeys;
+import com.exiledradio.backportcore.presentation.Feature;
+import com.exiledradio.backportcore.presentation.Features;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.VanillaRevisions;
+import com.exiledradio.backportcore.presentation.versions.client.Look116Client;
+import com.exiledradio.backportcore.recipe.book.client.RecipeUnlockToast;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiNewChat;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiSlot;
+import net.minecraft.client.gui.GuiTextField;
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.gui.toasts.GuiToast;
+import net.minecraft.client.gui.toasts.IToast;
+import net.minecraft.client.gui.toasts.RecipeToast;
+import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.InventoryEffectRenderer;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.client.config.GuiUtils;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.input.Keyboard;
+
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
+
+import javax.annotation.Nullable;
 
 /**
  * What Core's presentation patches call (docs/PATCHES.md, P6 and P7). Each hook calls vanilla's own method
@@ -94,8 +127,8 @@ public final class PresentationHooks {
     }
 
     /** F3 + F4 while Core's gameModeSwitcher feature is ON. */
-    private static final DebugKeys.Key GAME_MODE_SWITCHER = new DebugKeys.Key(org.lwjgl.input.Keyboard.KEY_F4, "debug.gamemodes.help",
-            com.exiledradio.backportcore.presentation.versions.client.Look116Client::gameModeSwitcher);
+    private static final DebugKeys.Key GAME_MODE_SWITCHER = new DebugKeys.Key(Keyboard.KEY_F4, "debug.gamemodes.help",
+            Look116Client::gameModeSwitcher);
 
     /**
      * P7: {@code Minecraft.runTickKeyboard}'s {@code processKeyF3(key)}, called while F3 is held with no screen
@@ -111,10 +144,10 @@ public final class PresentationHooks {
         if (key < 0) {
             return false;
         }
-        List<Contribution> installed = Presentation.installed(com.exiledradio.backportcore.presentation.LookArea.DEBUG);
+        List<Contribution> installed = Presentation.installed(LookArea.DEBUG);
         // 1.16's F3 + F4 as a single feature (Core 1.5.0): ON adds it at any look, OFF takes it away.
-        Boolean switcher = key == org.lwjgl.input.Keyboard.KEY_F4
-                ? com.exiledradio.backportcore.presentation.Features.override(com.exiledradio.backportcore.presentation.Feature.GAME_MODE_SWITCHER)
+        Boolean switcher = key == Keyboard.KEY_F4
+                ? Features.override(Feature.GAME_MODE_SWITCHER)
                 : null;
         if (Boolean.FALSE.equals(switcher)) {
             return false;
@@ -181,39 +214,39 @@ public final class PresentationHooks {
      * the corner behind it, as 1.13's toast draws a crafting recipe's icon. With P94 vanilla's toast only shows for a mod
      * that adds one itself; crafting recipes go to {@code RecipeUnlockToast}. At (3, 3) in the scaled space, as 1.13.2 and 1.14.4 draw it.
      */
-    public static void recipeToastIcon(net.minecraft.client.gui.toasts.GuiToast toasts) {
-        if (!com.exiledradio.backportcore.presentation.VanillaRevisions.recipeToastIcon()) {
+    public static void recipeToastIcon(GuiToast toasts) {
+        if (!VanillaRevisions.recipeToastIcon()) {
             return;
         }
-        net.minecraft.client.renderer.GlStateManager.pushMatrix();
-        net.minecraft.client.renderer.GlStateManager.scale(0.6F, 0.6F, 1.0F);
+        GlStateManager.pushMatrix();
+        GlStateManager.scale(0.6F, 0.6F, 1.0F);
         toasts.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(null, CRAFTING_TABLE, 3, 3);
-        net.minecraft.client.renderer.GlStateManager.popMatrix();
+        GlStateManager.popMatrix();
         recipeToastIcons++;
     }
 
     /** Self-tests: how many times {@link #recipeToastIcon} has drawn the crafting table. */
-    public static int recipeToastIcons;
+    private static int recipeToastIcons;
 
-    private static final net.minecraft.item.ItemStack CRAFTING_TABLE = new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.CRAFTING_TABLE);
+    private static final ItemStack CRAFTING_TABLE = new ItemStack(Blocks.CRAFTING_TABLE);
 
     /**
      * P94: the whole of {@code RecipeToast.addOrUpdate}: the crafting recipe joins Core's one recipe toast
      * ({@code RecipeUnlockToast}) with the crafting table as its block, as 1.13 and 1.14 put every recipe in one
      * {@code RecipeToast}. Should that fail, 1.12.2's own body runs.
      */
-    public static void recipeUnlocked(net.minecraft.client.gui.toasts.GuiToast toasts, net.minecraft.item.crafting.IRecipe recipe) {
+    public static void recipeUnlocked(GuiToast toasts, IRecipe recipe) {
         try {
-            com.exiledradio.backportcore.recipe.book.client.RecipeUnlockToast.addOrUpdate(toasts,
-                    com.exiledradio.backportcore.recipe.book.client.RecipeUnlockToast.CRAFTING_TABLE, recipe.getRecipeOutput());
+            RecipeUnlockToast.addOrUpdate(toasts,
+                    RecipeUnlockToast.CRAFTING_TABLE, recipe.getRecipeOutput());
             return;
         } catch (RuntimeException e) {
             BackportCore.LOGGER.error("Recipe toast: Core's toast failed; vanilla's shows this recipe", e);
         }
-        net.minecraft.client.gui.toasts.RecipeToast toast = toasts.getToast(net.minecraft.client.gui.toasts.RecipeToast.class,
-                net.minecraft.client.gui.toasts.IToast.NO_TOKEN);
+        RecipeToast toast = toasts.getToast(RecipeToast.class,
+                IToast.NO_TOKEN);
         if (toast == null) {
-            toasts.add(new net.minecraft.client.gui.toasts.RecipeToast(recipe.getRecipeOutput()));
+            toasts.add(new RecipeToast(recipe.getRecipeOutput()));
         } else {
             toast.addRecipeOutput(recipe.getRecipeOutput());
         }
@@ -225,7 +258,7 @@ public final class PresentationHooks {
     }
 
     /** P65: at the head of {@code EntityRenderer.updateLightmap}: true when 26.1's lightmap was filled instead. */
-    public static boolean modernLightmap(net.minecraft.client.renderer.EntityRenderer renderer, float partialTicks) {
+    public static boolean modernLightmap(EntityRenderer renderer, float partialTicks) {
         return ModernLightmap.update(renderer, partialTicks);
     }
 
@@ -245,7 +278,7 @@ public final class PresentationHooks {
     }
 
     /** P28: each chunk as {@code ChunkRenderContainer.preRenderChunk} draws it. */
-    public static void chunkFadePre(net.minecraft.client.renderer.chunk.RenderChunk chunk) {
+    public static void chunkFadePre(RenderChunk chunk) {
         RenderOptions.chunkPre(chunk);
     }
 
@@ -295,9 +328,9 @@ public final class PresentationHooks {
      * P24: what {@code WorldProvider.calcSunriseSunsetColors} returned (or what another mod's redirect of that call
      * returned), through the fog pipeline's sunrise steps.
      */
-    @javax.annotation.Nullable
-    public static float[] sunriseColors(@javax.annotation.Nullable float[] vanilla, float partialTicks) {
-        net.minecraft.world.World world = net.minecraft.client.Minecraft.getMinecraft().world;
+    @Nullable
+    public static float[] sunriseColors(@Nullable float[] vanilla, float partialTicks) {
+        World world = Minecraft.getMinecraft().world;
         return world == null ? vanilla : FogPipeline.sunriseColors(world.provider, world.getCelestialAngle(partialTicks), partialTicks, vanilla);
     }
 
@@ -310,7 +343,7 @@ public final class PresentationHooks {
 
     /** P22: the frame rate of a menu without a world: 1.21.2's 60 once a backport of 1.21.2 or later is installed. */
     public static int menuFramerate(int vanilla) {
-        return Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.MENUS, "1.21.2") ? 60 : vanilla;
+        return Presentation.isAtLeast(LookArea.MENUS, "1.21.2") ? 60 : vanilla;
     }
 
     // ---- P100: the world-loading wait ----
@@ -327,64 +360,60 @@ public final class PresentationHooks {
 
     // ---- P23: the slot highlight ----
 
-    /** For the client self-test: highlights drawn with 1.21.2's sprites. */
-    public static volatile int spriteHighlights;
-
     /**
      * P23: {@code GuiContainer.drawScreen}'s hovered-slot square. From 1.21.2, when a backport supplies its sprites
      * ({@code textures/gui/sprites/container/slot_highlight_back.png} and {@code _front.png}, 24 by 24, drawn 4 pixels
      * out from the slot): the back one behind the item already drawn (depth-tested under it), the front one over it.
      * Otherwise 1.12.2's white square.
      */
-    public static void slotHighlight(net.minecraft.client.gui.inventory.GuiContainer gui, int left, int top, int right, int bottom,
+    public static void slotHighlight(GuiContainer gui, int left, int top, int right, int bottom,
                                      int startColor, int endColor) {
         String back = "textures/gui/sprites/container/slot_highlight_back.png";
         String front = "textures/gui/sprites/container/slot_highlight_front.png";
-        if (!Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.INVENTORY, "1.21.2") || Presentation.asset(back) == null || Presentation.asset(front) == null) {
-            net.minecraftforge.fml.client.config.GuiUtils.drawGradientRect(0, left, top, right, bottom, startColor, endColor);
+        if (!Presentation.isAtLeast(LookArea.INVENTORY, "1.21.2") || Presentation.asset(back) == null || Presentation.asset(front) == null) {
+            GuiUtils.drawGradientRect(0, left, top, right, bottom, startColor, endColor);
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        net.minecraft.client.renderer.GlStateManager.enableBlend();
-        net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.enableBlend();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         // vanilla turned depth testing off for its square; the back sprite is drawn at z 0, under the item's depth.
-        net.minecraft.client.renderer.GlStateManager.enableDepth();
-        net.minecraft.client.renderer.GlStateManager.depthMask(false);
+        GlStateManager.enableDepth();
+        GlStateManager.depthMask(false);
         mc.getTextureManager().bindTexture(new ResourceLocation(back));
         Gui.drawModalRectWithCustomSizedTexture(left - 4, top - 4, 0.0F, 0.0F, 24, 24, 24.0F, 24.0F);
-        net.minecraft.client.renderer.GlStateManager.depthMask(true);
-        net.minecraft.client.renderer.GlStateManager.disableDepth();
-        net.minecraft.client.renderer.GlStateManager.pushMatrix();
-        net.minecraft.client.renderer.GlStateManager.translate(0.0F, 0.0F, 300.0F);
+        GlStateManager.depthMask(true);
+        GlStateManager.disableDepth();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0.0F, 0.0F, 300.0F);
         mc.getTextureManager().bindTexture(new ResourceLocation(front));
         Gui.drawModalRectWithCustomSizedTexture(left - 4, top - 4, 0.0F, 0.0F, 24, 24, 24.0F, 24.0F);
-        net.minecraft.client.renderer.GlStateManager.popMatrix();
-        spriteHighlights++;
+        GlStateManager.popMatrix();
     }
 
     // ---- P12: button labels ----
 
     /** P12: a button label color 1.12.2's {@code GuiButton.drawButton} uses (normal or hovered). */
     public static int buttonTextColor(int vanilla) {
-        return com.exiledradio.backportcore.presentation.VanillaRevisions.buttonTextColor(vanilla);
+        return VanillaRevisions.buttonTextColor(vanilla);
     }
 
     // ---- P61, P62: text fields and sliders ----
 
     /** P61: a text field's frame color; 1.16's white while it is focused. */
-    public static int textFieldFrame(net.minecraft.client.gui.GuiTextField field, int vanilla) {
-        return field.isFocused() && com.exiledradio.backportcore.presentation.VanillaRevisions.textFieldFocusFrame() ? 0xFFFFFFFF : vanilla;
+    public static int textFieldFrame(GuiTextField field, int vanilla) {
+        return field.isFocused() && VanillaRevisions.textFieldFocusFrame() ? 0xFFFFFFFF : vanilla;
     }
 
     /** P62: the texture row of a slider's handle in {@code widgets.png}; 1.14's hovered button row (86) under the mouse. */
-    public static int sliderHandleRow(net.minecraft.client.gui.GuiButton slider, int vanilla) {
-        return slider.isMouseOver() && com.exiledradio.backportcore.presentation.VanillaRevisions.sliderHandleHover() ? 86 : vanilla;
+    public static int sliderHandleRow(GuiButton slider, int vanilla) {
+        return slider.isMouseOver() && VanillaRevisions.sliderHandleHover() ? 86 : vanilla;
     }
 
     // ---- P13, P14: the chat ----
 
     /** P13: the chat's {@code drawChat(updateCounter)}: Core's from 1.14 on (its text options), vanilla's before. */
-    public static void drawChat(net.minecraft.client.gui.GuiNewChat chat, int updateCounter) {
+    public static void drawChat(GuiNewChat chat, int updateCounter) {
         if (ChatRenderer.active()) {
             ChatRenderer.draw(chat, updateCounter);
         } else {
@@ -393,8 +422,8 @@ public final class PresentationHooks {
     }
 
     /** P14: the chat component under the mouse, with the line spacing Core's chat draws. */
-    @javax.annotation.Nullable
-    public static net.minecraft.util.text.ITextComponent chatComponent(net.minecraft.client.gui.GuiNewChat chat, int mouseX, int mouseY) {
+    @Nullable
+    public static ITextComponent chatComponent(GuiNewChat chat, int mouseX, int mouseY) {
         if (ChatRenderer.active()) {
             return ChatRenderer.componentAt(chat, mouseX, mouseY);
         }
@@ -409,15 +438,15 @@ public final class PresentationHooks {
     // ---- P15, P16: sky and clouds ----
 
     /** P15/P16: {@code world.getSkyColor(entity, partialTicks)}, then the fog pipeline's sky steps. */
-    public static net.minecraft.util.math.Vec3d skyColor(net.minecraft.util.math.Vec3d vanilla, float partialTicks) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
-        net.minecraft.entity.Entity entity = mc.getRenderViewEntity();
+    public static Vec3d skyColor(Vec3d vanilla, float partialTicks) {
+        Minecraft mc = Minecraft.getMinecraft();
+        Entity entity = mc.getRenderViewEntity();
         return mc.world == null || entity == null ? vanilla : FogPipeline.skyColor(mc.world, entity, partialTicks, vanilla);
     }
 
     /** P15: {@code provider.getCloudHeight()}, then the fog pipeline's cloud steps. */
     public static float cloudHeight(float vanilla) {
-        net.minecraft.world.World world = net.minecraft.client.Minecraft.getMinecraft().world;
+        World world = Minecraft.getMinecraft().world;
         return world == null ? vanilla : FogPipeline.cloudHeight(world.provider, vanilla);
     }
 
@@ -426,7 +455,7 @@ public final class PresentationHooks {
      * before or after the terrain): vanilla's constant until a step moves the clouds, then the height they draw at.
      */
     public static double cloudLayer(double vanilla) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+        Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null || !FogPipeline.movesClouds()) {
             return vanilla;
         }
@@ -436,44 +465,40 @@ public final class PresentationHooks {
     // ---- P31: 1.20.5's menu backgrounds (MenuBackground) ----
 
     /** P31: {@code GuiScreen.drawBackground}'s {@code tessellator.draw()} (the dirt). */
-    public static void menuDirt(net.minecraft.client.renderer.Tessellator tessellator) {
+    public static void menuDirt(Tessellator tessellator) {
         MenuBackground.dirt(tessellator);
     }
 
     /** P31: {@code GuiScreen.drawWorldBackground}'s {@code drawGradientRect} (the gradient over the world). */
-    public static void menuWorldGradient(net.minecraft.client.gui.GuiScreen screen, int left, int top, int right, int bottom,
+    public static void menuWorldGradient(GuiScreen screen, int left, int top, int right, int bottom,
             int from, int to) {
         MenuBackground.worldGradient(screen, left, top, right, bottom, from, to);
     }
 
     /** P31: {@code GuiSlot.drawScreen}'s {@code drawContainerBackground(tessellator)}. */
-    public static void listBackground(net.minecraft.client.gui.GuiSlot slot, net.minecraft.client.renderer.Tessellator tessellator) {
+    public static void listBackground(GuiSlot slot, Tessellator tessellator) {
         MenuBackground.listBackground(slot, tessellator);
     }
 
     /** P31: {@code GuiSlot.drawScreen}'s two {@code overlayBackground} calls. */
-    public static void listOverlay(net.minecraft.client.gui.GuiSlot slot, int startY, int endY, int startAlpha, int endAlpha) {
+    public static void listOverlay(GuiSlot slot, int startY, int endY, int startAlpha, int endAlpha) {
         MenuBackground.listOverlay(slot, startY, endY, startAlpha, endAlpha);
     }
 
     /** P31: {@code GuiSlot.drawScreen}'s {@code getMaxScroll()}. */
-    public static int listMaxScroll(net.minecraft.client.gui.GuiSlot slot) {
+    public static int listMaxScroll(GuiSlot slot) {
         return MenuBackground.listMaxScroll(slot);
     }
 
     // ---- P32: 1.20.2's Narrator Hotkey ----
-
-    /** For the client self-test: Ctrl + B presses the hotkey turned away. */
-    public static volatile int narratorHotkeyBlocked;
 
     /**
      * P32: {@code Minecraft.dispatchKeypresses}'s one {@code GuiScreen.isCtrlKeyDown()}, the narrator's Ctrl + B test:
      * false while Narrator Hotkey (1.20.2) is shown and off.
      */
     public static boolean narratorCtrl() {
-        boolean ctrl = net.minecraft.client.gui.GuiScreen.isCtrlKeyDown();
+        boolean ctrl = GuiScreen.isCtrlKeyDown();
         if (ctrl && !narratorHotkeyOn()) {
-            narratorHotkeyBlocked++;
             return false;
         }
         return ctrl;
@@ -499,36 +524,36 @@ public final class PresentationHooks {
      * black while {@code GlStateManager}'s cache says white, so white is set past the cache.
      */
     public static void modListHeader() {
-        net.minecraft.client.renderer.GlStateManager.resetColor();
-        net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.resetColor();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     // ---- Since Core 1.4.5: P57 to P60 ----
 
     /** P57: {@code InventoryEffectRenderer.drawScreen}'s {@code drawActivePotionEffects()}. */
-    public static void inventoryEffects(net.minecraft.client.renderer.InventoryEffectRenderer gui) {
+    public static void inventoryEffects(InventoryEffectRenderer gui) {
         InventoryEffects.draw(gui);
     }
 
     // ---- Since Core 1.5.0: P78 ----
 
     /** P78: {@code GuiInventory.drawGuiContainerBackgroundLayer}'s {@code drawEntityOnScreen}, the same arguments. */
-    public static void inventoryPreview(int posX, int posY, int scale, float mouseX, float mouseY, net.minecraft.entity.EntityLivingBase entity) {
+    public static void inventoryPreview(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase entity) {
         InventoryPreview.survival(posX, posY, scale, mouseX, mouseY, entity);
     }
 
     /** P78: {@code GuiContainerCreative.drawGuiContainerBackgroundLayer}'s {@code drawEntityOnScreen}, the same arguments. */
-    public static void creativePreview(int posX, int posY, int scale, float mouseX, float mouseY, net.minecraft.entity.EntityLivingBase entity) {
+    public static void creativePreview(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase entity) {
         InventoryPreview.creative(posX, posY, scale, mouseX, mouseY, entity);
     }
 
     /** P58: {@code GuiRecipeBook.render}'s {@code searchBar.drawTextBox()}, with 1.16's hint and 1.20.5's position. */
-    public static void recipeSearchBox(net.minecraft.client.gui.GuiTextField box) {
+    public static void recipeSearchBox(GuiTextField box) {
         RecipeBookLook.drawSearchBox(box);
     }
 
     /** For the client self-test: subtitle boxes drawn through P59. */
-    public static volatile int subtitleBoxes;
+    private static volatile int subtitleBoxes;
 
     /** P59: {@code GuiSubtitleOverlay}'s box color ({@code 0xCC000000}); 1.14's Text Background: Everywhere. */
     public static int subtitleBoxColor(int vanilla) {
@@ -539,5 +564,15 @@ public final class PresentationHooks {
     /** P60: {@code Minecraft.runGameLoop}'s {@code displayDebugInfo(elapsed)}: 1.20.2's profiler pie, or 1.12.2's. */
     public static void profilerPie(Minecraft mc, long elapsed) {
         FrameCharts.profilerPie(mc, elapsed);
+    }
+
+    /** For Core's self-tests: {@link #recipeToastIcons}. */
+    public static int recipeToastIconsForTests() {
+        return recipeToastIcons;
+    }
+
+    /** For Core's self-tests: {@link #subtitleBoxes}. */
+    public static int subtitleBoxesForTests() {
+        return subtitleBoxes;
     }
 }

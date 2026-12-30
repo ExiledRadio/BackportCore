@@ -1,8 +1,14 @@
 package com.exiledradio.backportcore.client.modernpacks;
 
+import java.text.SimpleDateFormat;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.TimeZone;
 
 import javax.annotation.Nullable;
 
@@ -14,15 +20,32 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockShulkerBox;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.IItemPropertyGetter;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemElytra;
+import net.minecraft.item.ItemFishingRod;
+import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemPotion;
+import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemSword;
+import net.minecraft.item.ItemTool;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -115,7 +138,7 @@ final class PackItemProperty {
             case "carried":
                 return c -> c.holder instanceof EntityPlayerSP && ((EntityPlayer) c.holder).inventory.getItemStack() == c.stack;
             case "extended_view":
-                return c -> "gui".equals(c.display) && net.minecraft.client.gui.GuiScreen.isShiftKeyDown();
+                return c -> "gui".equals(c.display) && GuiScreen.isShiftKeyDown();
             case "keybind_down": {
                 String name = o.get("keybind").getAsString();
                 return c -> {
@@ -163,12 +186,12 @@ final class PackItemProperty {
             return false;
         }
         EntityPlayer p = (EntityPlayer) c.holder;
-        boolean main = p.getHeldItemMainhand().getItem() instanceof net.minecraft.item.ItemFishingRod;
+        boolean main = p.getHeldItemMainhand().getItem() instanceof ItemFishingRod;
         return (main ? p.getHeldItemMainhand() : p.getHeldItemOffhand()) == c.stack;
     }
 
     /** Components every item has today. */
-    private static final java.util.Set<String> EVERY = new java.util.HashSet<>(java.util.Arrays.asList(
+    private static final Set<String> EVERY = new HashSet<>(Arrays.asList(
             "minecraft:max_stack_size", "minecraft:lore", "minecraft:enchantments", "minecraft:repair_cost", "minecraft:attribute_modifiers",
             "minecraft:rarity", "minecraft:item_name", "minecraft:item_model", "minecraft:break_sound", "minecraft:tooltip_display",
             "minecraft:use_effects", "minecraft:swing_animation"));
@@ -183,42 +206,42 @@ final class PackItemProperty {
         if (EVERY.contains(id) || Components.valueOrDefault(s, id) != null) {
             return true;
         }
-        net.minecraft.item.Item item = s.getItem();
+        Item item = s.getItem();
         switch (id) {
             case "minecraft:damage":
             case "minecraft:max_damage":
                 return s.isItemStackDamageable();
             case "minecraft:food":
             case "minecraft:consumable":
-                return item instanceof net.minecraft.item.ItemFood;
+                return item instanceof ItemFood;
             case "minecraft:tool":
-                return item instanceof net.minecraft.item.ItemTool || item instanceof net.minecraft.item.ItemSword
-                        || item instanceof net.minecraft.item.ItemShears;
+                return item instanceof ItemTool || item instanceof ItemSword
+                        || item instanceof ItemShears;
             case "minecraft:weapon":
-                return item instanceof net.minecraft.item.ItemTool || item instanceof net.minecraft.item.ItemSword;
+                return item instanceof ItemTool || item instanceof ItemSword;
             case "minecraft:enchantable":
                 return item.getItemEnchantability(s) > 0;
             case "minecraft:equippable":
-                return net.minecraft.entity.EntityLiving.getSlotForItemStack(s).getSlotType() == net.minecraft.inventory.EntityEquipmentSlot.Type.ARMOR;
+                return EntityLiving.getSlotForItemStack(s).getSlotType() == EntityEquipmentSlot.Type.ARMOR;
             case "minecraft:glider":
-                return item instanceof net.minecraft.item.ItemElytra;
+                return item instanceof ItemElytra;
             case "minecraft:stored_enchantments":
-                return item == net.minecraft.init.Items.ENCHANTED_BOOK;
+                return item == Items.ENCHANTED_BOOK;
             case "minecraft:potion_contents":
-                return item instanceof net.minecraft.item.ItemPotion || item == net.minecraft.init.Items.TIPPED_ARROW;
+                return item instanceof ItemPotion || item == Items.TIPPED_ARROW;
             case "minecraft:fireworks":
-                return item == net.minecraft.init.Items.FIREWORKS;
+                return item == Items.FIREWORKS;
             case "minecraft:bundle_contents":
                 return Components.modernId(s).endsWith("bundle");
             case "minecraft:container":
-                return net.minecraft.block.Block.getBlockFromItem(item) instanceof net.minecraft.block.BlockShulkerBox;
+                return Block.getBlockFromItem(item) instanceof BlockShulkerBox;
             case "minecraft:banner_patterns":
-                return item == net.minecraft.init.Items.BANNER || item == net.minecraft.init.Items.SHIELD;
+                return item == Items.BANNER || item == Items.SHIELD;
             case "minecraft:map_color":
             case "minecraft:map_decorations":
-                return item == net.minecraft.init.Items.FILLED_MAP;
+                return item == Items.FILLED_MAP;
             case "minecraft:writable_book_content":
-                return item == net.minecraft.init.Items.WRITABLE_BOOK;
+                return item == Items.WRITABLE_BOOK;
             default:
                 return false;
         }
@@ -231,7 +254,7 @@ final class PackItemProperty {
             return ItemStack.EMPTY;
         }
         int at = tag.getInteger("SelectedItem");
-        net.minecraft.nbt.NBTTagList items = tag.getTagList("BundleContents", 10);
+        NBTTagList items = tag.getTagList("BundleContents", 10);
         return at >= 0 && at < items.tagCount() ? new ItemStack(items.getCompoundTagAt(at)) : ItemStack.EMPTY;
     }
 
@@ -241,7 +264,7 @@ final class PackItemProperty {
         if (tag == null || !tag.hasKey("BundleContents", 9) || depth > 8) {
             return 0;
         }
-        net.minecraft.nbt.NBTTagList items = tag.getTagList("BundleContents", 10);
+        NBTTagList items = tag.getTagList("BundleContents", 10);
         float full = 0;
         for (int i = 0; i < items.tagCount(); i++) {
             ItemStack s = new ItemStack(items.getCompoundTagAt(i));
@@ -347,15 +370,15 @@ final class PackItemProperty {
 
     /** The clock on the wall. Java's own formats: 1.12.2's ICU came without its calendars' data. */
     private static final class LocalTime implements Name {
-        private final java.text.SimpleDateFormat format;
+        private final SimpleDateFormat format;
         private long next;
         private String last = "";
 
         LocalTime(JsonObject o) {
-            java.util.Locale locale = java.util.Locale.forLanguageTag(o.has("locale") ? o.get("locale").getAsString().replace('_', '-') : "");
-            format = new java.text.SimpleDateFormat(o.get("pattern").getAsString(), locale);
+            Locale locale = Locale.forLanguageTag(o.has("locale") ? o.get("locale").getAsString().replace('_', '-') : "");
+            format = new SimpleDateFormat(o.get("pattern").getAsString(), locale);
             if (o.has("time_zone")) {
-                format.setTimeZone(java.util.TimeZone.getTimeZone(o.get("time_zone").getAsString()));
+                format.setTimeZone(TimeZone.getTimeZone(o.get("time_zone").getAsString()));
             }
             format.format(new Date());
         }
@@ -485,7 +508,7 @@ final class PackItemProperty {
         }
         if (c.world != null) {
             for (Entity e : c.world.loadedEntityList) {
-                if (e instanceof net.minecraft.entity.item.EntityItem && ((net.minecraft.entity.item.EntityItem) e).getItem() == c.stack) {
+                if (e instanceof EntityItem && ((EntityItem) e).getItem() == c.stack) {
                     return e;
                 }
             }
@@ -574,7 +597,7 @@ final class PackItemProperty {
             if (target.equals("recovery") || target.equals("lodestone")) {
                 // A backport's compass knows its own target (Wild Update's recovery compass, the Nether Update's lodestones).
                 float own = own("angle", c);
-                if (own != Float.NEGATIVE_INFINITY && c.stack.getItem() != net.minecraft.init.Items.COMPASS) {
+                if (own != Float.NEGATIVE_INFINITY && c.stack.getItem() != Items.COMPASS) {
                     return own;
                 }
             }
@@ -587,8 +610,8 @@ final class PackItemProperty {
             if (at == Minecraft.getMinecraft().player) {
                 return wrap(angle + needle.to(now, 0.5F - (wrap(at.rotationYaw / 360.0) - 0.25F)));
             }
-            float yaw = at instanceof net.minecraft.entity.item.EntityItemFrame
-                    ? 180 + ((net.minecraft.entity.item.EntityItemFrame) at).facingDirection.getHorizontalIndex() * 90
+            float yaw = at instanceof EntityItemFrame
+                    ? 180 + ((EntityItemFrame) at).facingDirection.getHorizontalIndex() * 90
                     : at instanceof EntityLivingBase ? ((EntityLivingBase) at).renderYawOffset : at.rotationYaw;
             return wrap(0.5F - (wrap(yaw / 360.0) - 0.25F - angle));
         }
@@ -629,7 +652,7 @@ final class PackItemProperty {
         }
         if ("trim_type".equals(name)) {
             String m = trim(c);
-            int i = m == null ? -1 : java.util.Arrays.asList("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond",
+            int i = m == null ? -1 : Arrays.asList("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond",
                     "lapis", "amethyst").indexOf(PackItemNode.strip(m));
             return i < 0 ? Float.NEGATIVE_INFINITY : (i + 1) / 10F;
         }

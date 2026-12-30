@@ -2,10 +2,13 @@ package com.exiledradio.backportcore.advancement;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
+import com.exiledradio.backportcore.settings.Family;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.EntityLightningBolt;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -13,6 +16,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Explosion;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.ILootContainer;
 import net.minecraftforge.common.MinecraftForge;
@@ -23,6 +27,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -65,12 +70,12 @@ public final class ModernTriggers {
 
     /** Triggers with only a player (and 1.13-1.15's location): {@code voluntary_exile}, {@code hero_of_the_village}, {@code avoid_vibration}. */
     public static void player(EntityPlayerMP player, String trigger) {
-        T.fire(player, full(trigger), i -> i.where(player));
+        T.fire(player, ResourceIds.full(trigger), i -> i.where(player));
     }
 
     /** {@code shot_crossbow}, {@code filled_bucket}: the item. */
     public static void item(EntityPlayerMP player, String trigger, ItemStack stack) {
-        T.fire(player, full(trigger), i -> i.only("item") && i.item("item", stack));
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("item") && i.item("item", stack));
     }
 
     /** {@code filled_bucket}: the filled bucket. */
@@ -97,13 +102,13 @@ public final class ModernTriggers {
 
     /** Kill triggers ({@code kill_mob_near_sculk_catalyst}): the entity killed and the killing blow. */
     public static void killed(EntityPlayerMP player, String trigger, Entity killed, DamageSource source) {
-        T.fire(player, full(trigger), i -> i.only("entity", "killing_blow")
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("entity", "killing_blow")
                 && i.entity("entity", killed, player) && i.damage("killing_blow", source, player));
     }
 
     /** Item-on-location triggers ({@code allay_drop_item_on_block}): where, and the item. */
     public static void itemOnLocation(EntityPlayerMP player, String trigger, BlockPos pos, ItemStack stack) {
-        T.fire(player, full(trigger), i -> i.only("location", "item")
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("location", "item")
                 && i.location("location", player, player.world, pos, stack) && i.item("item", stack));
     }
 
@@ -115,7 +120,7 @@ public final class ModernTriggers {
 
     /** Distance triggers ({@code ride_entity_in_lava}): where it started and how far. */
     public static void travelled(EntityPlayerMP player, String trigger, Vec3d start) {
-        T.fire(player, full(trigger), i -> i.only("start_position", "distance") && fromStart(i, player, start));
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("start_position", "distance") && fromStart(i, player, start));
     }
 
     /** {@code fall_after_explosion}: where the explosion hit, how far the fall went, and what exploded. */
@@ -137,14 +142,14 @@ public final class ModernTriggers {
 
     /** {@code recipe_crafted}-style triggers ({@code crafter_recipe_crafted}): the recipe and what went in. */
     public static void recipeCrafted(EntityPlayerMP player, String trigger, @Nullable String recipe, List<ItemStack> inputs) {
-        T.fire(player, full(trigger), i -> ModernTrigger.Events.crafted(i, recipe == null ? "" : recipe, inputs));
+        T.fire(player, ResourceIds.full(trigger), i -> ModernTrigger.Events.crafted(i, recipe == null ? "" : recipe, inputs));
     }
 
     /** {@code player_generates_container_loot}: the loot table a player opened (brushed blocks, a backport's containers). */
     public static void containerLoot(EntityPlayerMP player, String table) {
-        String id = full(table);
+        String id = ResourceIds.full(table);
         T.fire(player, "minecraft:player_generates_container_loot", i -> i.only("loot_table")
-                && i.conditions.has("loot_table") && sameTable(id, full(i.conditions.get("loot_table").getAsString())));
+                && i.conditions.has("loot_table") && sameTable(id, ResourceIds.full(i.conditions.get("loot_table").getAsString())));
     }
 
     /** A backport's own copy of today's table ({@code trailsandtalesbackport:archaeology/desert_well}) is today's. */
@@ -153,7 +158,7 @@ public final class ModernTriggers {
             return true;
         }
         int c = have.indexOf(':');
-        return want.startsWith("minecraft:") && com.exiledradio.backportcore.settings.Family.get(have.substring(0, c)) != null
+        return want.startsWith("minecraft:") && Family.get(have.substring(0, c)) != null
                 && have.substring(c + 1).equals(want.substring("minecraft:".length()));
     }
 
@@ -169,10 +174,6 @@ public final class ModernTriggers {
                 && ModernPredicates.location(i.conditions.getAsJsonObject("start_position"), player.world, new BlockPos(start), i.format))
                 && (!i.conditions.has("distance") || i.conditions.get("distance").isJsonObject()
                 && ModernPredicates.distance(i.conditions.getAsJsonObject("distance"), start, new Vec3d(player.posX, player.posY, player.posZ)));
-    }
-
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
     // ---- lightning
@@ -271,7 +272,7 @@ public final class ModernTriggers {
         /** As today's bolt ends: each player within 256 blocks, with the living entities near it that it did not hit. */
         private static void strike(WorldServer world, EntityLightningBolt bolt) {
             List<EntityPlayerMP> near = new ArrayList<EntityPlayerMP>();
-            for (net.minecraft.entity.player.EntityPlayer p : world.playerEntities) {
+            for (EntityPlayer p : world.playerEntities) {
                 if (p instanceof EntityPlayerMP && p.getDistance(bolt) < 256.0F && T.waiting((EntityPlayerMP) p, "minecraft:lightning_strike")) {
                     near.add((EntityPlayerMP) p);
                 }
@@ -317,7 +318,7 @@ public final class ModernTriggers {
             if (!T.waiting(player, "minecraft:filled_bucket")) {
                 return;
             }
-            if (event.getResult() == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) {
+            if (event.getResult() == Event.Result.ALLOW) {
                 if (!event.getFilledBucket().isEmpty()) {
                     filledBucket(player, event.getFilledBucket());
                 }
@@ -426,9 +427,9 @@ public final class ModernTriggers {
     }
 
     @Nullable
-    private static Entity exploder(net.minecraft.world.Explosion explosion) {
+    private static Entity exploder(Explosion explosion) {
         try {
-            return ObfuscationReflectionHelper.getPrivateValue(net.minecraft.world.Explosion.class, explosion, "field_77283_e");
+            return ObfuscationReflectionHelper.getPrivateValue(Explosion.class, explosion, "field_77283_e");
         } catch (RuntimeException e) {
             BackportCore.LOGGER.debug("Explosion source not read", e);
             return null;

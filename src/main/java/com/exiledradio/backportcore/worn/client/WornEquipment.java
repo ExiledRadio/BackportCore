@@ -1,7 +1,10 @@
 package com.exiledradio.backportcore.worn.client;
 
+import java.lang.reflect.Field;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
@@ -56,8 +59,8 @@ public final class WornEquipment {
 
     // ---- armor
 
-    private static java.lang.reflect.Field renderer;
-    private static java.lang.reflect.Field glintOff;
+    private static Field renderer;
+    private static Field glintOff;
 
     /** Head of {@code LayerArmorBase.renderArmorLayer}: @return whether the slot is done with */
     public static boolean armor(LayerArmorBase<?> layer, EntityLivingBase entity, float limbSwing, float limbSwingAmount, float partialTicks,
@@ -138,7 +141,7 @@ public final class WornEquipment {
         return true;
     }
 
-    private static final java.util.Map<EntityEquipmentSlot, BabyArmorModel> BABY = new java.util.EnumMap<>(EntityEquipmentSlot.class);
+    private static final Map<EntityEquipmentSlot, BabyArmorModel> BABY = new EnumMap<>(EntityEquipmentSlot.class);
     private static boolean babyDone;
 
     /** @return whether the piece just drawn was a baby's, on a model of its own: it has no trim, and its glint is drawn */
@@ -183,7 +186,7 @@ public final class WornEquipment {
     // ---- wings
 
     private static ModelElytra wings;
-    private static java.lang.reflect.Field wingsRenderer;
+    private static Field wingsRenderer;
 
     /** @return the wings the stack on the chest has by component or pack, null where 1.12.2 is to decide */
     @Nullable
@@ -262,7 +265,7 @@ public final class WornEquipment {
 
     // ---- what is on the head
 
-    private static java.lang.reflect.Field headPart;
+    private static Field headPart;
 
     /** Head of {@code LayerCustomHead.doRenderLayer}: @return whether the head's item is done with */
     public static boolean head(LayerCustomHead layer, EntityLivingBase entity, float scale) {

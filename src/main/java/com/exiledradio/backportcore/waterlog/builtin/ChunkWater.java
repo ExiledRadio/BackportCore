@@ -13,7 +13,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.util.Constants;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * One chunk's built-in waterlogging: which positions hold a water source beside their block. Without Fluidlogged API
@@ -47,7 +51,7 @@ public final class ChunkWater {
     private final List<NBTTagCompound> kept = new ArrayList<NBTTagCompound>();
     private volatile int count;
     /** Water still to flow ({@link WaterTicks}), saved with the chunk as 26.3 saves its fluid ticks. Server thread. */
-    final java.util.Set<BlockPos> ticks = new java.util.LinkedHashSet<BlockPos>();
+    final Set<BlockPos> ticks = new LinkedHashSet<BlockPos>();
 
     /** The NBT list of those positions. */
     public static final String TICKS = "backportcore:ticks";
@@ -56,7 +60,7 @@ public final class ChunkWater {
      * Client: positions whose water this client changed ahead of the server (its player placed or broke a block), each
      * with what the server last said. Only the client's main thread touches it.
      */
-    private java.util.Map<BlockPos, Boolean> predicted;
+    private Map<BlockPos, Boolean> predicted;
 
     public ChunkWater(int chunkX, int chunkZ) {
         this.chunkX = chunkX;
@@ -126,7 +130,7 @@ public final class ChunkWater {
     /** Client: changes a position's water ahead of the server, remembering what the server last said. */
     void predict(BlockPos pos, boolean water) {
         if (this.predicted == null) {
-            this.predicted = new java.util.HashMap<BlockPos, Boolean>();
+            this.predicted = new HashMap<BlockPos, Boolean>();
         }
         this.predicted.putIfAbsent(pos.toImmutable(), this.has(pos));
         set(pos, water);
@@ -141,7 +145,7 @@ public final class ChunkWater {
     /** Client: {@link #answered} for every position (the server sent the whole chunk). */
     void answeredAll() {
         if (this.predicted != null) {
-            for (java.util.Map.Entry<BlockPos, Boolean> e : this.predicted.entrySet()) {
+            for (Map.Entry<BlockPos, Boolean> e : this.predicted.entrySet()) {
                 set(e.getKey(), e.getValue());
             }
             this.predicted = null;
@@ -327,7 +331,6 @@ public final class ChunkWater {
         }
     }
 
-    /** @return how many entries were kept unread (another fluid, flowing water) */
     /** @return how many 16-high sections hold a bit set (512 bytes each) */
     public int sectionCount() {
         int n = 0;
@@ -339,13 +342,14 @@ public final class ChunkWater {
         return n;
     }
 
+    /** @return how many entries were kept unread (another fluid, flowing water) */
     public int keptCount() {
         return this.kept.size();
     }
 
     /** @return copies of the entries kept unread for Fluidlogged API (another fluid, flowing water) */
     public List<NBTTagCompound> keptEntries() {
-        List<NBTTagCompound> out = new java.util.ArrayList<NBTTagCompound>(this.kept.size());
+        List<NBTTagCompound> out = new ArrayList<NBTTagCompound>(this.kept.size());
         for (NBTTagCompound tag : this.kept) {
             out.add(tag.copy());
         }

@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.client.start.ForgeStartScreen;
@@ -17,8 +20,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 /**
  * Vanilla's startup (Mojang) screen at the newest installed version, as its {@code LoadingOverlay} draws it when a
@@ -148,13 +149,13 @@ public final class StartupScreen implements IResourceManagerReloadListener {
                 mc.getTextureManager().bindTexture(logo);
                 GlStateManager.enableBlend();
                 GL14.glBlendEquation(32774);
-                GlStateManager.blendFunc(770, 1);
-                GlStateManager.alphaFunc(516, 0.0F);
+                GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                GlStateManager.alphaFunc(GL11.GL_GREATER, 0.0F);
                 GlStateManager.color(1.0F, 1.0F, 1.0F, logoAlpha);
                 Gui.drawScaledCustomSizeModalRect(cx - halfW, cy - halfH, -0.0625F, 0.0F, 120, 60, halfW, (int) half, 120.0F, 120.0F);
                 Gui.drawScaledCustomSizeModalRect(cx, cy - halfH, 0.0625F, 60.0F, 120, 60, halfW, (int) half, 120.0F, 120.0F);
-                GlStateManager.blendFunc(770, 771);
-                GlStateManager.alphaFunc(516, 0.1F);
+                GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
                 GlStateManager.disableBlend();
             }
             if (f < 1.0F) {

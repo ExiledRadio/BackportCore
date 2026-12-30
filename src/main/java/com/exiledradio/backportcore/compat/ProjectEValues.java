@@ -4,7 +4,9 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.smithing.SmithingTemplates;
 import com.exiledradio.backportcore.smithing.SmithingUpgrades;
 import com.exiledradio.backportcore.structure.ModernItems;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ModOwner;
+import com.exiledradio.backportcore.util.ResourceIds;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -193,7 +195,7 @@ public final class ProjectEValues {
     @SuppressWarnings("unchecked")
     private static List<ItemStack[]> cuts() throws ReflectiveOperationException {
         List<ItemStack[]> all = new ArrayList<ItemStack[]>();
-        if (Loader.isModLoaded("villagerbackport")) {
+        if (Loader.isModLoaded(ModIds.VILLAGE_AND_PILLAGE)) {
             Class<?> kinds = Class.forName("com.exiledradio.villagerbackport.block.CutterKind");
             Class<?> recipes = Class.forName("com.exiledradio.villagerbackport.block.StonecutterRecipes");
             Method of = recipes.getMethod("of", kinds);
@@ -253,7 +255,7 @@ public final class ProjectEValues {
     }
 
     private static List<ItemStack> named(Map<String, List<ItemStack>> ours, String name) {
-        List<ItemStack> stacks = ours.get(name.indexOf(':') < 0 ? "minecraft:" + name : name);
+        List<ItemStack> stacks = ours.get(ResourceIds.full(name));
         return stacks == null ? new ArrayList<ItemStack>() : stacks;
     }
 

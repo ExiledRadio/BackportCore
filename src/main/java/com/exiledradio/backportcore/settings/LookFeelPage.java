@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.settings;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.Contribution;
+import com.exiledradio.backportcore.presentation.Feature;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.LookVersions;
@@ -136,11 +137,11 @@ public final class LookFeelPage {
 
     /** @return the single feature a Core {@code features} row sets, or null for any other setting */
     @Nullable
-    public static com.exiledradio.backportcore.presentation.Feature feature(SettingsModel.Entry e) {
+    public static Feature feature(SettingsModel.Entry e) {
         if (!BackportCore.MOD_ID.equals(e.group.page.modid) || !"features".equals(last(e.group.path))) {
             return null;
         }
-        for (com.exiledradio.backportcore.presentation.Feature f : com.exiledradio.backportcore.presentation.Feature.values()) {
+        for (Feature f : Feature.values()) {
             if (f.field().equals(e.name)) {
                 return f;
             }
@@ -167,7 +168,7 @@ public final class LookFeelPage {
             String r = LookVersions.range(LookVersions.of(area));
             return r.isEmpty() ? null : r;
         }
-        com.exiledradio.backportcore.presentation.Feature feature = feature(e);
+        Feature feature = feature(e);
         if (feature != null) {
             return feature.since().toString();
         }

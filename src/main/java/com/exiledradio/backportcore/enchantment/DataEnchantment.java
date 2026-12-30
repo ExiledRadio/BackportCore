@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 
 import net.minecraft.enchantment.EnumEnchantmentType;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
@@ -15,6 +16,11 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.translation.I18n;
+import net.minecraftforge.registries.IForgeRegistryEntry;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.annotation.Nullable;
 
@@ -52,7 +58,7 @@ public final class DataEnchantment extends Enchantment {
      */
     private static void name(DataEnchantment e, ResourceLocation id) {
         try {
-            java.lang.reflect.Field f = net.minecraftforge.registries.IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
+            Field f = IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
             f.setAccessible(true);
             f.set(e, id);
         } catch (ReflectiveOperationException | RuntimeException ex) {
@@ -75,8 +81,8 @@ public final class DataEnchantment extends Enchantment {
 
     /** The file's slots: the constructor's are those of the file then, and a placeholder has none. */
     @Override
-    public java.util.List<ItemStack> getEntityEquipment(net.minecraft.entity.EntityLivingBase entity) {
-        java.util.List<ItemStack> out = new java.util.ArrayList<ItemStack>();
+    public List<ItemStack> getEntityEquipment(EntityLivingBase entity) {
+        List<ItemStack> out = new ArrayList<ItemStack>();
         EnchantmentDef d = this.def;
         for (EntityEquipmentSlot slot : d == null ? new EntityEquipmentSlot[0] : d.slotArray()) {
             ItemStack stack = entity.getItemStackFromSlot(slot);

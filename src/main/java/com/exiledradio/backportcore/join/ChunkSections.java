@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.join;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.block.Block;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.MathHelper;
@@ -27,7 +28,7 @@ final class ChunkSections {
     static PacketBuffer rewrite(ClientView view, byte[] in, int sections, boolean full, PacketBuffer out) {
         for (int light = 4096; light >= 2048; light -= 2048) {
             out.clear();
-            if (walk(view, new PacketBuffer(io.netty.buffer.Unpooled.wrappedBuffer(in)), Integer.bitCount(sections), full, light, out)) {
+            if (walk(view, new PacketBuffer(Unpooled.wrappedBuffer(in)), Integer.bitCount(sections), full, light, out)) {
                 return out;
             }
         }

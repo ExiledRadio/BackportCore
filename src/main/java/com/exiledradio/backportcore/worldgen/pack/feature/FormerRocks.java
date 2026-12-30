@@ -118,8 +118,10 @@ final class FormerRocks {
 
     /** A field of basalt columns on the ground of a delta, over lava too. */
     private static final class Columns extends Feature {
-        private static final BlockSet NEVER_ON = new BlockSet(Arrays.asList("minecraft:lava", "minecraft:bedrock", "minecraft:magma_block", "minecraft:soul_sand",
-                "minecraft:nether_bricks", "minecraft:nether_brick_fence", "minecraft:nether_brick_stairs", "minecraft:nether_wart", "minecraft:chest", "minecraft:spawner"));
+        private static final BlockSet NEVER_ON = new BlockSet(Arrays.asList("minecraft:lava", "minecraft:bedrock", "minecraft:magma_block",
+                "minecraft:soul_sand",
+                "minecraft:nether_bricks", "minecraft:nether_brick_fence", "minecraft:nether_brick_stairs", "minecraft:nether_wart", "minecraft:chest",
+                        "minecraft:spawner"));
         private final Numbers.Whole reach;
         private final Numbers.Whole height;
 
@@ -274,7 +276,8 @@ final class FormerRocks {
         for (JsonElement e : o.getAsJsonArray("targets")) {
             targets.add(Former.name(e).replaceFirst("^(?!.*:)", "minecraft:"));
         }
-        final boolean falls = state.is("minecraft:sand") || state.is("minecraft:red_sand") || state.is("minecraft:gravel") || state.block.endsWith("_concrete_powder");
+        final boolean falls = state.is("minecraft:sand") || state.is("minecraft:red_sand") || state.is("minecraft:gravel")
+                || state.block.endsWith("_concrete_powder");
         final State under = State.of(state.is("minecraft:red_sand") ? "minecraft:red_sandstone" : "minecraft:sandstone");
         return new Feature() {
             @Override

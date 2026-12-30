@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.compat;
 
+import com.exiledradio.backportcore.util.ModIds;
+
 import net.minecraft.item.Item;
 import net.minecraftforge.fml.common.Loader;
 import org.apache.logging.log4j.Logger;
@@ -27,8 +29,6 @@ import java.util.List;
  */
 public final class Composting {
 
-    /** Village &amp; Pillage's mod id. */
-    private static final String VILLAGE_AND_PILLAGE = "villagerbackport";
 
     private final Logger log;
     private final List<Object[]> entries = new ArrayList<Object[]>();
@@ -47,7 +47,7 @@ public final class Composting {
 
     /** Hands every request to V&amp;P's composter, if V&amp;P is installed. Call it from the owner's init. */
     public void handOver() {
-        if (Loader.isModLoaded(VILLAGE_AND_PILLAGE) && !this.entries.isEmpty()) {
+        if (Loader.isModLoaded(ModIds.VILLAGE_AND_PILLAGE) && !this.entries.isEmpty()) {
             try {
                 Method register = Class.forName("com.exiledradio.villagerbackport.block.Compostables")
                         .getMethod("register", float.class, Item.class);

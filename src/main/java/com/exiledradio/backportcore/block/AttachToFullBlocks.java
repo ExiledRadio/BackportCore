@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.CoreConfig;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLeaves;
+import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 
 /**
@@ -31,7 +32,7 @@ public final class AttachToFullBlocks {
     /** Reaches 1.12.2's list, which is protected in {@code Block}. */
     private static final class Vanilla extends Block {
         private Vanilla() {
-            super(net.minecraft.block.material.Material.ROCK);
+            super(Material.ROCK);
         }
 
         static boolean except(Block block) {

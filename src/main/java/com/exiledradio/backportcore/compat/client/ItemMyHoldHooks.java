@@ -59,6 +59,7 @@ public final class ItemMyHoldHooks {
             }
             return placed;
         } catch (Throwable t) {
+            // A block that cannot be turned is shown the way it is.
             return item.getBlock().getDefaultState();
         }
     }

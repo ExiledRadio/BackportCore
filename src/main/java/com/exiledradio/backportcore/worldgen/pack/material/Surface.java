@@ -8,7 +8,7 @@ import com.exiledradio.backportcore.worldgen.pack.density.Fn;
 import com.exiledradio.backportcore.worldgen.pack.density.Sampler;
 import com.exiledradio.backportcore.worldgen.pack.density.Volume;
 import com.exiledradio.backportcore.worldgen.pack.gen.Seeds;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Noise;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 
@@ -209,7 +209,7 @@ public final class Surface {
                 this.level.fill(this.ctx, this.levels, this.flat);
                 this.levelsReady = true;
             }
-            this.lowest = M.floor(this.levels[this.flat.index(this.x - this.flat.minX, 0, this.z - this.flat.minZ)]) + this.depth - 8;
+            this.lowest = ModernMath.floor(this.levels[this.flat.index(this.x - this.flat.minX, 0, this.z - this.flat.minZ)]) + this.depth - 8;
         }
         return this.lowest;
     }

@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiUtilRenderComponents;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -54,7 +55,7 @@ public final class SignTextRenderer extends TileEntitySpecialRenderer<SuppliedSi
         boolean standing = block instanceof BlockStandingSign || hanging && !wallHanging;
         GlStateManager.pushMatrix();
         if (hanging) {
-            float yaw = wallHanging ? net.minecraft.util.EnumFacing.byIndex(te.getBlockMetadata() & 7).getHorizontalAngle()
+            float yaw = wallHanging ? EnumFacing.byIndex(te.getBlockMetadata() & 7).getHorizontalAngle()
                     : te.getBlockMetadata() * 360 / 16.0F;
             GlStateManager.translate((float) x + 0.5F, (float) y + 0.9375F, (float) z + 0.5F);
             GlStateManager.rotate(-yaw, 0.0F, 1.0F, 0.0F);

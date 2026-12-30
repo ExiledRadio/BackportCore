@@ -7,22 +7,30 @@ import com.exiledradio.backportcore.brigadier.arguments.FloatArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.IntegerArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
+import com.exiledradio.backportcore.brigadier.context.ParsedCommandNode;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.client.modernpacks.PackNames;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.ForcedChunks;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.Coords;
+import com.exiledradio.backportcore.mcfunction.arg.Dimensions;
 import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
 import com.exiledradio.backportcore.mcfunction.arg.Things;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.play.server.SPacketCustomSound;
@@ -38,14 +46,19 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.WorldInfo;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import static com.exiledradio.backportcore.mcfunction.Engine.argument;
 import static com.exiledradio.backportcore.mcfunction.Engine.literal;
@@ -67,28 +80,56 @@ public final class WorldCommands {
     private static final Random RANDOM = new Random();
 
     static void register(CommandDispatcher<Source> d) {
-        // ---- setblock
+        registerSetblock(d);
+        registerFill(d);
+        registerClone(d);
+        // ---- time
+        TimeCommands.register(d);
+
+        // ---- weather
+        d.register(literal("weather").requires(level(2))
+                .then(weather("clear", 12000, 180000))
+                .then(weather("rain", 12000, 24000))
+                .then(weather("thunder", 3600, 15600)));
+
+        registerPlaysound(d);
+        registerStopsound(d);
+        registerParticle(d);
+        registerForceload(d);
+        // ---- list
+        d.register(literal("list")
+                .executes(ctx -> list(ctx.getSource(), false))
+                .then(literal("uuids").executes(ctx -> list(ctx.getSource(), true))));
+    }
+
+    /** {@code /setblock}. */
+    private static void registerSetblock(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> block = argument("block", Things.block())
                 .executes(ctx -> setblock(ctx, "replace"));
         for (String mode : new String[] {"destroy", "keep", "replace", "strict"}) {
             block.then(literal(mode).executes(ctx -> setblock(ctx, mode)));
         }
         d.register(literal("setblock").requires(level(2)).then(argument("pos", Coords.blockPos()).then(block)));
+    }
 
-        // ---- fill
+    /** {@code /fill}. */
+    private static void registerFill(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> fillBlock = argument("block", Things.block()).executes(ctx -> fill(ctx, "replace", null));
         for (String mode : new String[] {"destroy", "hollow", "keep", "outline", "strict"}) {
             fillBlock.then(literal(mode).executes(ctx -> fill(ctx, mode, null)));
         }
-        ArgumentBuilder<Source, ?> filter = argument("filter", Things.blockPredicate()).executes(ctx -> fill(ctx, "replace", Things.blockPredicate(ctx, "filter")));
+        ArgumentBuilder<Source, ?> filter = argument("filter", Things.blockPredicate())
+                .executes(ctx -> fill(ctx, "replace", Things.blockPredicate(ctx, "filter")));
         // 26.x: a mode after the filter ("replace minecraft:wheat[age=7] destroy")
         for (String mode : new String[] {"destroy", "hollow", "keep", "outline", "strict"}) {
             filter.then(literal(mode).executes(ctx -> fill(ctx, mode, Things.blockPredicate(ctx, "filter"))));
         }
         fillBlock.then(literal("replace").executes(ctx -> fill(ctx, "replace", null)).then(filter));
         d.register(literal("fill").requires(level(2)).then(argument("from", Coords.blockPos()).then(argument("to", Coords.blockPos()).then(fillBlock))));
+    }
 
-        // ---- clone
+    /** {@code /clone}. */
+    private static void registerClone(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> dest = argument("destination", Coords.blockPos()).executes(ctx -> clone(ctx, "replace", "normal", null));
         for (String mask : new String[] {"replace", "masked"}) {
             ArgumentBuilder<Source, ?> m = literal(mask).executes(ctx -> clone(ctx, mask, "normal", null));
@@ -100,21 +141,15 @@ public final class WorldCommands {
         ArgumentBuilder<Source, ?> filtered = literal("filtered").then(argument("filter", Things.blockPredicate())
                 .executes(ctx -> clone(ctx, "filtered", "normal", Things.blockPredicate(ctx, "filter"))));
         for (String mode : new String[] {"force", "move", "normal"}) {
-            filtered.then(argument("filter", Things.blockPredicate()).then(literal(mode).executes(ctx -> clone(ctx, "filtered", mode, Things.blockPredicate(ctx, "filter")))));
+            filtered.then(argument("filter", Things.blockPredicate())
+                    .then(literal(mode).executes(ctx -> clone(ctx, "filtered", mode, Things.blockPredicate(ctx, "filter")))));
         }
         dest.then(filtered);
         d.register(literal("clone").requires(level(2)).then(argument("begin", Coords.blockPos()).then(argument("end", Coords.blockPos()).then(dest))));
+    }
 
-        // ---- time
-        TimeCommands.register(d);
-
-        // ---- weather
-        d.register(literal("weather").requires(level(2))
-                .then(weather("clear", 12000, 180000))
-                .then(weather("rain", 12000, 24000))
-                .then(weather("thunder", 3600, 15600)));
-
-        // ---- playsound
+    /** {@code /playsound}. */
+    private static void registerPlaysound(CommandDispatcher<Source> d) {
         // Since 1.20.2 the source and whom it is for may be left out: the one who runs it hears it.
         ArgumentBuilder<Source, ?> sound = argument("sound", Ids.id())
                 .executes(ctx -> playsound(ctx, SoundCategory.MASTER, ctx.getSource().pos, 1, 1, 0));
@@ -134,8 +169,10 @@ public final class WorldCommands {
                                                             FloatArgumentType.getFloat(ctx, "pitch"), FloatArgumentType.getFloat(ctx, "minVolume")))))))));
         }
         d.register(literal("playsound").requires(level(2)).then(sound));
+    }
 
-        // ---- stopsound
+    /** {@code /stopsound}. */
+    private static void registerStopsound(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> stopTargets = argument("targets", EntityArg.players()).executes(ctx -> stopsound(ctx, null, null));
         stopTargets.then(literal("*").then(argument("sound", Ids.id()).executes(ctx -> stopsound(ctx, null, Ids.id(ctx, "sound")))));
         for (Map.Entry<String, SoundCategory> e : soundSources().entrySet()) {
@@ -144,27 +181,34 @@ public final class WorldCommands {
                     .then(argument("sound", Ids.id()).executes(ctx -> stopsound(ctx, cat, Ids.id(ctx, "sound")))));
         }
         d.register(literal("stopsound").requires(level(2)).then(stopTargets));
+    }
 
-        // ---- particle
+    /** {@code /particle}. */
+    private static void registerParticle(CommandDispatcher<Source> d) {
         d.register(literal("particle").requires(level(2)).then(argument("name", particle())
                 .executes(ctx -> particle(ctx, ctx.getSource().pos, Vec3d.ZERO, 0, 0, false, null))
                 .then(argument("pos", Coords.vec3())
                         .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), Vec3d.ZERO, 0, 0, false, null))
-                        .then(argument("delta", Coords.vec3(false)).then(argument("speed", FloatArgumentType.floatArg(0)).then(argument("count", IntegerArgumentType.integer(0))
+                        .then(argument("delta", Coords.vec3(false))
+                                .then(argument("speed", FloatArgumentType.floatArg(0)).then(argument("count", IntegerArgumentType.integer(0))
                                 .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx), FloatArgumentType.getFloat(ctx, "speed"),
                                         IntegerArgumentType.getInteger(ctx, "count"), false, null))
                                 .then(literal("force")
                                         .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx), FloatArgumentType.getFloat(ctx, "speed"),
                                                 IntegerArgumentType.getInteger(ctx, "count"), true, null))
                                         .then(argument("viewers", EntityArg.players()).executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx),
-                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), true, EntityArg.getPlayers(ctx, "viewers")))))
+                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), true,
+                                                        EntityArg.getPlayers(ctx, "viewers")))))
                                 .then(literal("normal")
                                         .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx), FloatArgumentType.getFloat(ctx, "speed"),
                                                 IntegerArgumentType.getInteger(ctx, "count"), false, null))
                                         .then(argument("viewers", EntityArg.players()).executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx),
-                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), false, EntityArg.getPlayers(ctx, "viewers")))))))))));
+                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), false,
+                                                        EntityArg.getPlayers(ctx, "viewers")))))))))));
+    }
 
-        // ---- forceload
+    /** {@code /forceload}. */
+    private static void registerForceload(CommandDispatcher<Source> d) {
         d.register(literal("forceload").requires(level(2))
                 .then(literal("add").then(argument("from", Coords.columnPos())
                         .executes(ctx -> forceload(ctx, true, "from", "from"))
@@ -193,15 +237,10 @@ public final class WorldCommands {
                             ctx.getSource().success(msg("Chunk at %s, %s in %s is marked for force loading", c.x, c.z, dimName(ctx.getSource().world)), false);
                             return 1;
                         }))));
-
-        // ---- list
-        d.register(literal("list")
-                .executes(ctx -> list(ctx.getSource(), false))
-                .then(literal("uuids").executes(ctx -> list(ctx.getSource(), true))));
     }
 
     static String dimName(WorldServer w) {
-        return com.exiledradio.backportcore.mcfunction.arg.Dimensions.name(w);
+        return Dimensions.name(w);
     }
 
     // ---- blocks
@@ -457,7 +496,7 @@ public final class WorldCommands {
 
     /** Today's sound sources: 1.12.2's, and {@code ui} (1.21.6), which is heard at the main volume here. */
     private static Map<String, SoundCategory> soundSources() {
-        Map<String, SoundCategory> out = new java.util.LinkedHashMap<String, SoundCategory>();
+        Map<String, SoundCategory> out = new LinkedHashMap<String, SoundCategory>();
         for (SoundCategory cat : SoundCategory.values()) {
             out.put(cat.getName(), cat);
         }
@@ -467,16 +506,17 @@ public final class WorldCommands {
 
     /** The players a sound command names, or the one who runs it where it names none. */
     private static Collection<EntityPlayerMP> listeners(CommandContext<Source> ctx) throws CommandSyntaxException {
-        for (com.exiledradio.backportcore.brigadier.context.ParsedCommandNode<Source> n : ctx.getNodes()) {
+        for (ParsedCommandNode<Source> n : ctx.getNodes()) {
             if (n.getNode().getName().equals("targets")) {
                 return EntityArg.getPlayers(ctx, "targets");
             }
         }
-        net.minecraft.entity.Entity self = ctx.getSource().entity;
-        return self instanceof EntityPlayerMP ? java.util.Collections.singletonList((EntityPlayerMP) self) : java.util.Collections.<EntityPlayerMP>emptyList();
+        Entity self = ctx.getSource().entity;
+        return self instanceof EntityPlayerMP ? Collections.singletonList((EntityPlayerMP) self) : Collections.<EntityPlayerMP>emptyList();
     }
 
-    private static int playsound(CommandContext<Source> ctx, SoundCategory cat, Vec3d pos, float volume, float pitch, float minVolume) throws CommandSyntaxException {
+    private static int playsound(CommandContext<Source> ctx, SoundCategory cat, Vec3d pos, float volume, float pitch,
+            float minVolume) throws CommandSyntaxException {
         ResourceLocation sound = Ids.id(ctx, "sound");
         double range = Math.pow(volume > 1 ? volume * 16 : 16, 2);
         int n = 0;
@@ -507,11 +547,24 @@ public final class WorldCommands {
 
     private static int stopsound(CommandContext<Source> ctx, @Nullable SoundCategory cat, @Nullable ResourceLocation sound) throws CommandSyntaxException {
         Collection<EntityPlayerMP> players = EntityArg.getPlayers(ctx, "targets");
+        // A sound of a later name plays under 1.12.2's or a backport's (PackSounds), so that one stops too.
+        Set<String> names = new LinkedHashSet<String>();
+        names.add(sound == null ? "" : sound.toString());
+        if (sound != null && "minecraft".equals(sound.getNamespace()) && !ForgeRegistries.SOUND_EVENTS.containsKey(sound)) {
+            names.add(PackNames.oldSound(sound, ForgeRegistries.SOUND_EVENTS::containsKey).toString());
+            for (ResourceLocation id : ForgeRegistries.SOUND_EVENTS.getKeys()) {
+                if (id.getPath().equals(sound.getPath())) {
+                    names.add(id.toString());
+                }
+            }
+        }
         for (EntityPlayerMP p : players) {
-            PacketBuffer buf = new PacketBuffer(Unpooled.buffer());
-            buf.writeString(cat == null ? "" : cat.getName());
-            buf.writeString(sound == null ? "" : sound.toString());
-            p.connection.sendPacket(new SPacketCustomPayload("MC|StopSound", buf));
+            for (String name : names) {
+                PacketBuffer buf = new PacketBuffer(Unpooled.buffer());
+                buf.writeString(cat == null ? "" : cat.getName());
+                buf.writeString(name);
+                p.connection.sendPacket(new SPacketCustomPayload("MC|StopSound", buf));
+            }
         }
         ctx.getSource().success(msg("Stopped sounds for %s", Commands.targets(players, "players")), true);
         return players.size();
@@ -539,9 +592,9 @@ public final class WorldCommands {
 
     /** A particle as a data pack's file has it ({@code {"type": ...}}), or null where it does not read. Since 1.9.0. */
     @Nullable
-    public static Particle particle(com.google.gson.JsonObject json) {
-        com.google.gson.JsonObject options = new com.google.gson.JsonObject();
-        for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : json.entrySet()) {
+    public static Particle particle(JsonObject json) {
+        JsonObject options = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : json.entrySet()) {
             if (!e.getKey().equals("type")) {
                 options.add(e.getKey(), e.getValue());
             }
@@ -695,8 +748,8 @@ public final class WorldCommands {
             return new int[] {0, 0};
         }
         try {
-            net.minecraft.item.ItemStack s = in.create(1);
-            return new int[] {net.minecraft.item.Item.getIdFromItem(s.getItem()), s.getMetadata()};
+            ItemStack s = in.create(1);
+            return new int[] {Item.getIdFromItem(s.getItem()), s.getMetadata()};
         } catch (CommandSyntaxException e) {
             return new int[] {0, 0};
         }

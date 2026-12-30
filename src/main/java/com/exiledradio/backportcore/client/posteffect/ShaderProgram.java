@@ -15,10 +15,13 @@ import javax.annotation.Nullable;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * One of today's shader pairs, compiled for this context: as it is where the driver knows GLSL 1.50 and uniform blocks
@@ -64,7 +67,7 @@ public final class ShaderProgram {
         ContextCapabilities caps = GLContext.getCapabilities();
         glsl = 120;
         try {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\.(\\d+)").matcher(String.valueOf(GL11.glGetString(GL20.GL_SHADING_LANGUAGE_VERSION)));
+            Matcher m = Pattern.compile("(\\d+)\\.(\\d+)").matcher(String.valueOf(GL11.glGetString(GL20.GL_SHADING_LANGUAGE_VERSION)));
             if (m.find()) {
                 glsl = Integer.parseInt(m.group(1)) * 100 + Integer.parseInt((m.group(2) + "0").substring(0, 2));
             }
@@ -112,8 +115,10 @@ public final class ShaderProgram {
             // not ours
         }
         boolean located = down && GlslDown.located(vertex, fragment);
-        int v = compile(GL20.GL_VERTEX_SHADER, down ? GlslDown.translate(vertex, true, located, defines) : vertex.current(glsl, separate, fixed, defines), errors);
-        int f = v == 0 ? 0 : compile(GL20.GL_FRAGMENT_SHADER, down ? GlslDown.translate(fragment, false, located, defines) : fragment.current(glsl, separate, fixed, defines), errors);
+        int v = compile(GL20.GL_VERTEX_SHADER,
+                down ? GlslDown.translate(vertex, true, located, defines) : vertex.current(glsl, separate, fixed, defines), errors);
+        int f = v == 0 ? 0 : compile(GL20.GL_FRAGMENT_SHADER,
+                down ? GlslDown.translate(fragment, false, located, defines) : fragment.current(glsl, separate, fixed, defines), errors);
         if (f == 0) {
             if (v != 0) {
                 GL20.glDeleteShader(v);
@@ -219,10 +224,10 @@ public final class ShaderProgram {
         if (l < 0 || n == 0) {
             return;
         }
-        double[] v = given.length >= n ? given : java.util.Arrays.copyOf(given, n);
+        double[] v = given.length >= n ? given : Arrays.copyOf(given, n);
         if (u.array > 1) {
             for (int i = 0; i < u.array && (i + 1) * n <= given.length; i++) {
-                set(new GlslSource.Uniform(u.type, u.name + "[" + i + "]", 0), java.util.Arrays.copyOfRange(given, i * n, (i + 1) * n));
+                set(new GlslSource.Uniform(u.type, u.name + "[" + i + "]", 0), Arrays.copyOfRange(given, i * n, (i + 1) * n));
             }
             return;
         }

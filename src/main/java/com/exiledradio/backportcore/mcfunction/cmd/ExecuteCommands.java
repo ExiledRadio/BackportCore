@@ -1,11 +1,13 @@
 package com.exiledradio.backportcore.mcfunction.cmd;
 
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
+import com.exiledradio.backportcore.brigadier.arguments.ArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.DoubleArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType;
 import com.exiledradio.backportcore.brigadier.exceptions.SimpleCommandExceptionType;
 import com.exiledradio.backportcore.brigadier.tree.CommandNode;
 import com.exiledradio.backportcore.brigadier.tree.LiteralCommandNode;
@@ -40,6 +42,7 @@ import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.entity.projectile.EntityLlamaSpit;
 import net.minecraft.entity.projectile.EntityShulkerBullet;
 import net.minecraft.entity.projectile.EntityThrowable;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagByte;
@@ -56,7 +59,11 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import com.exiledradio.backportcore.mcfunction.Rot;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.predicate.ModernPredicates;
+import com.google.gson.JsonElement;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
@@ -80,15 +87,15 @@ import static com.exiledradio.backportcore.mcfunction.cmd.Commands.level;
 public final class ExecuteCommands {
 
     static final SimpleCommandExceptionType FAILED = Errors.simple("Test failed");
-    static final com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType FAILED_COUNT = Errors.dynamic("Test failed, count: %s");
+    static final DynamicCommandExceptionType FAILED_COUNT = Errors.dynamic("Test failed, count: %s");
     static final SimpleCommandExceptionType TOO_LARGE = Errors.simple("Too many blocks in the specified area (maximum 32768)");
 
-    /** Today's {@code execute store ... bossbar}: set by Phase 7d's {@code /bossbar}. */
+    /** Today's {@code execute store ... bossbar}: set by {@code /bossbar}. */
     public interface BossbarStore {
         void store(Source s, ResourceLocation id, boolean max, int value) throws CommandSyntaxException;
     }
 
-    public static BossbarStore bossbars;
+    private static BossbarStore bossbars;
 
     private ExecuteCommands() {
     }
@@ -128,7 +135,8 @@ public final class ExecuteCommands {
                     }
                     return out;
                 })))
-                .then(literal("over").then(argument("heightmap", Ids.oneOf("heightmap", "world_surface", "motion_blocking", "motion_blocking_no_leaves", "ocean_floor"))
+                .then(literal("over").then(argument("heightmap",
+                        Ids.oneOf("heightmap", "world_surface", "motion_blocking", "motion_blocking_no_leaves", "ocean_floor"))
                         .redirect(root, ctx -> {
                             Source s = ctx.getSource();
                             BlockPos p = new BlockPos(s.pos);
@@ -161,14 +169,16 @@ public final class ExecuteCommands {
             return ctx.getSource().withPos(new Vec3d(axes.contains(EnumFacing.Axis.X) ? Math.floor(p.x) : p.x,
                     axes.contains(EnumFacing.Axis.Y) ? Math.floor(p.y) : p.y, axes.contains(EnumFacing.Axis.Z) ? Math.floor(p.z) : p.z));
         })));
-        ex.then(literal("anchored").then(argument("anchor", Coords.anchor()).redirect(root, ctx -> ctx.getSource().withAnchor(ctx.getArgument("anchor", Source.Anchor.class)))));
+        ex.then(literal("anchored").then(argument("anchor", Coords.anchor())
+                .redirect(root, ctx -> ctx.getSource().withAnchor(ctx.getArgument("anchor", Source.Anchor.class)))));
         ex.then(literal("in").then(argument("dimension", Dimensions.dimension()).redirect(root, ctx -> {
             Source s = ctx.getSource();
             WorldServer to = Dimensions.world(ctx, "dimension");
             double scale = s.world.provider.getMovementFactor() / to.provider.getMovementFactor();
             return s.withWorld(to).withPos(new Vec3d(s.pos.x * scale, s.pos.y, s.pos.z * scale));
         })));
-        ex.then(literal("on").then(argument("relation", Ids.oneOf("relation", "attacker", "controller", "leasher", "origin", "owner", "passengers", "target", "vehicle"))
+        ex.then(literal("on").then(argument("relation",
+                Ids.oneOf("relation", "attacker", "controller", "leasher", "origin", "owner", "passengers", "target", "vehicle"))
                 .fork(root, ctx -> {
                     Source s = ctx.getSource();
                     if (s.entity == null) {
@@ -323,13 +333,13 @@ public final class ExecuteCommands {
                 ctx -> ctx.getArgument("path", NbtPath.class).count(k.resolve(ctx, n).get()))));
         head.then(data);
         // 1.20.5: an id, or the predicate written out as SNBT
-        head.then(literal("predicate").then(test(argument("predicate", (com.exiledradio.backportcore.brigadier.arguments.ArgumentType<Object>) r ->
+        head.then(literal("predicate").then(test(argument("predicate", (ArgumentType<Object>) r ->
                         r.canRead() && (r.peek() == '{' || r.peek() == '[')
-                                ? ItemCommands.json(com.exiledradio.backportcore.mcfunction.nbt.Snbt.readValue(r)) : Ids.read(r)), root, positive,
+                                ? ItemCommands.json(Snbt.readValue(r)) : Ids.read(r)), root, positive,
                 ctx -> {
                     Object p = ctx.getArgument("predicate", Object.class);
                     return p instanceof ResourceLocation ? Selector.predicate((ResourceLocation) p, ctx.getSource().entity, ctx.getSource())
-                            : Selector.predicate((com.google.gson.JsonElement) p, ctx.getSource().entity, ctx.getSource());
+                            : Selector.predicate((JsonElement) p, ctx.getSource().entity, ctx.getSource());
                 })));
         head.then(literal("function").then(test(argument("name", Ids.tagged()), root, positive, ExecuteCommands::function)));
         ArgumentBuilder<Source, ?> items = literal("items");
@@ -359,7 +369,7 @@ public final class ExecuteCommands {
                 ctx -> Dimensions.world(ctx, "dimension") == ctx.getSource().world)));
         head.then(literal("biome").then(argument("pos", Coords.blockPos()).then(test(argument("biome", Ids.tagged()), root, positive, ctx -> {
             Ids.Tagged want = Ids.tagged(ctx, "biome");
-            return com.exiledradio.backportcore.predicate.ModernPredicates.biomeIs((want.tag ? "#" : "") + want.id,
+            return ModernPredicates.biomeIs((want.tag ? "#" : "") + want.id,
                     ctx.getSource().world, Coords.loadedBlockPos(ctx, "pos"));
         }))));
         return head;
@@ -370,7 +380,8 @@ public final class ExecuteCommands {
     }
 
     private static ArgumentBuilder<Source, ?> compare(String op, CommandNode<Source> root, boolean positive, Compare c) {
-        return literal(op).then(argument("source", EntityArg.holder(false)).then(test(argument("sourceObjective", Objectives.objective()), root, positive, ctx -> {
+        return literal(op).then(argument("source", EntityArg.holder(false))
+                .then(test(argument("sourceObjective", Objectives.objective()), root, positive, ctx -> {
             Integer a = score(ctx, "target", "targetObjective");
             Integer b = score(ctx, "source", "sourceObjective");
             return a != null && b != null && c.test(a, b);
@@ -423,7 +434,7 @@ public final class ExecuteCommands {
         for (BlockPos p : BlockPos.getAllInBox(min, max)) {
             BlockPos q = dest.add(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ());
             IBlockState s = w.getBlockState(p);
-            if (masked && s.getBlock() == net.minecraft.init.Blocks.AIR) {
+            if (masked && s.getBlock() == Blocks.AIR) {
                 continue;
             }
             IBlockState t = w.getBlockState(q);
@@ -455,7 +466,7 @@ public final class ExecuteCommands {
         return node.fork(root, ctx -> t.test(ctx) == positive ? Collections.singletonList(ctx.getSource()) : Collections.<Source>emptyList())
                 .executes(ctx -> {
                     if (t.test(ctx) == positive) {
-                        ctx.getSource().success(new net.minecraft.util.text.TextComponentString("Test passed"), false);
+                        ctx.getSource().success(new TextComponentString("Test passed"), false);
                         return 1;
                     }
                     throw FAILED.create();
@@ -469,13 +480,13 @@ public final class ExecuteCommands {
                     int n = c.count(ctx);
                     if (positive) {
                         if (n > 0) {
-                            ctx.getSource().success(new net.minecraft.util.text.TextComponentString("Test passed, count: " + n), false);
+                            ctx.getSource().success(new TextComponentString("Test passed, count: " + n), false);
                             return n;
                         }
                         throw FAILED.create();
                     }
                     if (n == 0) {
-                        ctx.getSource().success(new net.minecraft.util.text.TextComponentString("Test passed"), false);
+                        ctx.getSource().success(new TextComponentString("Test passed"), false);
                         return 1;
                     }
                     throw FAILED_COUNT.create(n);
@@ -563,5 +574,9 @@ public final class ExecuteCommands {
             default:
                 return new NBTTagInt((int) (long) v);
         }
+    }
+
+    public static void setBossbars(BossbarStore value) {
+        bossbars = value;
     }
 }

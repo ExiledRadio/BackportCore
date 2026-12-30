@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.gamerules.client;
 
+import com.exiledradio.backportcore.gamerules.GameRuleNames;
 import com.exiledradio.backportcore.gamerules.GameRuleTable;
 import com.exiledradio.backportcore.gamerules.GameRulesNetwork;
 import com.exiledradio.backportcore.presentation.LookArea;
@@ -60,7 +61,7 @@ public final class GameRulesScreen extends GuiScreen {
     private static final int CANCEL = 1;
 
     /** For the client self-test: the screens that sent changes. */
-    public static volatile int sent;
+    private static volatile int sent;
 
     private final GuiScreen parent;
     private final boolean inWorld;
@@ -268,9 +269,9 @@ public final class GameRulesScreen extends GuiScreen {
      * fire rules keep theirs, as the screen edits them as two switches, not 26.1's radius.
      */
     static String shownId(GameRuleTable.Rule rule) {
-        String current = com.exiledradio.backportcore.gamerules.GameRuleNames.currentOf(rule.id);
-        if (current == null || com.exiledradio.backportcore.gamerules.GameRuleNames.FIRE.equals(current)
-                || !com.exiledradio.backportcore.gamerules.GameRuleNames.showCurrent()) {
+        String current = GameRuleNames.currentOf(rule.id);
+        if (current == null || GameRuleNames.FIRE.equals(current)
+                || !GameRuleNames.showCurrent()) {
             return rule.id;
         }
         return current;
@@ -741,5 +742,9 @@ public final class GameRulesScreen extends GuiScreen {
         public String toString() {
             return name(this.rule) + " = " + this.field.getText();
         }
+    }
+
+    public static int sent() {
+        return sent;
     }
 }

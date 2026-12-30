@@ -5,10 +5,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import javax.annotation.Nullable;
 import javax.vecmath.Matrix4f;
+import javax.vecmath.Point3f;
 import javax.vecmath.Vector3f;
 
 import com.exiledradio.backportcore.BackportCore;
@@ -21,6 +23,7 @@ import net.minecraft.client.renderer.EnumFaceDirection;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ItemTransformVec3f;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
@@ -181,7 +184,7 @@ final class PackGeometry {
     }
 
     private static float[] vec(JsonObject o, String key, float or) {
-        return o.has(key) ? ModernPack.vec(o, key) : new float[] {or, or, or};
+        return o.has(key) ? PackFlatModels.vec(o, key) : new float[] {or, or, or};
     }
 
     // ---- quads
@@ -209,7 +212,7 @@ final class PackGeometry {
 
     @Nullable
     private PackSprite sprite(String ref) {
-        String t = ModernPack.resolve(model.getAsJsonObject("textures"), ref);
+        String t = PackFlatModels.resolve(model.getAsJsonObject("textures"), ref);
         return t == null ? null : sprites.get(t);
     }
 
@@ -221,13 +224,13 @@ final class PackGeometry {
     }
 
     private void element(JsonObject el, List<Quad> out) {
-        float[] from = ModernPack.vec(el, "from");
-        float[] to = ModernPack.vec(el, "to");
+        float[] from = PackFlatModels.vec(el, "from");
+        float[] to = PackFlatModels.vec(el, "to");
         Matrix4f turn = null;
         float[] origin = new float[3];
         if (el.has("rotation") && el.get("rotation").isJsonObject()) {
             JsonObject r = el.getAsJsonObject("rotation");
-            origin = r.has("origin") ? ModernPack.vec(r, "origin") : new float[] {8, 8, 8};
+            origin = r.has("origin") ? PackFlatModels.vec(r, "origin") : new float[] {8, 8, 8};
             turn = rotation(r);
         }
         int light = el.has("light_emission") ? Math.max(0, Math.min(15, el.get("light_emission").getAsInt())) : 0;
@@ -240,7 +243,7 @@ final class PackGeometry {
                 continue;
             }
             PackSprite sprite = sprite(f.get("texture").getAsString());
-            float[] uv = ModernPack.uv(f, el, fe.getKey());
+            float[] uv = PackFlatModels.uv(f, el, fe.getKey());
             int rot = f.has("rotation") ? Math.floorMod(f.get("rotation").getAsInt() / 90, 4) : 0;
             float[][] pos = new float[4][];
             float[][] uvs = new float[4][];
@@ -248,7 +251,7 @@ final class PackGeometry {
                 EnumFaceDirection.VertexInformation v = EnumFaceDirection.getFacing(side).getVertexInformation(i);
                 float[] p = {bounds[v.xIndex] / 16, bounds[v.yIndex] / 16, bounds[v.zIndex] / 16};
                 if (turn != null) {
-                    javax.vecmath.Point3f q = new javax.vecmath.Point3f(p[0] - origin[0] / 16, p[1] - origin[1] / 16, p[2] - origin[2] / 16);
+                    Point3f q = new Point3f(p[0] - origin[0] / 16, p[1] - origin[1] / 16, p[2] - origin[2] / 16);
                     turn.transform(q);
                     p = new float[] {q.x + origin[0] / 16, q.y + origin[1] / 16, q.z + origin[2] / 16};
                 }
@@ -270,7 +273,7 @@ final class PackGeometry {
         Matrix4f m = new Matrix4f();
         m.setIdentity();
         if (r.has("axis") || r.has("angle")) {
-            String axis = r.get("axis").getAsString().toLowerCase(java.util.Locale.ROOT);
+            String axis = r.get("axis").getAsString().toLowerCase(Locale.ROOT);
             m = turn("x".equals(axis) ? 0 : "y".equals(axis) ? 1 : 2, r.get("angle").getAsFloat());
         } else {
             m.mul(turn(2, number(r, "z")));
@@ -342,7 +345,7 @@ final class PackGeometry {
 
     private static Quad quad(float[][] pos, float[][] uvs, EnumFacing facing, @Nullable EnumFacing shade, int tint,
                              @Nullable PackSprite sprite, int light) {
-        net.minecraft.client.renderer.texture.TextureAtlasSprite s = sprite != null ? sprite
+        TextureAtlasSprite s = sprite != null ? sprite
                 : Minecraft.getMinecraft().getTextureMapBlocks().getMissingSprite();
         EnumFacing n = shade != null ? shade : facing;
         int normal = (n.getXOffset() * 127 & 255) | (n.getYOffset() * 127 & 255) << 8 | (n.getZOffset() * 127 & 255) << 16;

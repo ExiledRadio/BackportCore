@@ -22,11 +22,15 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.input.Mouse;
+
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * The active effects beside an inventory as 1.18 and 1.21.11 draw them ({@link VanillaRevisions#effectsBesideInventory},
@@ -57,13 +61,13 @@ public final class InventoryEffects {
     private static Method vanilla;
 
     /** For the client self-test: effects drawn by Core, and the last frame's backgrounds (x, y, width each). */
-    public static volatile int drawn;
-    public static volatile int[] lastBackgrounds = new int[0];
-    /** For the client self-test: the last frame's compact tooltip, or null. */
-    public static volatile List<String> lastTooltip;
+    private static volatile int drawn;
+    private static volatile int[] lastBackgrounds = new int[0];
 
     /** JEI's or HEI's item list is on screen; set by {@code compat/InventoryEffectsJei} when JEI's runtime starts. */
-    public static volatile java.util.function.BooleanSupplier itemListShown;
+    private static volatile BooleanSupplier itemListShown;
+
+    private static Field hasEffects;
 
     private InventoryEffects() {
     }
@@ -131,8 +135,8 @@ public final class InventoryEffects {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        int mouseX = org.lwjgl.input.Mouse.getX() * gui.width / mc.displayWidth;
-        int mouseY = gui.height - org.lwjgl.input.Mouse.getY() * gui.height / mc.displayHeight - 1;
+        int mouseX = Mouse.getX() * gui.width / mc.displayWidth;
+        int mouseY = gui.height - Mouse.getY() * gui.height / mc.displayHeight - 1;
         render(gui, mc, mouseX, mouseY);
     }
 
@@ -236,9 +240,10 @@ public final class InventoryEffects {
         return areas;
     }
 
-    private static java.lang.reflect.Field hasEffects;
-
-    /** {@code InventoryEffectRenderer.hasActivePotionEffects}: drawScreen draws the effects only then (the survival inventory clears it while the recipe book is open). */
+    /**
+     * {@code InventoryEffectRenderer.hasActivePotionEffects}: drawScreen draws the effects only then (the survival
+     * inventory clears it while the recipe book is open).
+     */
     private static boolean drawsEffects(InventoryEffectRenderer gui) {
         try {
             if (hasEffects == null) {
@@ -246,7 +251,7 @@ public final class InventoryEffects {
             }
             return hasEffects.getBoolean(gui);
         } catch (Exception e) {
-            return true;
+            return true; // another mod changed the field: as if there were effects
         }
     }
 
@@ -317,7 +322,6 @@ public final class InventoryEffects {
         }
         GlStateManager.enableDepth();
         lastBackgrounds = backgrounds;
-        lastTooltip = tooltip;
         drawn++;
         if (tooltip != null) {
             gui.drawHoveringText(tooltip, mouseX, mouseY);
@@ -375,5 +379,25 @@ public final class InventoryEffects {
                 event.setCanceled(true);
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #drawn}. */
+    public static int drawnForTests() {
+        return drawn;
+    }
+
+    /** For Core's self-tests: {@link #lastBackgrounds}. */
+    public static int[] lastBackgroundsForTests() {
+        return lastBackgrounds;
+    }
+
+    /** JEI's or HEI's item list: whether it is on screen. */
+    public static void setItemList(BooleanSupplier value) {
+        itemListShown = value;
+    }
+
+    /** For Core's self-tests: {@link #itemListShown}. */
+    public static BooleanSupplier itemListShownForTests() {
+        return itemListShown;
     }
 }

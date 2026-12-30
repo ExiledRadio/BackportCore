@@ -9,6 +9,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.Logger;
 import org.apache.logging.log4j.core.filter.AbstractFilter;
 import org.apache.logging.log4j.message.Message;
 
@@ -38,7 +39,7 @@ final class MissingSoundLog extends AbstractFilter {
 
     private static void add(String logger) {
         try {
-            ((org.apache.logging.log4j.core.Logger) LogManager.getLogger(logger)).addFilter(new MissingSoundLog());
+            ((Logger) LogManager.getLogger(logger)).addFilter(new MissingSoundLog());
         } catch (RuntimeException | LinkageError e) {
             BackportCore.LOGGER.debug("Mojang sounds: no log filter on {} ({})", logger, e.toString());
         }

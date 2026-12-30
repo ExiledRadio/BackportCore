@@ -46,14 +46,14 @@ public final class InventoryPreview {
     static final float Y_OFFSET = 0.0625F;
 
     /** For the client self-test: previews drawn by Core's 1.20.2 path. */
-    public static volatile int drawn;
+    private static volatile int drawn;
     /** For the client self-test: the last box (GUI x0, y0, x1, y1) and its scissor (window pixels x, y, w, h). */
-    public static volatile int[] lastBox = new int[0];
-    public static volatile int[] lastScissor = new int[0];
+    private static volatile int[] lastBox = new int[0];
+    private static volatile int[] lastScissor = new int[0];
     /** For the client self-test: whether the scissor test was on while the model was drawn, and the model's feet (GUI y). */
-    public static volatile boolean lastClipped;
-    public static volatile float lastFeetY;
-    public static volatile float lastHeight;
+    private static volatile boolean lastClipped;
+    private static volatile float lastFeetY;
+    private static volatile float lastHeight;
 
     private static final IntBuffer BOX = BufferUtils.createIntBuffer(16);
 
@@ -92,7 +92,7 @@ public final class InventoryPreview {
     }
 
     /** The first error drawing the preview threw this run (the preview is off after it), or null. */
-    public static volatile Throwable failure;
+    private static volatile Throwable failure;
 
     /** For the client self-test: forget a failure, so the preview draws again. */
     public static void clearFailure() {
@@ -261,5 +261,40 @@ public final class InventoryPreview {
             entity.motionX = motionX;
             entity.motionZ = motionZ;
         }
+    }
+
+    /** For Core's self-tests: {@link #drawn}. */
+    public static int drawnForTests() {
+        return drawn;
+    }
+
+    /** For Core's self-tests: {@link #lastBox}. */
+    public static int[] lastBoxForTests() {
+        return lastBox;
+    }
+
+    /** For Core's self-tests: {@link #lastScissor}. */
+    public static int[] lastScissorForTests() {
+        return lastScissor;
+    }
+
+    /** For Core's self-tests: {@link #lastClipped}. */
+    public static boolean lastClippedForTests() {
+        return lastClipped;
+    }
+
+    /** For Core's self-tests: {@link #lastFeetY}. */
+    public static float lastFeetYForTests() {
+        return lastFeetY;
+    }
+
+    /** For Core's self-tests: {@link #lastHeight}. */
+    public static float lastHeightForTests() {
+        return lastHeight;
+    }
+
+    /** For Core's self-tests: {@link #failure}. */
+    public static Throwable failureForTests() {
+        return failure;
     }
 }

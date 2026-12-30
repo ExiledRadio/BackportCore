@@ -1,14 +1,18 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.world.ChunkWatchEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -16,7 +20,14 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 /**
@@ -64,14 +75,14 @@ public final class WaterNetwork {
         channel.registerMessage(new Handler(), Change.class, 1, Side.CLIENT);
         mode = NetworkRegistry.INSTANCE.newSimpleChannel(MODE_CHANNEL);
         mode.registerMessage(new ModeHandler(), Mode.class, 0, Side.CLIENT);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Login());
+        MinecraftForge.EVENT_BUS.register(new Login());
     }
 
     /** Server: tells each player at login whether this server runs the built-in waterlogging. */
     public static final class Login {
         @SubscribeEvent
-        public void login(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event) {
-            if (event.player instanceof EntityPlayerMP && !(event.player instanceof net.minecraftforge.common.util.FakePlayer)
+        public void login(PlayerEvent.PlayerLoggedInEvent event) {
+            if (event.player instanceof EntityPlayerMP && !(event.player instanceof FakePlayer)
                     && ((EntityPlayerMP) event.player).connection != null) {
                 mode.sendTo(new Mode(BuiltinWater.active()), (EntityPlayerMP) event.player);
             }
@@ -115,17 +126,17 @@ public final class WaterNetwork {
 
     /** @return the bytes one change message takes on the wire, its discriminator included (for the benchmark) */
     public static int changeSize() {
-        io.netty.buffer.ByteBuf buf = io.netty.buffer.Unpooled.buffer();
+        ByteBuf buf = Unpooled.buffer();
         new Change(BlockPos.ORIGIN, true).toBytes(buf);
         return buf.readableBytes() + 1;
     }
 
     /** Positions whose water went, each with whether the world's current tick must end once more before it is told. */
-    private static final java.util.Map<World, java.util.Map<BlockPos, Boolean>> GONE =
-            new java.util.WeakHashMap<World, java.util.Map<BlockPos, Boolean>>();
+    private static final Map<World, Map<BlockPos, Boolean>> GONE =
+            new WeakHashMap<World, Map<BlockPos, Boolean>>();
     /** Worlds in the middle of a tick: a change made now may come after the chunks sent their blocks. */
-    private static final java.util.Set<World> TICKING =
-            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<World, Boolean>());
+    private static final Set<World> TICKING =
+            Collections.newSetFromMap(new WeakHashMap<World, Boolean>());
 
     /** Server world tick, start. */
     static void tickStart(World world) {
@@ -136,20 +147,20 @@ public final class WaterNetwork {
 
     /** Server world tick, end: tells the water that went before this tick's block packets. */
     static void tickEnd(World world) {
-        java.util.List<BlockPos> tell = null;
+        List<BlockPos> tell = null;
         synchronized (GONE) {
             TICKING.remove(world);
-            java.util.Map<BlockPos, Boolean> gone = GONE.get(world);
+            Map<BlockPos, Boolean> gone = GONE.get(world);
             if (gone == null) {
                 return;
             }
-            for (java.util.Iterator<java.util.Map.Entry<BlockPos, Boolean>> it = gone.entrySet().iterator(); it.hasNext(); ) {
-                java.util.Map.Entry<BlockPos, Boolean> e = it.next();
+            for (Iterator<Map.Entry<BlockPos, Boolean>> it = gone.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<BlockPos, Boolean> e = it.next();
                 if (e.getValue()) {
                     e.setValue(Boolean.FALSE);
                 } else {
                     if (tell == null) {
-                        tell = new java.util.ArrayList<BlockPos>();
+                        tell = new ArrayList<BlockPos>();
                     }
                     tell.add(e.getKey());
                     it.remove();
@@ -194,7 +205,7 @@ public final class WaterNetwork {
             return;
         }
         synchronized (GONE) {
-            GONE.computeIfAbsent(world, w -> new java.util.HashMap<BlockPos, Boolean>()).put(pos.toImmutable(), TICKING.contains(world));
+            GONE.computeIfAbsent(world, w -> new HashMap<BlockPos, Boolean>()).put(pos.toImmutable(), TICKING.contains(world));
         }
     }
 
@@ -211,7 +222,7 @@ public final class WaterNetwork {
 
     /** Tells one player a position's water, now. */
     static void tell(EntityPlayerMP player, BlockPos pos, boolean water) {
-        if (channel != null && player.connection != null && !(player instanceof net.minecraftforge.common.util.FakePlayer)) {
+        if (channel != null && player.connection != null && !(player instanceof FakePlayer)) {
             channel.sendTo(new Change(pos, water), player);
         }
     }

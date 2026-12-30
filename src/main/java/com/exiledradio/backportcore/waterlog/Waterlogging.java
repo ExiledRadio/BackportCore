@@ -1,31 +1,43 @@
 package com.exiledradio.backportcore.waterlog;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.structure.DecorationRegion;
+import com.exiledradio.backportcore.util.ModIds;
+import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
+import com.exiledradio.backportcore.waterlog.builtin.WaterNetwork;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
+import net.minecraftforge.fml.common.versioning.ComparableVersion;
+
+import java.util.Map;
 
 /**
  * Reading and setting a position's water, for generation, tests and the blocks themselves.
  *
  * <p>"Water" means vanilla's water block (or a block of water material), or water Fluidlogged API keeps beside
- * a block (a waterlogged block). Fluidlogged API is optional: without it no block holds water, and every method
- * here answers as 1.12.2 would ({@link #isAvailable()} is false, {@link #hasWater} is true for water blocks only,
+ * a block (a waterlogged block). Fluidlogged API is optional: without it Core's own waterlogging does the work ({@code
+ * builtin}). With neither ({@code waterlogging.builtIn} off), no block holds water, and every method here answers as
+ * 1.12.2 would ({@link #isAvailable()} is false, {@link #hasWater} is true for water blocks only,
  * {@link #setWater} never adds any). Every method is safe on any block: one that cannot hold water just answers
  * false. Server thread, on loaded positions.
  */
 public final class Waterlogging {
 
     /** Fluidlogged API's mod id. */
-    public static final String FLUIDLOGGED_API = "fluidlogged_api";
+    public static final String FLUIDLOGGED_API = ModIds.FLUIDLOGGED_API;
 
     /**
      * Fluidlogged API's extra block flag: setting a block with it removes any water kept there, where
@@ -40,8 +52,8 @@ public final class Waterlogging {
     }
 
     /**
-     * @return true when Fluidlogged API is installed, so blocks can hold water; false when every {@link
-     * Waterloggable} block is as dry as before 1.13
+     * @return true when blocks can hold water, through Fluidlogged API or Core's own waterlogging; false when every
+     * {@link Waterloggable} block is as dry as before 1.13
      */
     public static boolean isAvailable() {
         return backend() != WaterBackend.NONE;
@@ -55,9 +67,9 @@ public final class Waterlogging {
                 if (b == null) {
                     if (Loader.isModLoaded(FLUIDLOGGED_API)) {
                         b = load("fluidlogged.FluidloggedWater");
-                    } else if (com.exiledradio.backportcore.CoreConfig.waterlogging.builtIn && !olderFamilyMod()) {
-                        b = new com.exiledradio.backportcore.waterlog.builtin.BuiltinWater();
-                        com.exiledradio.backportcore.waterlog.builtin.BuiltinWater.start();
+                    } else if (CoreConfig.waterlogging.builtIn && !olderFamilyMod()) {
+                        b = new BuiltinWater();
+                        BuiltinWater.start();
                     } else {
                         b = WaterBackend.NONE;
                     }
@@ -74,14 +86,14 @@ public final class Waterlogging {
      * off (as with {@code builtIn} false), so it never crashes them.
      */
     private static final String[][] FLUIDLOGGED_ONLY = {
-            {"updateaquaticbackport", "Update Aquatic Backport", "1.5.0"},
+            {ModIds.UPDATE_AQUATIC, "Update Aquatic Backport", "1.5.0"},
     };
 
     /** @return true (and logs why) when an installed family mod predates the built-in waterlogging */
     private static boolean olderFamilyMod() {
-        java.util.Map<String, net.minecraftforge.fml.common.ModContainer> mods = Loader.instance().getIndexedModList();
+        Map<String, ModContainer> mods = Loader.instance().getIndexedModList();
         for (String[] gate : FLUIDLOGGED_ONLY) {
-            net.minecraftforge.fml.common.ModContainer mod = mods.get(gate[0]);
+            ModContainer mod = mods.get(gate[0]);
             if (mod == null) {
                 continue;
             }
@@ -89,8 +101,8 @@ public final class Waterlogging {
             if (version == null || version.isEmpty() || !Character.isDigit(version.charAt(0))) {
                 continue;
             }
-            if (new net.minecraftforge.fml.common.versioning.ComparableVersion(version)
-                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion(gate[2])) < 0) {
+            if (new ComparableVersion(version)
+                    .compareTo(new ComparableVersion(gate[2])) < 0) {
                 BackportCore.LOGGER.warn("Backport Core's own waterlogging is off: {} {} expects Fluidlogged API whenever "
                         + "waterlogging is available and would crash without it. Update {} to {} or later.",
                         gate[1], version, gate[1], gate[2]);
@@ -119,7 +131,7 @@ public final class Waterlogging {
 
     /** @return true when Backport Core's own waterlogging is in use (Fluidlogged API not installed, setting on) */
     public static boolean isBuiltIn() {
-        return backend() instanceof com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
+        return backend() instanceof BuiltinWater;
     }
 
     /**
@@ -128,9 +140,9 @@ public final class Waterlogging {
      */
     public static IBlockState fluidOrReal(IBlockAccess world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
-        if (state.getMaterial() != net.minecraft.block.material.Material.WATER && hasWaterSource(world, pos)
-                && !(state.getBlock() instanceof net.minecraft.block.BlockLiquid)) {
-            return net.minecraft.init.Blocks.WATER.getDefaultState();
+        if (state.getMaterial() != Material.WATER && hasWaterSource(world, pos)
+                && !(state.getBlock() instanceof BlockLiquid)) {
+            return Blocks.WATER.getDefaultState();
         }
         return state;
     }
@@ -139,7 +151,7 @@ public final class Waterlogging {
     public static boolean hasWater(IBlockAccess world, BlockPos pos) {
         if (world instanceof DecorationRegion) {
             return ((DecorationRegion) world).hasWaterSource(pos)
-                    || world.getBlockState(pos).getMaterial() == net.minecraft.block.material.Material.WATER;
+                    || world.getBlockState(pos).getMaterial() == Material.WATER;
         }
         return backend().hasWater(world, pos);
     }
@@ -231,7 +243,7 @@ public final class Waterlogging {
      * @since 1.9.0
      */
     public static void flow(World world, BlockPos pos) {
-        if (!(world.getBlockState(pos).getBlock() instanceof net.minecraft.block.BlockLiquid) && hasWaterSource(world, pos)) {
+        if (!(world.getBlockState(pos).getBlock() instanceof BlockLiquid) && hasWaterSource(world, pos)) {
             backend().flow(world, pos);
         }
     }
@@ -253,7 +265,7 @@ public final class Waterlogging {
     public static void init() {
         if (!isFluidloggedApi()) {
             // The water channels and the login message, whatever the setting (server and client may differ).
-            com.exiledradio.backportcore.waterlog.builtin.WaterNetwork.init();
+            WaterNetwork.init();
         }
         if (isBuiltIn()) {
             WaterlogMigration.listen();
@@ -266,7 +278,8 @@ public final class Waterlogging {
             }
             WaterlogMigration.listen();
         } else {
-            BackportCore.LOGGER.info("Waterlogging is off (no Fluidlogged API, and waterlogging.builtIn false or an older backport, see above): the backports' blocks will not hold water.");
+            BackportCore.LOGGER.info("Waterlogging is off (no Fluidlogged API, and waterlogging.builtIn false or an older backport, see above): the "
+                    + "backports' blocks will not hold water.");
             MinecraftForge.EVENT_BUS.register(new KeptWater());
         }
     }

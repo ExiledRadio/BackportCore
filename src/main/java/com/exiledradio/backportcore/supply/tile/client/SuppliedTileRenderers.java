@@ -1,9 +1,17 @@
 package com.exiledradio.backportcore.supply.tile.client;
 
+import org.lwjgl.opengl.GL11;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.supply.tile.SuppliedArchaeology;
+import com.exiledradio.backportcore.supply.tile.SuppliedBell;
 import com.exiledradio.backportcore.supply.tile.SuppliedContainers;
-import com.exiledradio.backportcore.supply.tile.SuppliedFurniture;
+import com.exiledradio.backportcore.supply.tile.SuppliedLectern;
+import com.exiledradio.backportcore.supply.tile.SuppliedShelf;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockChest;
@@ -30,10 +38,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.Map;
-
 /**
  * Renderers of Core's supplied tile blocks, the family's own ported here: Tricky Trials' copper chest (1.21's chest
  * model and 1.15+ texture layout, each half a model of its own), Trails &amp; Tales' decorated pot, Village &amp;
@@ -52,7 +56,7 @@ public final class SuppliedTileRenderers {
     }
 
     private static void destroyTexture(boolean begin, float sx, float sy) {
-        GlStateManager.matrixMode(5890);
+        GlStateManager.matrixMode(GL11.GL_TEXTURE);
         if (begin) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(sx, sy, 1.0F);
@@ -60,7 +64,7 @@ public final class SuppliedTileRenderers {
         } else {
             GlStateManager.popMatrix();
         }
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
     }
 
     // ---- copper chests
@@ -132,7 +136,7 @@ public final class SuppliedTileRenderers {
 
     static void drawChest(ChestModel model, EnumFacing facing, float open, double x, double y, double z) {
         GlStateManager.enableDepth();
-        GlStateManager.depthFunc(515);
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
         GlStateManager.depthMask(true);
         GlStateManager.pushMatrix();
         GlStateManager.enableRescaleNormal();
@@ -275,7 +279,7 @@ public final class SuppliedTileRenderers {
                     Minecraft.getMinecraft().getResourceManager().getResource(candidate).close();
                     out = candidate;
                 } catch (Exception missing) {
-                    out = SIDE;
+                    out = SIDE; // no such picture: a sherd without a pattern
                 }
             }
             PATTERNS.put(sherd, out);
@@ -380,12 +384,12 @@ public final class SuppliedTileRenderers {
         }
     }
 
-    public static final class Bell extends TileEntitySpecialRenderer<SuppliedFurniture.BellTile> {
+    public static final class Bell extends TileEntitySpecialRenderer<SuppliedBell.Tile> {
         private static final ResourceLocation TEXTURE = tex("entity/bell/bell_body");
         private final BellModel model = new BellModel();
 
         @Override
-        public void render(SuppliedFurniture.BellTile bell, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
+        public void render(SuppliedBell.Tile bell, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
             float swing = bell.ringing ? bell.ringTicks + partialTicks : 0.0F;
             float amount = swing > 0.0F ? MathHelper.sin(swing / (float) Math.PI) / (4.0F + swing / 3.0F) : 0.0F;
             float rx = 0.0F;
@@ -416,23 +420,23 @@ public final class SuppliedTileRenderers {
 
     // ---- the lectern's book (Village & Pillage's)
 
-    public static final class LecternBook extends TileEntitySpecialRenderer<SuppliedFurniture.LecternTile> {
+    public static final class LecternBook extends TileEntitySpecialRenderer<SuppliedLectern.Tile> {
         private static final ResourceLocation TEXTURE = tex("entity/enchanting_table_book");
         private final ModelBook model = new ModelBook();
 
         @Override
-        public void render(SuppliedFurniture.LecternTile lectern, double x, double y, double z, float partialTicks, int destroyStage,
+        public void render(SuppliedLectern.Tile lectern, double x, double y, double z, float partialTicks, int destroyStage,
                            float alpha) {
             if (!lectern.hasWorld()) {
                 return;
             }
             IBlockState state = lectern.getWorld().getBlockState(lectern.getPos());
-            if (!(state.getBlock() instanceof SuppliedFurniture.Lectern) || !state.getValue(SuppliedFurniture.Lectern.HAS_BOOK)) {
+            if (!(state.getBlock() instanceof SuppliedLectern) || !state.getValue(SuppliedLectern.HAS_BOOK)) {
                 return;
             }
             GlStateManager.pushMatrix();
             GlStateManager.translate((float) x + 0.5F, (float) y + 1.0625F, (float) z + 0.5F);
-            float angle = state.getValue(SuppliedFurniture.Lectern.FACING).rotateY().getHorizontalAngle();
+            float angle = state.getValue(SuppliedLectern.FACING).rotateY().getHorizontalAngle();
             GlStateManager.rotate(-angle, 0.0F, 1.0F, 0.0F);
             GlStateManager.rotate(67.5F, 0.0F, 0.0F, 1.0F);
             GlStateManager.translate(0.0F, -0.125F, 0.0F);
@@ -445,14 +449,14 @@ public final class SuppliedTileRenderers {
 
     // ---- shelf items (Tricky Trials' places, simplified: centered, blocks turned to the front)
 
-    public static final class Shelf extends TileEntitySpecialRenderer<SuppliedFurniture.ShelfTile> {
+    public static final class Shelf extends TileEntitySpecialRenderer<SuppliedShelf.Tile> {
         @Override
-        public void render(SuppliedFurniture.ShelfTile shelf, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
+        public void render(SuppliedShelf.Tile shelf, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
             if (!shelf.hasWorld()) {
                 return;
             }
             IBlockState state = shelf.getWorld().getBlockState(shelf.getPos());
-            if (!(state.getBlock() instanceof SuppliedFurniture.Shelf)) {
+            if (!(state.getBlock() instanceof SuppliedShelf)) {
                 return;
             }
             boolean any = false;
@@ -462,7 +466,7 @@ public final class SuppliedTileRenderers {
             if (!any) {
                 return;
             }
-            EnumFacing facing = state.getValue(SuppliedFurniture.Shelf.FACING);
+            EnumFacing facing = state.getValue(SuppliedShelf.FACING);
             GlStateManager.pushMatrix();
             GlStateManager.translate(x + 0.5D, y + 0.5D, z + 0.5D);
             GlStateManager.rotate(-facing.getHorizontalAngle() + 180.0F, 0.0F, 1.0F, 0.0F);

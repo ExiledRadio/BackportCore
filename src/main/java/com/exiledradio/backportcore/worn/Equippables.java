@@ -1,5 +1,11 @@
 package com.exiledradio.backportcore.worn;
 
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.advancement.ModernTrigger;
@@ -170,7 +176,8 @@ public final class Equippables {
         }
         if (entity instanceof EntityArmorStand) {
             EntityEquipmentSlot s = named(slot);
-            int off = ObfuscationReflectionHelper.<Integer, EntityArmorStand>getPrivateValue(EntityArmorStand.class, (EntityArmorStand) entity, "field_175442_bg");
+            int off = ObfuscationReflectionHelper.<Integer, EntityArmorStand>getPrivateValue(EntityArmorStand.class, (EntityArmorStand) entity,
+                    "field_175442_bg");
             return s != null && (off & 1 << s.getSlotIndex()) == 0;
         }
         if (saddle && entity instanceof AbstractHorse && !(entity instanceof EntityHorse) && !(entity instanceof EntityLlama)) {
@@ -315,7 +322,7 @@ public final class Equippables {
         return true;
     }
 
-    private static java.lang.reflect.Method canEquip;
+    private static Method canEquip;
 
     /** Head of {@code EntityLiving.updateEquipmentIfNeeded} (P196): @return whether the item is done with */
     public static boolean pickUp(EntityLiving mob, EntityItem item) {
@@ -583,7 +590,7 @@ public final class Equippables {
      * {@code equippable} names ({@code LivingEntity.canGlideUsing}); of several a random one, which wears.
      */
     public static ItemStack gliding(ItemStack chest, EntityLivingBase entity) {
-        java.util.List<ItemStack> found = new java.util.ArrayList<>(1);
+        List<ItemStack> found = new ArrayList<>(1);
         for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
             ItemStack s = slot == EntityEquipmentSlot.CHEST ? chest : entity.getItemStackFromSlot(slot);
             if (elytra(s.getItem(), s) != Items.ELYTRA || !ItemElytra.isUsable(s)) {
@@ -601,7 +608,7 @@ public final class Equippables {
         return found.get(found.size() == 1 ? 0 : entity.getRNG().nextInt(found.size()));
     }
 
-    private static final java.util.Map<Class<?>, Boolean> USED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> USED = new ConcurrentHashMap<>();
 
     /** @return whether a right click does something of the item's own (armor only puts itself on) */
     private static boolean hasUse(Item item) {
@@ -610,7 +617,7 @@ public final class Equippables {
         }
         return USED.computeIfAbsent(item.getClass(), c -> {
             for (Class<?> k = c; k != null && k != Item.class; k = k.getSuperclass()) {
-                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                for (Method m : k.getDeclaredMethods()) {
                     if ((m.getName().equals("onItemRightClick") || m.getName().equals("func_77659_a")) && m.getParameterCount() == 3) {
                         return true;
                     }

@@ -1,36 +1,54 @@
 package com.exiledradio.backportcore.supply;
 
-import com.exiledradio.backportcore.BackportCore;
-import com.exiledradio.backportcore.structure.ModernBlockScan;
-import com.exiledradio.backportcore.structure.ModernPalette;
-
-import net.minecraft.block.Block;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemSlab;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
-import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+
+import javax.annotation.Nullable;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.WorldEntries;
+import com.exiledradio.backportcore.shared.SharedBlocks;
+import com.exiledradio.backportcore.structure.ModernBlockScan;
+import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.structure.ModernTemplate;
+import com.exiledradio.backportcore.supply.client.SuppliedBlocksClient;
+import com.exiledradio.backportcore.supply.tile.SuppliedTiles;
+import com.exiledradio.backportcore.util.BlockStates;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemSlab;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.stats.StatList;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.ForgeRegistry;
 
 /**
- * Modern blocks Core supplies itself (docs/PLAN_MODERN_BLOCKS.md): decorative copies, {@code backportcore:<name>}, of
+ * Modern blocks Core supplies itself: decorative copies, {@code backportcore:<name>}, of
  * the blocks the structure files use that nothing else in the game provides.
  *
  * <h2>Which blocks</h2>
@@ -62,9 +80,7 @@ public final class SuppliedBlocks {
     /** Registered this game: name to block (slabs' doubles under their own path). */
     private static final Map<String, Block> BLOCKS = new LinkedHashMap<String, Block>();
     /** Each block's item; a door's is an ItemDoor, which {@code Item.getItemFromBlock} does not know. */
-    private static final Map<Block, Item> ITEMS = new java.util.HashMap<Block, Item>();
-    /** For the self-test and the log. */
-    public static volatile int remapped;
+    private static final Map<Block, Item> ITEMS = new HashMap<Block, Item>();
 
     /** Made for some world this game, by path: the same objects when a world needs them again. */
     private static final Map<String, Block> MADE = new LinkedHashMap<String, Block>();
@@ -112,7 +128,7 @@ public final class SuppliedBlocks {
 
     /** Called once from Core's pre-init. */
     public static void subscribeLate() {
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(Late.class);
+        MinecraftForge.EVENT_BUS.register(Late.class);
     }
 
     /** Late, so every other mod's blocks are in and the owners' are known. */
@@ -120,7 +136,7 @@ public final class SuppliedBlocks {
         long start = System.nanoTime();
         BLOCKS.clear();
         // Since 1.6.0: every supplied tile's id, in every game (supply/tile/SuppliedTiles).
-        com.exiledradio.backportcore.supply.tile.SuppliedTiles.registerTiles();
+        SuppliedTiles.registerTiles();
         Set<String> listed = readList(listFile());
         Set<String> used = ModernBlockScan.uses().keySet();
         Set<String> kept = new LinkedHashSet<String>(listed);
@@ -130,7 +146,7 @@ public final class SuppliedBlocks {
             if (!wanted) {
                 continue;
             }
-            if (com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name)) {
+            if (SharedBlocks.registers(row.name)) {
                 // Core has the real block under this very name (shared/SharedBlocks): no copy.
                 owned++;
                 continue;
@@ -190,8 +206,8 @@ public final class SuppliedBlocks {
         Block block = SuppliedShapes.create(row);
         name(block, row.name);
         out.put(row.name, block);
-        if (block instanceof SuppliedShapes.Slab) {
-            Block full = SuppliedShapes.doubleSlab(row, (SuppliedShapes.Slab) block);
+        if (block instanceof SuppliedSlabs.Slab) {
+            Block full = SuppliedShapes.doubleSlab(row, (SuppliedSlabs.Slab) block);
             name(full, row.doubleSlab());
             out.put(row.doubleSlab(), full);
         }
@@ -227,7 +243,7 @@ public final class SuppliedBlocks {
         Set<String> made = new LinkedHashSet<String>();
         for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
             boolean wanted = listed.contains(row.name) || used.contains("minecraft:" + row.name) || wantedWith(row, listed, used);
-            if (wanted && !BLOCKS.containsKey(row.name) && !com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name) && !ownerHas(row)
+            if (wanted && !BLOCKS.containsKey(row.name) && !SharedBlocks.registers(row.name) && !ownerHas(row)
                     && (listed.contains(row.name) || !providedElsewhere(row))) {
                 made.add(row.name);
                 kept.add(row.name);
@@ -239,27 +255,27 @@ public final class SuppliedBlocks {
         remote = false;
         prepare(made);
         for (String path : FOR_WORLD) {
-            com.exiledradio.backportcore.datapack.WorldEntries.add(ForgeRegistries.BLOCKS, BLOCKS.get(path));
+            WorldEntries.add(ForgeRegistries.BLOCKS, BLOCKS.get(path));
         }
         for (String path : FOR_WORLD) {
             if (MADE_ITEMS.containsKey(path)) {
-                com.exiledradio.backportcore.datapack.WorldEntries.add(ForgeRegistries.ITEMS, MADE_ITEMS.get(path));
+                WorldEntries.add(ForgeRegistries.ITEMS, MADE_ITEMS.get(path));
             }
         }
         // 1.12.2 makes its mined, used and crafted statistics at startup (and again, as here, when a save is read).
-        net.minecraft.stats.StatList.reinit();
+        StatList.reinit();
         if (!kept.equals(listed)) {
             writeList(file, kept, "to this world for its data packs", "the world keeps them");
         }
         BackportCore.LOGGER.info("Supplied blocks: {} registered for this world's data packs.", FOR_WORLD.size());
-        if (net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
-            com.exiledradio.backportcore.supply.client.SuppliedBlocksClient.bakeLater();
+        if (FMLCommonHandler.instance().getSide().isClient()) {
+            SuppliedBlocksClient.bakeLater();
         }
     }
 
     /** Makes (or takes again) the blocks and items of these rows and has {@link #blocks} answer them. */
     private static void prepare(Set<String> rows) {
-        com.exiledradio.backportcore.structure.ModernPalette.forget();
+        ModernPalette.forget();
         Map<String, Block> fresh = new LinkedHashMap<String, Block>();
         for (String name : rows) {
             SuppliedTable.Row row = SuppliedTable.rows().get(name);
@@ -291,21 +307,21 @@ public final class SuppliedBlocks {
             BLOCKS.remove(path);
         }
         if (!FOR_WORLD.isEmpty()) {
-            com.exiledradio.backportcore.structure.ModernTemplate.clearCache();
+            ModernTemplate.clearCache();
         }
         FOR_WORLD.clear();
         remote = false;
     }
 
     /** Server: the open world's blocks and their items, with their numbers, for clients. */
-    public static synchronized net.minecraft.nbt.NBTTagCompound write() {
-        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+    public static synchronized NBTTagCompound write() {
+        NBTTagCompound out = new NBTTagCompound();
         for (String path : FOR_WORLD) {
-            net.minecraft.nbt.NBTTagCompound n = new net.minecraft.nbt.NBTTagCompound();
+            NBTTagCompound n = new NBTTagCompound();
             ResourceLocation id = new ResourceLocation(BackportCore.MOD_ID, path);
-            n.setInteger("block", ((net.minecraftforge.registries.ForgeRegistry<Block>) ForgeRegistries.BLOCKS).getID(id));
+            n.setInteger("block", ((ForgeRegistry<Block>) ForgeRegistries.BLOCKS).getID(id));
             if (MADE_ITEMS.containsKey(path)) {
-                n.setInteger("item", ((net.minecraftforge.registries.ForgeRegistry<Item>) ForgeRegistries.ITEMS).getID(id));
+                n.setInteger("item", ((ForgeRegistry<Item>) ForgeRegistries.ITEMS).getID(id));
             }
             out.setTag(path, n);
         }
@@ -313,7 +329,7 @@ public final class SuppliedBlocks {
     }
 
     /** Client, before the server's first chunk: its world's blocks at its numbers. */
-    public static synchronized void read(net.minecraft.nbt.NBTTagCompound tag) {
+    public static synchronized void read(NBTTagCompound tag) {
         if (tag.getKeySet().isEmpty()) {
             return;
         }
@@ -322,15 +338,15 @@ public final class SuppliedBlocks {
         prepare(rows);
         remote = true;
         for (String path : FOR_WORLD) {
-            com.exiledradio.backportcore.datapack.WorldEntries.addRemote(ForgeRegistries.BLOCKS, BLOCKS.get(path), tag.getCompoundTag(path).getInteger("block"));
+            WorldEntries.addRemote(ForgeRegistries.BLOCKS, BLOCKS.get(path), tag.getCompoundTag(path).getInteger("block"));
         }
         for (String path : FOR_WORLD) {
             if (MADE_ITEMS.containsKey(path)) {
-                com.exiledradio.backportcore.datapack.WorldEntries.addRemote(ForgeRegistries.ITEMS, MADE_ITEMS.get(path), tag.getCompoundTag(path).getInteger("item"));
+                WorldEntries.addRemote(ForgeRegistries.ITEMS, MADE_ITEMS.get(path), tag.getCompoundTag(path).getInteger("item"));
             }
         }
-        net.minecraft.stats.StatList.reinit();
-        com.exiledradio.backportcore.supply.client.SuppliedBlocksClient.bakeLater();
+        StatList.reinit();
+        SuppliedBlocksClient.bakeLater();
     }
 
     /** Client: left the server. */
@@ -340,17 +356,17 @@ public final class SuppliedBlocks {
         }
     }
 
-    private static void makeItems(Map<String, Block> blocks, java.util.function.Consumer<Item> register) {
-        java.util.List<Block[]> walls = new java.util.ArrayList<Block[]>();
+    private static void makeItems(Map<String, Block> blocks, Consumer<Item> register) {
+        List<Block[]> walls = new ArrayList<Block[]>();
         for (Map.Entry<String, Block> e : blocks.entrySet()) {
             Block block = e.getValue();
             Item item;
             SuppliedTable.Row tileRow = row(block);
-            Item tileItem = tileRow == null || !com.exiledradio.backportcore.supply.tile.SuppliedTiles.handles(tileRow.shape) ? null
-                    : com.exiledradio.backportcore.supply.tile.SuppliedTiles.item(tileRow, block, BLOCKS::get);
-            if (tileItem == com.exiledradio.backportcore.supply.tile.SuppliedTiles.NO_ITEM) {
+            Item tileItem = tileRow == null || !SuppliedTiles.handles(tileRow.shape) ? null
+                    : SuppliedTiles.item(tileRow, block, BLOCKS::get);
+            if (tileItem == SuppliedTiles.NO_ITEM) {
                 // A wall sign: its floor sign's item, once that is registered.
-                String floor = com.exiledradio.backportcore.supply.tile.SuppliedTiles.floorOf(tileRow);
+                String floor = SuppliedTiles.floorOf(tileRow);
                 if (floor != null && BLOCKS.get(floor) != null) {
                     walls.add(new Block[] {block, BLOCKS.get(floor)});
                 }
@@ -359,13 +375,13 @@ public final class SuppliedBlocks {
             if (tileItem != null) {
                 item = tileItem;
                 item.setTranslationKey(block.getTranslationKey().substring("tile.".length()));
-            } else if (block instanceof SuppliedShapes.DoubleSlab) {
+            } else if (block instanceof SuppliedSlabs.DoubleSlab) {
                 continue;
-            } else if (block instanceof SuppliedShapes.HalfSlab) {
-                SuppliedTable.Row row = ((SuppliedShapes.Slab) block).row;
-                item = new ItemSlab(block, (SuppliedShapes.Slab) block, (SuppliedShapes.Slab) BLOCKS.get(row.doubleSlab()));
-            } else if (block instanceof SuppliedShapes.Door) {
-                item = new SuppliedShapes.DoorItem(block);
+            } else if (block instanceof SuppliedSlabs.HalfSlab) {
+                SuppliedTable.Row row = ((SuppliedSlabs.Slab) block).row;
+                item = new ItemSlab(block, (SuppliedSlabs.Slab) block, (SuppliedSlabs.Slab) BLOCKS.get(row.doubleSlab()));
+            } else if (block instanceof SuppliedRedstone.Door) {
+                item = new SuppliedRedstone.DoorItem(block);
                 item.setCreativeTab(block.getCreativeTab());
             } else {
                 item = new ItemBlock(block);
@@ -400,7 +416,7 @@ public final class SuppliedBlocks {
      * {@code facing=up|down}.
      */
     public static Map<String, String> props(Block block, Map<String, String> props) {
-        if (!(block instanceof SuppliedShapes.Button)) {
+        if (!(block instanceof SuppliedRedstone.Button)) {
             return props;
         }
         Map<String, String> out = new LinkedHashMap<String, String>(props);
@@ -426,7 +442,7 @@ public final class SuppliedBlocks {
         int bad = 0;
         for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
             // Core's own block for a name it shares (shared/SharedBlocks) is what a copy of that name becomes.
-            Block owner = com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name)
+            Block owner = SharedBlocks.registers(row.name)
                     ? registered(new ResourceLocation(BackportCore.MOD_ID, row.name))
                     : row.owner == null ? null : registered(new ResourceLocation(row.owner, row.ownerName));
             if (owner == null) {
@@ -452,15 +468,15 @@ public final class SuppliedBlocks {
         int states = 0;
         int bad = 0;
         Block copy = SuppliedShapes.create(row);
-        for (net.minecraft.block.state.IBlockState state : copy.getBlockState().getValidStates()) {
-            net.minecraft.block.state.IBlockState mine = copy.getStateFromMeta(copy.getMetaFromState(state));
+        for (IBlockState state : copy.getBlockState().getValidStates()) {
+            IBlockState mine = copy.getStateFromMeta(copy.getMetaFromState(state));
             if (!mine.equals(state)) {
                 // Not stored (a fence's connections): only the stored states are compared.
                 continue;
             }
-            net.minecraft.block.state.IBlockState theirs = owner.getDefaultState();
-            for (Map.Entry<net.minecraft.block.properties.IProperty<?>, Comparable<?>> e : state.getProperties().entrySet()) {
-                theirs = com.exiledradio.backportcore.util.BlockStates.withOrSame(theirs, e.getKey().getName(), name(e.getKey(), e.getValue()));
+            IBlockState theirs = owner.getDefaultState();
+            for (Map.Entry<IProperty<?>, Comparable<?>> e : state.getProperties().entrySet()) {
+                theirs = BlockStates.withOrSame(theirs, e.getKey().getName(), name(e.getKey(), e.getValue()));
             }
             states++;
             int a = copy.getMetaFromState(state);
@@ -474,7 +490,7 @@ public final class SuppliedBlocks {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static String name(net.minecraft.block.properties.IProperty p, Comparable v) {
+    private static String name(IProperty p, Comparable v) {
         return p.getName(v);
     }
 
@@ -588,7 +604,7 @@ public final class SuppliedBlocks {
      *         names it before its first chunk ({@link com.exiledradio.backportcore.datapack.WorldPackSync})
      */
     private static boolean serverWorlds(ResourceLocation id) {
-        return net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide().isClient() && BackportCore.MOD_ID.equals(id.getNamespace())
+        return FMLCommonHandler.instance().getEffectiveSide().isClient() && BackportCore.MOD_ID.equals(id.getNamespace())
                 && (SuppliedTable.rows().containsKey(id.getPath()) || id.getPath().endsWith("_double_slab"));
     }
 
@@ -598,7 +614,7 @@ public final class SuppliedBlocks {
         String ns = missing.getNamespace();
         String path = missing.getPath();
         for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
-            if (row.owner == null || com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name)) {
+            if (row.owner == null || SharedBlocks.registers(row.name)) {
                 continue;
             }
             boolean slab = "slab".equals(row.shape);
@@ -622,7 +638,6 @@ public final class SuppliedBlocks {
     }
 
     private static void log(ResourceLocation from, ResourceLocation to) {
-        remapped++;
         BackportCore.LOGGER.info("Supplied blocks: {} is now {}.", from, to);
     }
 }

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.selftest;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.asm.ExtendedFluidStatesTransformer;
+import com.exiledradio.backportcore.map.MapIcons;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.block.material.Material;
@@ -12,9 +13,11 @@ import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraft.launchwrapper.Launch;
+import net.minecraft.tileentity.BannerPattern;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldEntitySpawner;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.storage.MapDecoration;
 import net.minecraftforge.common.util.EnumHelper;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -43,7 +46,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * transformer chain by hand here (every transformer except Forge's side check, which would refuse them);
  * the result is checked for the hook calls and for a consistent stack in every method.
  */
-final class PatchTests {
+public final class PatchTests {
 
     private static final String SRG_JAR = System.getProperty("user.home")
             + "/.gradle/caches/minecraft/net/minecraftforge/forge/1.12.2-14.23.5.2847/stable/39/forge-1.12.2-14.23.5.2847-srgBin.jar";
@@ -141,6 +144,9 @@ final class PatchTests {
             {"net.minecraft.world.gen.structure.template.TemplateManager", "P98", new String[] {"beforeWriteTemplate", "afterWriteTemplate*5"}},
             // launchIntegratedServer's one Thread.sleep(200L) between loading-screen frames.
             {"net.minecraft.client.Minecraft", "P100", new String[] {"worldLoadWait"}},
+            // P472 only takes "final" off a field.
+            {"net.minecraft.tileentity.BannerPattern", "P472", new String[] {}},
+            {"net.minecraft.world.storage.MapDecoration$Type", "P472", new String[] {}},
             {"net.minecraft.entity.projectile.EntityArrow", "P99", new String[] {"arrowTraceStart", "arrowTraceEnd", "arrowStuckBox"}},
             // Every return of getNamedIdFrom (four in 1.12.2's) goes through the alias lookup.
             {"net.minecraft.item.ItemMonsterPlacer", "P101", new String[] {"eggId*4"}},
@@ -195,6 +201,30 @@ final class PatchTests {
             check("the same list comes back the second time (Forge's modSpawnableLists)", list != null && list == plains.getSpawnableList(late), "");
             check("vanilla types still get their own lists", plains.getSpawnableList(EnumCreatureType.CREATURE) == plains.getSpawnableList(EnumCreatureType.CREATURE)
                     && !plains.getSpawnableList(EnumCreatureType.CREATURE).isEmpty(), "");
+        });
+        then(1, "P472: constants added after values() is compiled", world -> {
+            // Far more calls than Java needs to compile values(), and a pause for the compiler's own thread to finish.
+            int patterns = 0;
+            int markers = 0;
+            for (int round = 0; round < 20; round++) {
+                for (int i = 0; i < 20000; i++) {
+                    patterns = countPatterns();
+                    markers = countMarkers();
+                }
+                try {
+                    Thread.sleep(10);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            BannerPattern pattern = EnumHelper.addEnum(BannerPattern.class, "BACKPORT_SELFTEST_LATE", new Class<?>[] {String.class, String.class},
+                    "selftest_late", "bcst_late");
+            check("P472 applied when BannerPattern loaded", "applied".equals(Asm.state("P472")), Asm.state("P472"));
+            check("P472: a banner pattern added late is in values()", pattern != null && countPatterns() == patterns + 1
+                    && BannerPattern.values()[patterns] == pattern, patterns + " -> " + countPatterns());
+            MapDecoration.Type marker = MapIcons.get("selftest_late", MapIcons.LIGHT_GRAY);
+            check("P472: a map marker added late is in values()", countMarkers() == markers + 1
+                    && MapDecoration.Type.values()[markers] == marker, markers + " -> " + countMarkers());
         });
         then(1, "P37: no ground spawn in a block that holds water", world -> {
             check("P37 applied when WorldEntitySpawner loaded", "applied".equals(Asm.state("P37")), Asm.state("P37"));
@@ -486,6 +516,23 @@ final class PatchTests {
         });
     }
 
+    /** Counts one by one, as the game's own searches do, so that Java compiles {@code values()} into this method. */
+    private static int countPatterns() {
+        int count = 0;
+        for (BannerPattern ignored : BannerPattern.values()) {
+            count++;
+        }
+        return count;
+    }
+
+    private static int countMarkers() {
+        int count = 0;
+        for (MapDecoration.Type ignored : MapDecoration.Type.values()) {
+            count++;
+        }
+        return count;
+    }
+
     private static void unopened(String what, java.io.File file) throws Exception {
         final paulscode.sound.ICodec codec = (paulscode.sound.ICodec) Class.forName("paulscode.sound.codecs.CodecJOrbis").newInstance();
         final java.net.URL url = file.toURI().toURL();
@@ -557,23 +604,26 @@ final class PatchTests {
             case "P7": cls = "DebugKeysTransformer"; break;
             case "P8": cls = "BiomeSearchTransformer"; break;
             case "P9": cls = "VillageBiomeTransformer"; break;
-            case "P10": case "P11": cls = "LayerRulesTransformer"; break;
-            case "P12": case "P13": case "P14": case "P15": case "P16": case "P61": case "P62": cls = "ScreenPatchesTransformer"; break;
+            case "P10": case "P11": cls = "BiomeNeighborsTransformer"; break;
+            case "P12": case "P58": case "P61": case "P62": cls = "WidgetLooksTransformer"; break;
+            case "P13": case "P14": cls = "ChatTransformer"; break;
+            case "P15": case "P16": cls = "SkyColorTransformer"; break;
             case "P17": cls = "ChunkRebuildsTransformer"; break;
             case "P18": cls = "CameraTerrainTransformer"; break;
-            case "P31": case "P32": cls = "MenuBackgroundTransformer"; break;
+            case "P31": cls = "MenuBackgroundTransformer"; break;
+            case "P32": cls = "NarratorHotkeyTransformer"; break;
             case "P33": cls = "EyeHeightTransformer"; break;
             case "P34": cls = "MapIconTransformer"; break;
             case "P35": cls = "PaneTorchTransformer"; break;
             case "P36": cls = "SpawnListSwitchTransformer"; break;
             case "P37": cls = "GroundSpawnTransformer"; break;
-            case "P38": case "P39": case "P40": cls = "TickTransformer"; break;
+            case "P38": case "P39": case "P40": cls = "TickCommandTransformer"; break;
             case "P41": cls = "JukeboxSignalTransformer"; break;
             case "P42": cls = "FullscreenTransformer"; break;
             case "P44": cls = "BiomeColorTransformer"; break;
             case "P68": cls = "BiomeBlendTransformer"; break;
             case "P43": cls = "MapFacingTransformer"; break;
-            case "P46": cls = "SimulationTransformer"; break;
+            case "P46": cls = "SimulationDistanceTransformer"; break;
             case "P47": cls = "CreativeTabsTransformer"; break;
             case "P50": cls = "NotificationTimeTransformer"; break;
             case "P51": cls = "QuitShortcutsTransformer"; break;
@@ -581,10 +631,14 @@ final class PatchTests {
             case "P273": cls = "UnopenedSoundTransformer"; break;
             case "P274": cls = "JourneyMapMarkersTransformer"; break;
             case "P275": cls = "JourneyMapFacesTransformer"; break;
-            case "P57": case "P58": case "P59": case "P60": cls = "ScreenPatchesTransformer"; break;
+            case "P57": cls = "InventoryEffectsTransformer"; break;
+            case "P59": cls = "SubtitleBoxTransformer"; break;
+            case "P60": cls = "ProfilerPieTransformer"; break;
             case "P65": cls = "LightmapTransformer"; break;
             case "P66": case "P94": cls = "RecipeToastTransformer"; break;
-            case "P73": case "P74": case "P75": case "P76": cls = "LookVersionsTransformer"; break;
+            case "P73": cls = "DamageTiltTransformer"; break;
+            case "P74": case "P75": cls = "GlintTransformer"; break;
+            case "P76": cls = "PickBlockTransformer"; break;
             case "P78": cls = "InventoryPreviewTransformer"; break;
             case "P79": cls = "ElytraLookUpTransformer"; break;
             case "P80": case "P81": case "P82": case "P83": cls = "GameEventSourcesTransformer"; break;
@@ -601,6 +655,7 @@ final class PatchTests {
             case "P120": case "P120-holder": case "P120-slots": case "P120-anim": cls = "AtlasPaddingTransformer"; break;
             case "P121": cls = "SubscriberOrderTransformer"; break;
             case "P122": cls = "ItemBlockTransformer"; break;
+            case "P472": cls = "EnumValuesTransformer"; break;
             case "P165": cls = "ScoreDrawTransformer"; break;
             case "P166": cls = "ModernStatsTransformer"; break;
             case "P170": cls = "NativeTriggersTransformer"; break;
