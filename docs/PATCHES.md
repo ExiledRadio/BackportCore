@@ -222,6 +222,7 @@ one. It changes no class of the game.
 | [P482](#p482-liquids-and-clone) | Liquids and /clone | CommandClone.execute |
 | [P483](#p483-faces-of-a-kept-fluid) | Faces of a kept fluid | BlockFluidBase.shouldSideBeRendered |
 | [P484](#p484-the-fluid-that-ticks) | The fluid that ticks | BlockFluidClassic.updateTick, BlockFluidFinite.updateTick |
+| [P485](#p485-walls-of-116s-shape) | Walls of 1.16's shape | BlockWall: getActualState, getBoundingBox, getExtendedState |
 | [PA1](#pa1-scale-the-box) | Scale: the box | Entity.setSize |
 | [PA2](#pa2-scale-eye-height) | Scale: eye height | getEyeHeight in Entity and every subclass |
 | [PA3](#pa3-gravity) | Gravity | EntityLivingBase.travel |
@@ -708,6 +709,14 @@ one. It changes no class of the game.
 * **Where:** BlockFluidClassic.updateTick, BlockFluidFinite.updateTick
 * **What and why:** P118 for other mods' fluids: marks where the fluid is, so that it runs through open sides only.
 * **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/WaterHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/WaterHooks.java)
+
+## Walls
+
+### P485: Walls of 1.16's shape
+
+* **Where:** BlockWall: getActualState, getBoundingBox, getExtendedState
+* **What and why:** 1.12.2 leaves a gap of two pixels under a second row of wall and puts a post under every block. With a backport of 1.16 or later, 1.12.2's walls and mods' walls built on them follow 1.16's rule. The tall side is told to the model alone, so states, saves and resource packs stay as they are.
+* **Transformer:** [`asm/WallShapeTransformer`](../src/main/java/com/exiledradio/backportcore/asm/WallShapeTransformer.java). **Hooks:** [`block/WallRules`](../src/main/java/com/exiledradio/backportcore/block/WallRules.java), [`block/client/WallModels`](../src/main/java/com/exiledradio/backportcore/block/client/WallModels.java)
 
 ## Light
 

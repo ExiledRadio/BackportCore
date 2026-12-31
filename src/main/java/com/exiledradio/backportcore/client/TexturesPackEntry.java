@@ -203,6 +203,29 @@ public final class TexturesPackEntry extends ResourcePackListEntry {
         }
     }
 
+    /** 1.12.2's textures are today's Programmer Art, so the Default row shows that pack's icon (with a backport of 1.14 or later). */
+    private static final class ClassicPack extends ResourcePackListEntryDefault {
+
+        private static final ResourceLocation CLASSIC = new ResourceLocation(BackportCore.MOD_ID, "textures/gui/programmer_art.png");
+
+        ClassicPack(GuiScreenResourcePacks screen) {
+            super(screen);
+        }
+
+        @Override
+        protected void bindResourcePackIcon() {
+            this.mc.getTextureManager().bindTexture(CLASSIC);
+        }
+    }
+
+    private static void markClassic(GuiScreenResourcePacks screen, List<ResourcePackListEntry> selected) {
+        for (int i = 0; i < selected.size(); i++) {
+            if (selected.get(i).getClass() == ResourcePackListEntryDefault.class) {
+                selected.set(i, new ClassicPack(screen));
+            }
+        }
+    }
+
     private static void unmark(GuiScreenResourcePacks screen, List<ResourcePackListEntry> list) {
         for (int i = 0; i < list.size(); i++) {
             ResourcePackListEntry e = list.get(i);
@@ -243,6 +266,9 @@ public final class TexturesPackEntry extends ResourcePackListEntry {
                 if (CoreConfig.textures.modernResourcePacks) {
                     unmark(screen, available);
                     unmark(screen, selected);
+                }
+                if (Presentation.installedNewest().isAtLeast("1.14")) {
+                    markClassic(screen, selected);
                 }
                 // A resize keeps vanilla's lists only after a change; otherwise they are new and the row goes in again.
                 available.remove(entry);

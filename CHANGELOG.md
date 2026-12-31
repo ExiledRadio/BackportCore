@@ -17,6 +17,9 @@
     `EntityPlayer.getEyeHeight`, so the box crouched and the camera did not. P18 knows Galacticraft's `getRenderPosY`.
 *   A player whose gravity another mod has turned keeps that mod's box and moves (`Poses.turned`, `Poses.turnedBox`): no crawling, short crouch,
     swimming or moving on inside blocks (P271).
+*   1.16's shape for 1.12.2's walls and mods' walls built on `BlockWall` (P485, `block.WallRules`, setting `rendering.modernWalls`): tall sides
+    under a covering block, no post on a straight run. `ModernWall` uses the same rule, and keeps no post under a straight `BlockWall`.
+*   The Default row of the Resource Packs screen has Programmer Art's icon with a backport of 1.14 or later.
 *   For mods: `Waterlogging.getLiquid`, `canHoldLiquid` and `setLiquid`, `Waterloggable.canHoldLiquid`, `WaterloggingEvent.getLiquid`.
 
 # 1.9.5

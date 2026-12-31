@@ -647,13 +647,16 @@ public final class CoreConfig {
                 "shows holes for up to a second; with OptiFine (HD U G5), its build queue is also put nearest the",
                 "camera first. Measured flying at 19 blocks a second with OptiFine: no holes within 2 chunks (81% of",
                 "frames had one before), at about 15-20% fewer frames per second while flying. Off: 1.12.2's and",
-                "OptiFine's order. Only with OptiFine HD U G5; without OptiFine it does nothing (measured: it did not",
-                "help there).",
-                "",
+                "OptiFine's order. Without OptiFine it does nothing.",
                 "Client only; a server ignores it. Takes effect at once."
         })
         @Setting.Client
         public boolean fillNearbyFirst = true;
+
+        @Config.Comment({"Cobblestone walls and mods' walls join as from 1.16: no gap under a second row, no post in the middle of a straight",
+                "wall with a block on it. Looks only. Only with a backport of 1.16 or later. Client only."})
+        @Setting.Client
+        public boolean modernWalls = true;
     }
 
     public static final class PresentationSettings {

@@ -18,6 +18,7 @@ import com.exiledradio.backportcore.boat.client.BoatLeashRender;
 import com.exiledradio.backportcore.boat.client.ChestBoatKey;
 import com.exiledradio.backportcore.boat.client.RenderWoodBoat;
 import com.exiledradio.backportcore.client.ModernTextures;
+import com.exiledradio.backportcore.block.client.WallModels;
 import com.exiledradio.backportcore.client.SpawnEggModels;
 import com.exiledradio.backportcore.client.modernpacks.ModernModels;
 import com.exiledradio.backportcore.client.modernpacks.ModernNamesPack;
@@ -479,6 +480,7 @@ public final class BackportCore {
         LightEngineClient.init();
         ArmorTrimsClient.init();
         SpawnEggModels.init();
+        WallModels.init();
         ClientTicks.init();
         ClientSwings.init();
         PostEffectsClient.init();

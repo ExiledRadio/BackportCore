@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.block.ModernWall;
+import com.exiledradio.backportcore.block.WallRules;
 import com.exiledradio.backportcore.copper.Oxidation;
 import com.exiledradio.backportcore.ownership.BlockOwnership;
 import com.exiledradio.backportcore.ownership.CopyRemapping;
@@ -9,6 +10,7 @@ import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.selftest.SelfTestMod;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockWall;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
@@ -156,6 +158,38 @@ public final class OwnershipTests {
             world.setBlockState(p.east(), Blocks.COBBLESTONE_WALL.getDefaultState());
             check("wall: joins 1.12.2's walls", wall.getActualState(wall.getDefaultState(), world, p).getValue(ModernWall.EAST) != ModernWall.Side.NONE);
             check("wall: metadata is always 0", wall.getMetaFromState(tall) == 0);
+            world.setBlockState(p.east(), Blocks.AIR.getDefaultState());
+            WallRules.setForTests(true);
+            for (IBlockState kind : new IBlockState[] {wall.getDefaultState(), Blocks.COBBLESTONE_WALL.getDefaultState()}) {
+                for (int y = 0; y < 2; y++) {
+                    for (int z = -1; z <= 1; z++) {
+                        world.setBlockState(p.add(0, y, z), kind);
+                    }
+                }
+                String name = "walls: two rows of " + kind.getBlock().getRegistryName();
+                IBlockState low = kind.getActualState(world, p);
+                boolean modern = kind.getBlock() == wall;
+                check(name + ": the post under a straight run is gone", !low.getValue(modern ? ModernWall.UP : BlockWall.UP), low);
+                check(name + ": the lower outline reaches the upper row", kind.getBoundingBox(world, p).maxY == 1.0D);
+                check(name + ": the upper row stays low", kind.getBoundingBox(world, p.up()).maxY == 14 / 16.0D);
+                if (!modern) {
+                    check(name + ": both lower sides are tall", WallRules.tall(low, world, p) == 5, WallRules.tall(low, world, p));
+                    world.setBlockState(p.up(), Blocks.TORCH.getDefaultState());
+                    check(name + ": a torch keeps the post and low sides", kind.getActualState(world, p).getValue(BlockWall.UP)
+                            && WallRules.tall(kind.getActualState(world, p), world, p) == 0);
+                    world.setBlockState(p.up(), Blocks.WOODEN_PRESSURE_PLATE.getDefaultState());
+                    check(name + ": a pressure plate keeps the post", kind.getActualState(world, p).getValue(BlockWall.UP));
+                    world.setBlockState(p.up(), kind);
+                    WallRules.setForTests(false);
+                    check(name + ": below 1.16 it is 1.12.2's wall", kind.getActualState(world, p).getValue(BlockWall.UP)
+                            && kind.getBoundingBox(world, p).maxY == 14 / 16.0D);
+                }
+            }
+            WallRules.setForTests(null);
+            for (int z = -1; z <= 1; z++) {
+                world.setBlockState(p.add(0, 1, z), Blocks.AIR.getDefaultState());
+                world.setBlockState(p.add(0, 0, z), wall.getDefaultState());
+            }
             // 26.4-pre-2's #wall_side_shape_override: under honey a wall reads its outline from 26.4, its collision before.
             world.setBlockState(p.east(), Blocks.AIR.getDefaultState());
             world.setBlockState(p.up(), honey.getDefaultState());

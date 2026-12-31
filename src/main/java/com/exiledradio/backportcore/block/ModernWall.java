@@ -35,10 +35,10 @@ import java.util.List;
  *   <li>A side is tall when the block above has a solid bottom or is a wall connected the same way. Under a honey
  *       block (26.4's {@code #wall_side_shape_override}) its shape decides: its collision before 26.4 (low sides,
  *       the post kept), its outline from 26.4 (tall sides, no post on a straight run).</li>
- *   <li>The post is dropped only on a straight run with matching sides and nothing above that needs it
- *       (a wall post, a torch, a lantern, a sign or a banner).</li>
+ *   <li>The post is dropped only where the wall runs straight on, with nothing above that needs it (a wall post, a
+ *       torch, a lantern, a sign or a banner).</li>
  * </ul>
- * Vanilla's {@link BlockWall} has a fixed cobblestone variant, so this is its own block. It reports the
+ * {@link WallRules} has the rule. Vanilla's {@link BlockWall} has a fixed cobblestone variant, so this is its own block. It reports the
  * same face shapes, so 1.12's cobblestone walls connect to ours as well. Everything is worked out in
  * {@link #getActualState}; metadata is always 0.
  *
@@ -170,56 +170,30 @@ public class ModernWall extends Block implements Waterloggable {
      * 26.4) or its collision (before 26.4).
      */
     public IBlockState actualState(IBlockState state, IBlockAccess world, BlockPos pos, boolean outline) {
-        IBlockState above = world.getBlockState(pos.up());
-        boolean aboveSolid = above.getBlockFaceShape(world, pos.up(), EnumFacing.DOWN) == BlockFaceShape.SOLID;
-        boolean aboveWall = above.getBlock() instanceof ModernWall;
-        IBlockState aboveActual = aboveWall ? above.getActualState(world, pos.up()) : above;
-        // A block whose outline and collision differ (honey) is tested by its shape, as vanilla does.
-        boolean shaped = sideShapeOverride(above);
-        AxisAlignedBB aboveShape = !shaped ? null
-                : outline ? above.getBoundingBox(world, pos.up()) : above.getCollisionBoundingBox(world, pos.up());
-        Side[] sides = new Side[4];
+        WallRules.Above above = WallRules.above(world, pos.up(), outline);
+        int connected = 0;
+        int tall = 0;
         for (EnumFacing f : EnumFacing.HORIZONTALS) {
             Side s = Side.NONE;
             if (connects(world, pos, f)) {
-                boolean tall = shaped ? covers(aboveShape, sideTest(f))
-                        : aboveSolid || aboveWall && aboveActual.getValue(side(f)) != Side.NONE
-                        || above.getBlock() instanceof BlockWall;
-                s = tall ? Side.TALL : Side.LOW;
+                int bit = WallRules.bit(f);
+                boolean up = (above.covered & bit) != 0;
+                connected |= bit;
+                tall |= up ? bit : 0;
+                s = up ? Side.TALL : Side.LOW;
             }
-            sides[f.getHorizontalIndex()] = s;
             state = state.withProperty(side(f), s);
         }
-        Side south = sides[0], west = sides[1], north = sides[2], east = sides[3];
-        boolean straightNS = north != Side.NONE && north == south && east == Side.NONE && west == Side.NONE;
-        boolean straightEW = east != Side.NONE && east == west && north == Side.NONE && south == Side.NONE;
-        boolean post;
-        if (shaped) {
-            // Vanilla's shouldRaisePost: a straight tall run has no post; a low one keeps it under a covering block.
-            boolean highWall = straightNS && north == Side.TALL || straightEW && east == Side.TALL;
-            post = !(straightNS || straightEW)
-                    || !highWall && (needsPost(world, pos.up(), above, aboveActual) || covers(aboveShape, POST_TEST));
-        } else {
-            post = !(straightNS || straightEW) || needsPost(world, pos.up(), above, aboveActual);
-        }
-        return state.withProperty(UP, post);
+        return state.withProperty(UP, WallRules.post(connected, tall, above, needsPost(world, pos.up(), above.state, above.state)));
     }
 
-    /** The volumes vanilla tests a block above against: the post's center column and each side's half. */
-    private static final AxisAlignedBB POST_TEST = new AxisAlignedBB(7 / 16.0, 0, 7 / 16.0, 9 / 16.0, 1, 9 / 16.0);
-
-    private static AxisAlignedBB sideTest(EnumFacing f) {
-        double lo = 7 / 16.0, hi = 9 / 16.0, half = 9 / 16.0;
-        switch (f) {
-            case NORTH:
-                return new AxisAlignedBB(lo, 0, 0, hi, 1, half);
-            case SOUTH:
-                return new AxisAlignedBB(lo, 0, 1 - half, hi, 1, 1);
-            case WEST:
-                return new AxisAlignedBB(0, 0, lo, half, 1, hi);
-            default:
-                return new AxisAlignedBB(1 - half, 0, lo, 1, 1, hi);
+    /** @return the connected sides of a wall in its actual state, as {@link WallRules}'s bits */
+    static int sides(IBlockState actual) {
+        int sides = 0;
+        for (EnumFacing f : EnumFacing.HORIZONTALS) {
+            sides |= actual.getValue(side(f)) != Side.NONE ? WallRules.bit(f) : 0;
         }
+        return sides;
     }
 
     /**
@@ -243,27 +217,9 @@ public class ModernWall extends Block implements Waterloggable {
     /** The version whose walls take a tagged block's outline (26.4 Pre-Release 2's {@code wall_side_shape_override}). */
     public static final String SIDE_SHAPE_OVERRIDE_SINCE = "26.4";
 
-    /** @return true when {@code shape}'s bottom face (a box resting on y 0) covers {@code test} seen from below */
-    private static boolean covers(@Nullable AxisAlignedBB shape, AxisAlignedBB test) {
-        return shape != null && shape.minY <= 0 && shape.maxY > 0
-                && shape.minX <= test.minX && shape.maxX >= test.maxX && shape.minZ <= test.minZ && shape.maxZ >= test.maxZ;
-    }
-
-    /** @return true for what stands on a wall's post: another post, torches, lanterns, signs, banners, end rods */
+    /** @return true for what stands on a wall's post without covering it: torches, lanterns, signs, banners, end rods */
     protected boolean needsPost(IBlockAccess world, BlockPos abovePos, IBlockState above, IBlockState aboveActual) {
-        Block b = above.getBlock();
-        if (b instanceof ModernWall) {
-            return aboveActual.getValue(UP);
-        }
-        if (b instanceof BlockWall) {
-            return true;
-        }
-        if (b == Blocks.TORCH || b == Blocks.REDSTONE_TORCH || b == Blocks.UNLIT_REDSTONE_TORCH
-                || b == Blocks.STANDING_SIGN || b == Blocks.STANDING_BANNER || b == Blocks.END_ROD) {
-            return true;
-        }
-        String path = b.getRegistryName() == null ? "" : b.getRegistryName().getPath();
-        return path.endsWith("lantern") || path.endsWith("_torch") || path.equals("torch");
+        return WallRules.needsPost(above);
     }
 
     // ---------------------------------------------------------------------------------------------

@@ -110,6 +110,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             EyeHeightTransformer.class.getName(),
             MapIconTransformer.class.getName(),
             PaneTorchTransformer.class.getName(),
+            WallShapeTransformer.class.getName(),
 
             // Mob spawning
             SpawnListSwitchTransformer.class.getName(),

@@ -8,6 +8,8 @@
 *   Fixed: water in other mods' small blocks, such as Better End's crystals, was there but not drawn.
 *   Fixed: with Galacticraft installed, the camera did not go down when sneaking or crawling, and could look into the ceiling in a 1.5-block gap.
 *   Fixed: with mods that turn gravity, such as Star Miner, walking under a ceiling or on a wall made you crawl.
+*   **Walls join as in current Java.** Cobblestone walls and mods' walls, such as Village & Pillage's, had a gap under a second row and a post in the middle.
+*   In the resource pack list, Default has the Programmer Art icon.
 *   Structure blocks and `/clone` keep the water in blocks.
 *   A block that holds water does not catch fire.
 *   All of this is for Core's own waterlogging. With Fluidlogged API installed, that mod does it, as before.
