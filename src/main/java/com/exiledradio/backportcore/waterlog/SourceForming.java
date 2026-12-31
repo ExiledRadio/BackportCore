@@ -2,7 +2,6 @@ package com.exiledradio.backportcore.waterlog;
 
 import com.exiledradio.backportcore.BackportCore;
 
-import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -141,8 +140,8 @@ public final class SourceForming {
                 continue;
             }
             IBlockState there = world.getBlockState(next);
-            if (state.getBlockFaceShape(world, pos, side) == BlockFaceShape.SOLID
-                    || there.getBlockFaceShape(world, next, side.getOpposite()) == BlockFaceShape.SOLID) {
+            if (SolidFaces.closed(state, world, pos, side)
+                    || SolidFaces.closed(there, world, next, side.getOpposite())) {
                 continue;
             }
             sources++;

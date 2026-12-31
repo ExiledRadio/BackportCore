@@ -1,12 +1,12 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.waterlog.SolidFaces;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 
 import net.minecraft.block.BlockDynamicLiquid;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockTrapDoor;
-import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
@@ -223,7 +223,7 @@ public final class WaterTicks {
         if (holder.getBlock() instanceof BlockTrapDoor) {
             return side != trapdoorClosedFace(holder);
         }
-        return holder.getBlockFaceShape(world, pos, side) != BlockFaceShape.SOLID;
+        return !SolidFaces.closed(holder, world, pos, side);
     }
 
     /**
@@ -285,7 +285,7 @@ public final class WaterTicks {
                 }
                 BlockPos next = pos.offset(side);
                 IBlockState there = world.getBlockState(next);
-                if (there.getBlockFaceShape(world, next, side.getOpposite()) != BlockFaceShape.SOLID
+                if (!SolidFaces.closed(there, world, next, side.getOpposite())
                         && (Boolean) canFlowInto.invoke(water, world, next, there)) {
                     any = true;
                     break;
@@ -301,7 +301,7 @@ public final class WaterTicks {
                 }
                 BlockPos next = pos.offset(side);
                 IBlockState there = world.getBlockState(next);
-                if (there.getBlockFaceShape(world, next, side.getOpposite()) == BlockFaceShape.SOLID) {
+                if (SolidFaces.closed(there, world, next, side.getOpposite())) {
                     continue;
                 }
                 tryFlowInto.invoke(water, world, next, there, 1);

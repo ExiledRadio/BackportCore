@@ -3,11 +3,13 @@ package com.exiledradio.backportcore.selftest.waterlog;
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.selftest.TestBlocks;
+import com.exiledradio.backportcore.waterlog.SolidFaces;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
 import com.exiledradio.backportcore.waterlog.builtin.WaterTicks;
 import com.exiledradio.backportcore.waterlog.builtin.WaterStore;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.material.Material;
@@ -25,6 +27,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.common.MinecraftForge;
@@ -109,8 +112,41 @@ public final class BuiltinWaterTests {
         return false;
     }
 
+    /** Another mod's small block that says nothing of its faces: 1.12.2 then calls all of them solid. */
+    private static final class Crystal extends Block {
+
+        Crystal() {
+            super(Material.ROCK);
+        }
+
+        @Override
+        public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+            return new AxisAlignedBB(0.125, 0, 0.125, 0.875, 0.5, 0.875);
+        }
+
+        @Override
+        public boolean isOpaqueCube(IBlockState state) {
+            return false;
+        }
+    }
+
+    /** Which faces close a block to its water: its box has a say, not only what 1.12.2 answers for every block. */
+    private static void faces(WorldServer world) {
+        IBlockState crystal = new Crystal().getDefaultState();
+        boolean open = true;
+        for (EnumFacing side : EnumFacing.VALUES) {
+            open &= !SolidFaces.closed(crystal, world, BlockPos.ORIGIN, side);
+        }
+        check("builtin: a small block of another mod closes no side to water", open);
+        IBlockState slab = Blocks.STONE_SLAB.getDefaultState();
+        check("builtin: a lower slab closes its bottom only", SolidFaces.closed(slab, world, BlockPos.ORIGIN, EnumFacing.DOWN)
+                && !SolidFaces.closed(slab, world, BlockPos.ORIGIN, EnumFacing.UP) && !SolidFaces.closed(slab, world, BlockPos.ORIGIN, EnumFacing.NORTH));
+        check("builtin: stone closes every side", SolidFaces.closed(Blocks.STONE.getDefaultState(), world, BlockPos.ORIGIN, EnumFacing.UP));
+    }
+
     public static void schedule() {
         then(1, "builtin water setup", world -> {
+            faces(world);
             BlockPos spawn = world.getSpawnPoint();
             base = new BlockPos(spawn.getX() + 64, 200, spawn.getZ());
             check("builtin: no Fluidlogged API", !Loader.isModLoaded(Waterlogging.FLUIDLOGGED_API));

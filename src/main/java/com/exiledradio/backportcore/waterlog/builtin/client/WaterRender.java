@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.waterlog.builtin.client;
 
+import com.exiledradio.backportcore.waterlog.SolidFaces;
 import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
 import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
 import com.exiledradio.backportcore.waterlog.builtin.Holders;
@@ -9,7 +10,6 @@ import com.exiledradio.backportcore.waterlog.builtin.WaterNetwork;
 import com.exiledradio.backportcore.waterlog.builtin.WaterStore;
 
 import net.minecraft.block.BlockLeaves;
-import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -233,7 +233,7 @@ public final class WaterRender {
                 || there.getBlock() instanceof BlockLeaves) {
             return false;
         }
-        return there.getBlockFaceShape(world, next, side.getOpposite()) == BlockFaceShape.SOLID;
+        return SolidFaces.closed(there, world, next, side.getOpposite());
     }
 
     /**
@@ -243,10 +243,16 @@ public final class WaterRender {
      * (the water's sides sit just inside the block's).
      */
     static boolean occludesOwnWater(IBlockState here, IBlockAccess world, BlockPos pos, EnumFacing side) {
-        if (here.getBlock() instanceof BlockLeaves) {
+        if (here.getBlock() instanceof BlockLeaves || seeThroughCube(here, world, pos)) {
             return false;
         }
-        return here.getBlockFaceShape(world, pos, side) == BlockFaceShape.SOLID;
+        return SolidFaces.closed(here, world, pos, side);
+    }
+
+    /** @return whether the block fills its whole space and is drawn with holes or see-through: its water shows, as in 26.3 */
+    private static boolean seeThroughCube(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return !state.isOpaqueCube() && state.getBlock().getRenderLayer() != BlockRenderLayer.SOLID
+                && state.getBoundingBox(world, pos).getAverageEdgeLength() >= 1;
     }
 
     /**

@@ -8,6 +8,8 @@
     (`builtin.LiquidRules`, docs/WATERLOGGING.md).
 *   Other mods' blocks hold water and, where allowed, other liquids: 138 mods, from the public domain lists of Fluidlogged API's community
     (`tools/liquidblocks`, setting `waterlogging.otherModsBlocks`).
+*   Water kept in other mods' small blocks is drawn, and runs out of their sides: 1.12.2 calls every face solid for a block that does not say what
+    its faces are (`waterlog.SolidFaces`).
 *   Settings `bucketUse`, `lavaBurnsBlocks` and `mixThroughClosedSides`.
 *   A block that holds water does not catch fire (P478). Structure blocks and `/clone` keep the water in blocks (P481, P482).
 *   `/backportcore water set x y z lava`, `/backportcore water rules`; `import` moves the fluids, `canFluidFlow` and the blacklist too.
