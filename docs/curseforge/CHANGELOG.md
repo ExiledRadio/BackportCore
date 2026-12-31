@@ -5,6 +5,7 @@
 *   **You choose which blocks hold what.** A small file in a data pack says which block holds which liquid, in which state, and which sides are open. [See the guide](https://github.com/ExiledRadio/BackportCore/blob/main/docs/WATERLOGGING.md) and the [example](https://github.com/ExiledRadio/BackportCore/tree/main/docs/examples/liquids-in-blocks).
 *   **Other mods' blocks hold water**: pipes, machines, lamps, slabs and more of 138 mods, from the public lists of Fluidlogged API's community. Turn it off with Other Mods' Blocks.
 *   Moving from Fluidlogged API: `/backportcore water import` now also brings its fluids, open sides and blacklist.
+*   Fixed: water in other mods' small blocks, such as Better End's crystals, was there but not drawn.
 *   Structure blocks and `/clone` keep the water in blocks.
 *   A block that holds water does not catch fire.
 *   All of this is for Core's own waterlogging. With Fluidlogged API installed, that mod does it, as before.
