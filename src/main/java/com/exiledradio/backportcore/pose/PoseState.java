@@ -8,6 +8,8 @@ final class PoseState {
     boolean resized;
     /** The player holds (or has toggled on) Core's Crawl key (1.8.0): they crawl where crawling is on, see {@link Poses#crawlKey}. */
     boolean crawlKey;
+    /** Another mod has turned the player's gravity ({@link Poses#turned}): Core leaves them alone. */
+    boolean turned;
 
     /** 1.14's swim animation, client side: rises by 0.09 a tick in the swimming pose, falls by 0.09 out of it. */
     float swim;

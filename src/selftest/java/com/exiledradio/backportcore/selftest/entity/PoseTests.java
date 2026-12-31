@@ -20,11 +20,14 @@ import net.minecraft.network.EnumPacketDirection;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.server.management.PlayerInteractionManager;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameType;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.Collections;
 import java.util.Set;
@@ -94,17 +97,37 @@ public final class PoseTests {
     }
 
     public static EntityPlayerMP player(WorldServer world, String name) {
-        EntityPlayerMP player = new EntityPlayerMP(world.getMinecraftServer(), world,
+        return ready(new EntityPlayerMP(world.getMinecraftServer(), world,
                 new GameProfile(UUID.nameUUIDFromBytes(("coreselftest:" + name).getBytes()), "Pose" + name),
-                new PlayerInteractionManager(world));
+                new PlayerInteractionManager(world)));
+    }
+
+    private static EntityPlayerMP ready(EntityPlayerMP player) {
         // A channel that keeps what it is sent: entering water grants an advancement, whose recipe packet
         // needs one.
         NetworkManager manager = new NetworkManager(EnumPacketDirection.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(manager);
-        player.connection = new NetHandlerPlayServer(world.getMinecraftServer(), manager, player);
+        player.connection = new NetHandlerPlayServer(player.server, manager, player);
         player.interactionManager.setGameType(GameType.SURVIVAL);
         ObfuscationReflectionHelper.setPrivateValue(EntityPlayerMP.class, player, 0, "field_147101_bU");
         return player;
+    }
+
+    private static void endOfTick(EntityPlayer player) {
+        MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+    }
+
+    /** A mod's player as Galacticraft's: its eye height never asks {@code EntityPlayer}'s. */
+    private static final class OwnEyes extends EntityPlayerMP {
+
+        OwnEyes(WorldServer world, String name) {
+            super(world.getMinecraftServer(), world, new GameProfile(UUID.randomUUID(), name), new PlayerInteractionManager(world));
+        }
+
+        @Override
+        public float getEyeHeight() {
+            return this.isSneaking() ? this.eyeHeight - 0.08F : this.eyeHeight;
+        }
     }
 
     private static void fill(World world, BlockPos from, BlockPos to, net.minecraft.block.state.IBlockState state) {
@@ -292,6 +315,68 @@ public final class PoseTests {
             fill(world, base.add(3, 1, -2), base.add(14, 1, 2), Blocks.AIR.getDefaultState());
             crouchOn = false;
             p.onUpdateEntity();
+        });
+
+        then(1, "a mod's player class with an eye height of its own", world -> {
+            rulesOn = true;
+            crawlOn = true;
+            crouchOn = true;
+            fill(world, base.add(-2, 0, -2), base.add(14, 4, 2), Blocks.AIR.getDefaultState());
+            EntityPlayerMP p = ready(new OwnEyes((WorldServer) world, "owneyes"));
+            p.setLocationAndAngles(base.getX() + 0.5D, base.getY(), base.getZ() + 0.5D, 0.0F, 0.0F);
+            p.onUpdateEntity();
+            check("own eye height, standing: 1.62", sized(p, 0.6F, 1.8F, 1.62F), size(p));
+            p.setSneaking(true);
+            p.onUpdateEntity();
+            check("own eye height, sneaking: 1.5 tall, eyes 1.27", sized(p, 0.6F, 1.5F, 1.27F), size(p));
+            fill(world, base.add(-2, 2, -2), base.add(14, 2, 2), Blocks.STONE.getDefaultState());
+            fill(world, base.add(-2, 1, -2), base.add(14, 1, 2), Blocks.STONE_SLAB.getDefaultState()
+                    .withProperty(net.minecraft.block.BlockSlab.HALF, net.minecraft.block.BlockSlab.EnumBlockHalf.TOP));
+            p.setSneaking(false);
+            p.onUpdateEntity();
+            check("own eye height, held crouched with the key up: eyes 1.27", sized(p, 0.6F, 1.5F, 1.27F), size(p));
+            fill(world, base.add(-2, 1, -2), base.add(14, 2, 2), Blocks.AIR.getDefaultState());
+            SWIMMERS.add(p);
+            p.onUpdateEntity();
+            check("own eye height, swimming: eyes 0.4", sized(p, 0.6F, 0.6F, 0.4F), size(p));
+            SWIMMERS.remove(p);
+            p.onUpdateEntity();
+            check("own eye height, standing again: 1.62", sized(p, 0.6F, 1.8F, 1.62F), size(p));
+        });
+
+        then(1, "gravity turned by another mod", world -> {
+            // Hanging under a stone ceiling: the feet, and so the position, are at the top of the box.
+            fill(world, base.add(-2, 5, -2), base.add(14, 6, 2), Blocks.STONE.getDefaultState());
+            EntityPlayerMP p = player(world, "turned");
+            p.setLocationAndAngles(base.getX() + 0.5D, base.getY(), base.getZ() + 0.5D, 0.0F, 0.0F);
+            p.onUpdateEntity();
+            double x = base.getX() + 0.5D;
+            double z = base.getZ() + 0.5D;
+            double top = base.getY() + 5.0D;
+            p.posY = top;
+            p.setEntityBoundingBox(new AxisAlignedBB(x - 0.3D, top - 1.8D, z - 0.3D, x + 0.3D, top, z + 0.3D));
+            p.setSneaking(true);
+            endOfTick(p);
+            check("under a ceiling: no crawl, no crouch, the box left alone", Poses.turned(p) && Poses.get(p) == Pose.STANDING
+                    && p.height == 1.8F && !Poses.shortCrouch(p) && p.getEntityBoundingBox().maxY == top, size(p) + " " + p.getEntityBoundingBox());
+            // On a wall: the box lies on its side.
+            p.posY = base.getY() + 2.0D;
+            p.setEntityBoundingBox(new AxisAlignedBB(x, p.posY, z - 0.3D, x + 1.8D, p.posY + 0.6D, z + 0.3D));
+            endOfTick(p);
+            check("on a wall: left alone too", Poses.turned(p) && Poses.get(p) == Pose.STANDING, size(p));
+            p.setSneaking(false);
+            p.setPosition(x, base.getY(), z);
+            SWIMMERS.add(p);
+            endOfTick(p);
+            check("upright again: poses again", !Poses.turned(p) && sized(p, 0.6F, 0.6F, 0.4F), size(p));
+            p.posY = top;
+            p.setEntityBoundingBox(new AxisAlignedBB(x - 0.3D, top - 0.6D, z - 0.3D, x + 0.3D, top, z + 0.3D));
+            endOfTick(p);
+            check("gravity turned mid-swim: the pose ends, eyes at vanilla's base", Poses.get(p) == Pose.STANDING
+                    && p.eyeHeight == p.getDefaultEyeHeight(), size(p) + " " + p.eyeHeight);
+            SWIMMERS.remove(p);
+            fill(world, base.add(-2, 5, -2), base.add(14, 6, 2), Blocks.AIR.getDefaultState());
+            crouchOn = false;
         });
 
         then(1, "pose packet", world -> {

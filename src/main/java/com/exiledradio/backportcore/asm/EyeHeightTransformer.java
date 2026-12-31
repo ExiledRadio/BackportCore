@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -10,7 +11,10 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Patch P33 (docs/PATCHES.md): 1.14's crouching eyes. 1.12.2's {@code EntityPlayer.getEyeHeight} lowers the eyes
@@ -22,6 +26,10 @@ import java.util.List;
  * unless a backport has turned on the short crouch ({@code PoseRules.shortCrouch}) and the player is in its 1.5
  * box. {@code this} is read only at the start: Mojang's shipped class marks it unusable at the return (its frame
  * there is {@code [top, float]}).
+ *
+ * <p>A mod's own player class with a {@code getEyeHeight} of its own gets the same ({@link #modPlayer}): Galacticraft
+ * plays as its {@code GCEntityClientPlayerMP}, whose method never asks {@code EntityPlayer}'s, so the box crouched and the
+ * camera did not.
  */
 public final class EyeHeightTransformer implements IClassTransformer {
 
@@ -40,6 +48,31 @@ public final class EyeHeightTransformer implements IClassTransformer {
             Asm.skipped(PATCH, WHAT, "getEyeHeight()F not found");
             return basicClass;
         }
+        if (!hook(eyes)) {
+            Asm.skipped(PATCH, WHAT, "unexpected shape (no FRETURN)");
+            return basicClass;
+        }
+        Asm.applied(PATCH, WHAT);
+        return Asm.write(node);
+    }
+
+    /** The game's classes a mod's player extends. */
+    private static final Set<String> PLAYERS = new HashSet<String>(Arrays.asList("net/minecraft/entity/player/EntityPlayer",
+            "net/minecraft/entity/player/EntityPlayerMP", "net/minecraft/client/entity/AbstractClientPlayer",
+            "net/minecraft/client/entity/EntityPlayerSP", "net/minecraft/client/entity/EntityOtherPlayerMP"));
+
+    /** The same on a mod's player class; called by {@link AttributesTransformer} for each class with an eye height. */
+    static byte[] modPlayer(byte[] bytes) {
+        if (!PLAYERS.contains(new ClassReader(bytes).getSuperName())) {
+            return bytes;
+        }
+        ClassNode node = Asm.read(bytes);
+        MethodNode eyes = Asm.method(node, "getEyeHeight", "func_70047_e", "()F");
+        return eyes != null && hook(eyes) ? Asm.write(node) : bytes;
+    }
+
+    /** @return false if the method returns nothing, unchanged */
+    private static boolean hook(MethodNode eyes) {
         List<AbstractInsnNode> returns = new ArrayList<AbstractInsnNode>();
         for (AbstractInsnNode insn : eyes.instructions.toArray()) {
             if (insn.getOpcode() == Opcodes.FRETURN) {
@@ -47,8 +80,7 @@ public final class EyeHeightTransformer implements IClassTransformer {
             }
         }
         if (returns.isEmpty()) {
-            Asm.skipped(PATCH, WHAT, "unexpected shape (no FRETURN)");
-            return basicClass;
+            return false;
         }
         InsnList start = new InsnList();
         start.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -59,7 +91,6 @@ public final class EyeHeightTransformer implements IClassTransformer {
             // The value is on the stack: the hook takes it and returns the value to use.
             eyes.instructions.insertBefore(ret, new MethodInsnNode(Opcodes.INVOKESTATIC, Asm.HOOKS, "eyeHeight", "(F)F", false));
         }
-        Asm.applied(PATCH, WHAT);
-        return Asm.write(node);
+        return true;
     }
 }

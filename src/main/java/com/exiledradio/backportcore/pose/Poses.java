@@ -61,6 +61,8 @@ public final class Poses {
 
     /** How far into a wall a player may reach by rounding and still fit. */
     private static final double CLEARANCE = 1.0E-7D;
+    /** How far a box may be off by rounding and still stand upright. */
+    private static final double UPRIGHT = 0.01D;
 
     private Poses() {
     }
@@ -113,6 +115,9 @@ public final class Poses {
         if (standsDown()) {
             return false;
         }
+        if (turned(player)) {
+            return false;
+        }
         for (PoseRules rules : RULES) {
             if (rules.enabled() && rules.shortCrouch() && rules.appliesTo(player)) {
                 return true;
@@ -154,6 +159,24 @@ public final class Poses {
             }
         }
         return standsDown;
+    }
+
+    /**
+     * @return true while another mod has turned this player's gravity (walking on a wall or under a ceiling), as of the
+     * last tick. Every pose here is a box standing up from the feet, so the engine leaves such a player to that mod.
+     */
+    public static boolean turned(EntityPlayer player) {
+        PoseState state = STATES.get(player);
+        return state != null && state.turned;
+    }
+
+    /**
+     * @return true if this box does not stand on the entity's position: 1.12.2 always puts the feet there, on a square
+     * base. A mod that turns gravity turns the box, whichever mod it is.
+     */
+    public static boolean turnedBox(Entity entity, AxisAlignedBB box) {
+        return Math.abs(box.minY - entity.posY) > UPRIGHT
+                || Math.abs((box.maxX - box.minX) - (box.maxZ - box.minZ)) > UPRIGHT;
     }
 
     /** @return true while poses are active and no installed mod draws players its own way */
@@ -214,8 +237,8 @@ public final class Poses {
         return MOVEMENT;
     }
 
-    static boolean moving() {
-        return !MOVEMENT.isEmpty() && active();
+    static boolean moving(EntityPlayer player) {
+        return !MOVEMENT.isEmpty() && active() && !turned(player);
     }
 
     /** One player's end of tick, on either side. */
@@ -234,6 +257,19 @@ public final class Poses {
         if (state == null) {
             state = new PoseState();
             STATES.put(player, state);
+        }
+        state.turned = turnedBox(player, player.getEntityBoundingBox());
+        if (state.turned) {
+            // The other mod and vanilla's updateSize size the player; only what Core lowered is given back.
+            if (state.resized) {
+                player.eyeHeight = player.getDefaultEyeHeight();
+                state.resized = false;
+            }
+            Pose before = state.pose;
+            state.pose = Pose.STANDING;
+            state.swim = state.prevSwim = 0.0F;
+            sync(player, before, Pose.STANDING);
+            return;
         }
         if (player.world.isRemote) {
             // 1.14 moves the animation at the start of the tick, from the pose the last tick chose.

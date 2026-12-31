@@ -6,6 +6,8 @@
 *   **Other mods' blocks hold water**: pipes, machines, lamps, slabs and more of 138 mods, from the public lists of Fluidlogged API's community. Turn it off with Other Mods' Blocks.
 *   Moving from Fluidlogged API: `/backportcore water import` now also brings its fluids, open sides and blacklist.
 *   Fixed: water in other mods' small blocks, such as Better End's crystals, was there but not drawn.
+*   Fixed: with Galacticraft installed, the camera did not go down when sneaking or crawling, and could look into the ceiling in a 1.5-block gap.
+*   Fixed: with mods that turn gravity, such as Star Miner, walking under a ceiling or on a wall made you crawl.
 *   Structure blocks and `/clone` keep the water in blocks.
 *   A block that holds water does not catch fire.
 *   All of this is for Core's own waterlogging. With Fluidlogged API installed, that mod does it, as before.

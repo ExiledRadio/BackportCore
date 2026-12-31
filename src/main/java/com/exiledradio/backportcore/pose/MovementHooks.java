@@ -19,7 +19,7 @@ public final class MovementHooks {
 
     /** Start of {@code EntityLivingBase.travel}. */
     public static void beforeTravel(EntityLivingBase entity) {
-        if (entity instanceof EntityPlayer && Poses.moving()) {
+        if (entity instanceof EntityPlayer && Poses.moving((EntityPlayer) entity)) {
             for (PlayerMovement m : Poses.movement()) {
                 m.beforeTravel((EntityPlayer) entity);
             }
@@ -28,7 +28,7 @@ public final class MovementHooks {
 
     /** {@code EntityLivingBase.travel}, the value of {@code getWaterSlowDown()}. */
     public static float waterSlowDown(float slowDown, EntityLivingBase entity) {
-        if (entity instanceof EntityPlayer && Poses.moving()) {
+        if (entity instanceof EntityPlayer && Poses.moving((EntityPlayer) entity)) {
             for (PlayerMovement m : Poses.movement()) {
                 slowDown = m.waterSlowDown((EntityPlayer) entity, slowDown);
             }
@@ -39,7 +39,7 @@ public final class MovementHooks {
     /** {@code EntityLivingBase.travel}, the water branch's {@code 0.02D}. */
     public static double waterGravity(EntityLivingBase entity) {
         double gravity = WATER_GRAVITY;
-        if (entity instanceof EntityPlayer && Poses.moving()) {
+        if (entity instanceof EntityPlayer && Poses.moving((EntityPlayer) entity)) {
             for (PlayerMovement m : Poses.movement()) {
                 gravity = m.waterGravity((EntityPlayer) entity, gravity);
             }
@@ -50,7 +50,7 @@ public final class MovementHooks {
     /** P33: the player whose {@code getEyeHeight} is running on this thread. */
     private static final ThreadLocal<EntityPlayer> EYES_OF = new ThreadLocal<EntityPlayer>();
 
-    /** P33: first instruction of {@code EntityPlayer.getEyeHeight}. */
+    /** P33: first instruction of {@code getEyeHeight}, in {@code EntityPlayer} and in mods' player classes. */
     public static void eyesFor(EntityPlayer player) {
         EYES_OF.set(player);
     }
@@ -68,18 +68,24 @@ public final class MovementHooks {
         return eyeHeight(eyes, player);
     }
 
-    /** P33's rule for one player. */
+    /**
+     * P33's rule for one player. In the swimming box a mod's own method (Galacticraft's) would answer by the field alone,
+     * where {@code EntityPlayer}'s answers 0.4 by the height.
+     */
     public static float eyeHeight(float eyes, EntityPlayer player) {
         if (player.height == Poses.CROUCH_HEIGHT && Poses.get(player) == Pose.SNEAKING && !player.isPlayerSleeping()
                 && Poses.shortCrouch(player)) {
             return Poses.CROUCH_EYES;
+        }
+        if (player.height == Pose.SWIMMING.height && Poses.get(player).resized() && !player.isPlayerSleeping()) {
+            return Pose.SWIMMING.eyeHeight;
         }
         return eyes;
     }
 
     /** {@code EntityPlayerSP.onLivingUpdate}, before {@code super.onLivingUpdate()} (from {@code pose.client.ClientHooks}). */
     public static void beforeClientMove(EntityPlayer player) {
-        if (Poses.moving()) {
+        if (Poses.moving(player)) {
             for (PlayerMovement m : Poses.movement()) {
                 m.beforeClientMove(player);
             }

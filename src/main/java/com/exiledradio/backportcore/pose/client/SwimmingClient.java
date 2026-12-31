@@ -69,7 +69,7 @@ public final class SwimmingClient {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onInput(InputUpdateEvent event) {
         EntityPlayer player = event.getEntityPlayer();
-        if (player != Minecraft.getMinecraft().player || !Poses.active() || !Swimming.on()) {
+        if (player != Minecraft.getMinecraft().player || !Poses.active() || !Swimming.on() || Poses.turned(player)) {
             captured = false;
             return;
         }

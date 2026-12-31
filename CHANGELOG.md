@@ -13,6 +13,10 @@
 *   Settings `bucketUse`, `lavaBurnsBlocks` and `mixThroughClosedSides`.
 *   A block that holds water does not catch fire (P478). Structure blocks and `/clone` keep the water in blocks (P481, P482).
 *   `/backportcore water set x y z lava`, `/backportcore water rules`; `import` moves the fluids, `canFluidFlow` and the blacklist too.
+*   Crouching and swimming eye heights in mods' own player classes (P33, `EyeHeightTransformer.modPlayer`): Galacticraft's player never asked
+    `EntityPlayer.getEyeHeight`, so the box crouched and the camera did not. P18 knows Galacticraft's `getRenderPosY`.
+*   A player whose gravity another mod has turned keeps that mod's box and moves (`Poses.turned`, `Poses.turnedBox`): no crawling, short crouch,
+    swimming or moving on inside blocks (P271).
 *   For mods: `Waterlogging.getLiquid`, `canHoldLiquid` and `setLiquid`, `Waterloggable.canHoldLiquid`, `WaterloggingEvent.getLiquid`.
 
 # 1.9.5

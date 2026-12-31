@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.mechanics;
 
+import com.exiledradio.backportcore.pose.Poses;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.World;
@@ -26,7 +28,7 @@ public final class InsideBlocks {
         List<AxisAlignedBB> all = world.getCollisionBoxes(e, box);
         AxisAlignedBB from = FROM.get();
         FROM.remove();
-        if (all.isEmpty() || from == null) {
+        if (all.isEmpty() || from == null || Poses.turnedBox(e, from)) { // turned gravity: that mod's box, vanilla's rule
             return all;
         }
         AxisAlignedBB was = from.shrink(1.0E-5D);

@@ -62,7 +62,7 @@ one. It changes no class of the game.
 | [P30](#p30-f3-and-f3--c-as-key-binds) | F3 and F3 + C as key binds | Minecraft.runTickKeyboard |
 | [P31](#p31-menu-backgrounds) | Menu backgrounds | GuiScreen.drawBackground, drawWorldBackground; GuiSlot.drawScreen |
 | [P32](#p32-narrator-hotkey) | Narrator hotkey | Minecraft.dispatchKeypresses |
-| [P33](#p33-crouching-eye-height) | Crouching eye height | EntityPlayer.getEyeHeight |
+| [P33](#p33-crouching-eye-height) | Crouching eye height | EntityPlayer.getEyeHeight, and that of mods' player classes |
 | [P34](#p34-new-map-icons) | New map icons | MapDecoration.render |
 | [P35](#p35-torches-on-panes-and-bars) | Torches on panes and bars | BlockPane.canPlaceTorchOnTop (added) |
 | [P36](#p36-creature-types-added-late) | Creature types added late | Biome.getSpawnableList |
@@ -273,8 +273,8 @@ one. It changes no class of the game.
 
 ### P33: Crouching eye height
 
-* **Where:** EntityPlayer.getEyeHeight
-* **What and why:** With 1.14's short crouch on, the eyes are at 1.27 whenever the player is in the 1.5-block box, also when a low ceiling and not the key holds them down.
+* **Where:** EntityPlayer.getEyeHeight, and that of mods' player classes
+* **What and why:** With 1.14's short crouch on, the eyes are at 1.27 whenever the player is in the 1.5-block box, also when a low ceiling and not the key holds them down. A mod's own player class with a `getEyeHeight` of its own (Galacticraft's) gets the same.
 * **Transformer:** [`asm/EyeHeightTransformer`](../src/main/java/com/exiledradio/backportcore/asm/EyeHeightTransformer.java). **Hooks:** [`pose/MovementHooks`](../src/main/java/com/exiledradio/backportcore/pose/MovementHooks.java)
 
 ### P79: Gliding straight up
@@ -292,7 +292,7 @@ one. It changes no class of the game.
 ### P271: Moving on inside a block
 
 * **Where:** NetHandlerPlayServer.processPlayer
-* **What and why:** A player who is already inside a block may keep moving in it, as on today's server. 1.12.2 set them back; data packs that sink players through a floor need this.
+* **What and why:** A player who is already inside a block may keep moving in it, as on today's server. 1.12.2 set them back; data packs that sink players through a floor need this. Not for a player whose gravity another mod has turned.
 * **Transformer:** [`asm/InsideBlocksTransformer`](../src/main/java/com/exiledradio/backportcore/asm/InsideBlocksTransformer.java). **Hooks:** [`mechanics/InsideBlocks`](../src/main/java/com/exiledradio/backportcore/mechanics/InsideBlocks.java)
 
 ### P437: Mo' Bends and Core's poses

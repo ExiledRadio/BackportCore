@@ -65,7 +65,7 @@ public final class AttributesTransformer implements IClassTransformer {
             case "net.minecraft.util.MovementInputFromOptions":
                 return sneaking(basicClass);
             default:
-                return contains(basicClass, EYE_SRG) || contains(basicClass, EYE_MCP) ? eyes(basicClass) : basicClass;
+                return contains(basicClass, EYE_SRG) || contains(basicClass, EYE_MCP) ? eyes(EyeHeightTransformer.modPlayer(basicClass)) : basicClass;
         }
     }
 

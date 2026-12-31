@@ -274,7 +274,7 @@ public final class PoseClient {
      * (sneaking, swimming, crawling, gliding), as 1.14 does (MC-48401), whether or not the pose features are on.
      */
     static float cameraEyeHeight(Entity entity, float partialTicks) {
-        if (entity != cameraEntity || !smoothCamera()) {
+        if (entity != cameraEntity || !smoothCamera() || entity instanceof EntityPlayer && Poses.turned((EntityPlayer) entity)) {
             return entity.getEyeHeight();
         }
         return prevCameraHeight + (cameraHeight - prevCameraHeight) * partialTicks;
@@ -306,8 +306,8 @@ public final class PoseClient {
     static BlockPos terrainStart(BlockPos eyes) {
         Minecraft mc = Minecraft.getMinecraft();
         Entity view = mc.getRenderViewEntity();
-        if (view == null || !Poses.active()) {
-            return eyes;
+        if (view == null || !Poses.active() || view.posY >= view.world.getHeight()) {
+            return eyes; // Above the world, Galacticraft keeps the search in it: a rocket's crew still sees the land.
         }
         Vec3d offset = cameraOffset();
         if (offset == null) {

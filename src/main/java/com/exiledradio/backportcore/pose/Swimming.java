@@ -250,7 +250,7 @@ public final class Swimming {
 
     /** @return 1.13's swimming state for this player on this side (false while swimming is off) */
     public static boolean isSwimming(EntityPlayer player) {
-        return SWIMMING.contains(player) && on();
+        return SWIMMING.contains(player) && on() && !Poses.turned(player);
     }
 
     /**

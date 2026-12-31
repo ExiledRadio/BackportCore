@@ -40,6 +40,11 @@ public final class CameraTerrainTransformer implements IClassTransformer {
             return basicClass;
         }
         List<MethodInsnNode> eyes = Asm.calls(setup, Opcodes.INVOKEVIRTUAL, null, "getEyeHeight", "func_70047_e", "()F");
+        if (eyes.isEmpty()) {
+            // Galacticraft takes the call and the sum around it into a method of its own.
+            eyes = Asm.calls(setup, Opcodes.INVOKESTATIC, "micdoodle8/mods/galacticraft/core/TransformerHooks", "getRenderPosY",
+                    "getRenderPosY", "(Lnet/minecraft/entity/Entity;D)D");
+        }
         MethodInsnNode init = eyes.size() == 1 ? nextBlockPos(eyes.get(0)) : null;
         if (init == null) {
             Asm.skipped(PATCH, WHAT, "not vanilla's shape (" + eyes.size() + " getEyeHeight calls)");
