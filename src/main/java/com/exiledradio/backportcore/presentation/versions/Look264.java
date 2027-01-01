@@ -13,8 +13,8 @@ import net.minecraft.util.ResourceLocation;
  * {@code client.Look264Client} (screens in {@code look264.client}).
  *
  * <ul>
- *   <li>Improved Fog (Video Settings, after Anisotropic Filtering; on, off in the Fast preset): the fog's color is the
- *       sky's, so the terrain's edge fades into the sky instead of a solid band.</li>
+ *   <li>Improved Fog (Video Settings, after Anisotropic Filtering; on, off in the Fast preset): the edge of the
+ *       terrain fades into the sky that is behind it instead of a solid band ({@code TerrainFog}, with Modern Fog).</li>
  *   <li>Repeat Recipe/Trade (R, Inventory): places the recipe book's last recipe again (with Shift, as many as fit).</li>
  *   <li>The recipe book's tooltips: "Recipe Book" on its button, each tab's name.</li>
  *   <li>Other Players (P, and the pause menu's icon): the players in this world, muting chat from one.</li>

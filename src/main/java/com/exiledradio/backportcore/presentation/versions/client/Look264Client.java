@@ -3,14 +3,10 @@ package com.exiledradio.backportcore.presentation.versions.client;
 import com.exiledradio.backportcore.presentation.Feature;
 import com.exiledradio.backportcore.presentation.Features;
 import com.exiledradio.backportcore.presentation.LookArea;
-import com.exiledradio.backportcore.presentation.Presentation;
-import com.exiledradio.backportcore.presentation.client.FogPipeline;
 import com.exiledradio.backportcore.presentation.versions.Look264;
 import com.exiledradio.backportcore.presentation.versions.look264.client.OtherPlayersScreen;
 import com.exiledradio.backportcore.presentation.versions.look264.client.PlayerMutes;
 
-import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiButton;
@@ -24,11 +20,8 @@ import net.minecraft.client.gui.recipebook.RecipeBookPage;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.Entity;
-import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.common.MinecraftForge;
@@ -44,7 +37,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The client side of {@code versions.Look264}: Improved Fog's step, the Repeat Recipe/Trade and Other Players keys, the
+ * The client side of {@code versions.Look264} but for Improved Fog ({@code TerrainFog}): the Repeat Recipe/Trade and Other Players keys, the
  * recipe book's tooltips, chat muting.
  */
 public final class Look264Client {
@@ -67,32 +60,6 @@ public final class Look264Client {
         ClientRegistry.registerKeyBinding(OTHER_PLAYERS);
         MinecraftForge.EVENT_BUS.register(new Look264Client());
         MinecraftForge.EVENT_BUS.register(new PlayerMutes());
-        FogPipeline.add("26.4", "Improved Fog: the fog is the sky's color", new FogPipeline.Step() {
-            @Override
-            public void colors(FogPipeline.Colors colors) {
-                improvedFog(colors);
-            }
-        });
-    }
-
-    /** 26.4's Improved Fog, on 1.12.2's linear fog: the clear color the terrain fades into is the sky's own. */
-    static void improvedFog(FogPipeline.Colors c) {
-        if (!improved(c.entity, c.state)) {
-            return;
-        }
-        Minecraft mc = Minecraft.getMinecraft();
-        Vec3d sky = mc.world.getSkyColor(c.entity, (float) c.partialTicks);
-        c.red = (float) sky.x;
-        c.green = (float) sky.y;
-        c.blue = (float) sky.z;
-    }
-
-    /** Whether the fog where this camera is has the sky's own color, so no fog color counts. */
-    public static boolean improved(Entity entity, IBlockState state) {
-        Minecraft mc = Minecraft.getMinecraft();
-        return Look264.IMPROVED_FOG.isShown() && Look264.IMPROVED_FOG.get() && mc.world != null && entity != null
-                && mc.world.provider.isSurfaceWorld() && state.getMaterial() != Material.WATER && state.getMaterial() != Material.LAVA
-                && (mc.player == null || !mc.player.isPotionActive(MobEffects.BLINDNESS));
     }
 
     // ---- Other Players ---------------------------------------------------------------------------------------------

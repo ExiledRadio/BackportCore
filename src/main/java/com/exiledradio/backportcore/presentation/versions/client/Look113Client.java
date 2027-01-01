@@ -4,9 +4,11 @@ import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.LegacyCopies;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.client.DebugText;
+import com.exiledradio.backportcore.presentation.client.FogPipeline;
 import com.exiledradio.backportcore.presentation.client.PresentationHooks;
 import com.exiledradio.backportcore.presentation.versions.BiomeBlend;
 import com.exiledradio.backportcore.presentation.versions.Look113;
+import com.exiledradio.backportcore.presentation.versions.look121.client.Fog;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
@@ -14,8 +16,11 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.MobEffects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.tileentity.TileEntity;
@@ -32,6 +37,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
@@ -42,6 +48,7 @@ import io.netty.channel.ChannelPipeline;
 import io.netty.channel.ChannelPromise;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -68,18 +75,60 @@ public final class Look113Client {
     /** The older Update Aquatic jar's Biome Blend hook (its patch is {@code asm.BiomeBlendPatch}). */
     static final String LEGACY_BLEND = "com.exiledradio.updateaquaticbackport.water.BiomeBlend";
 
+    /** {@code EntityRenderer}'s dimming of the fog, as of this tick and the last. */
+    private static final Field DIMMED_NOW = ReflectionHelper.findField(EntityRenderer.class, "fogColor1", "field_78539_ae");
+    private static final Field DIMMED_BEFORE = ReflectionHelper.findField(EntityRenderer.class, "fogColor2", "field_78535_ad");
+
     private Look113Client() {
     }
 
     /** From Backport Core's client pre-init, before any backport's client code. */
     static void init() {
         Contribution v113 = Presentation.core("1.13");
+        FogPipeline.add("1.13", "the fog isn't dimmed by the light at the player", new FogPipeline.Step() {
+            @Override
+            public void colors(FogPipeline.Colors colors) {
+                undimmedFog(colors);
+            }
+        });
         v113.debugKey(Keyboard.KEY_C, "debug.copy_location.help", Look113Client::copyLocation);
         v113.debugKey(Keyboard.KEY_I, "debug.inspect.help", Look113Client::inspect);
         // Update Aquatic's exact (version, name): an older jar's copy of the step is left out.
         DebugText.add("1.13", "targeted block, fluid and entity", Look113Client::debugText);
         MinecraftForge.EVENT_BUS.register(new Events());
         Look113.BIOME_BLEND.onChange(v -> blendChanged());
+    }
+
+    // ---- Fog ----
+
+    /** The open-air fog of a surface world: the nether's and the End's keep 1.12.2's look. */
+    private static void undimmedFog(FogPipeline.Colors colors) {
+        if (colors.entity == null || colors.entity.world == null || !colors.entity.world.provider.isSurfaceWorld() || !Fog.atmospheric(colors)) {
+            return;
+        }
+        float undo = withoutFogDimming(colors.entity, (float) colors.partialTicks);
+        colors.red = Math.min(1.0F, colors.red * undo);
+        colors.green = Math.min(1.0F, colors.green * undo);
+        colors.blue = Math.min(1.0F, colors.blue * undo);
+    }
+
+    /**
+     * 1.12.2 darkens the whole fog by the light where the player stands, more so at a short render distance: under a tree
+     * or at night the horizon turns dark. 1.13 took that out.
+     *
+     * @return what the fog's color is multiplied with to undo it; 1 with Night Vision, which 1.12.2 brightens afterwards
+     */
+    public static float withoutFogDimming(Entity eye, float partialTicks) {
+        if (eye instanceof EntityLivingBase && ((EntityLivingBase) eye).isPotionActive(MobEffects.NIGHT_VISION)) {
+            return 1.0F;
+        }
+        try {
+            EntityRenderer renderer = Minecraft.getMinecraft().entityRenderer;
+            float before = DIMMED_BEFORE.getFloat(renderer);
+            return 1.0F / Math.max(0.05F, before + (DIMMED_NOW.getFloat(renderer) - before) * partialTicks);
+        } catch (IllegalAccessException e) {
+            return 1.0F; // cannot happen: findField opened them
+        }
     }
 
     // ---- Biome Blend ----

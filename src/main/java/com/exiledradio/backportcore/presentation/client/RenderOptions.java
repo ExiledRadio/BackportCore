@@ -166,7 +166,7 @@ public final class RenderOptions {
      * P28, at the head of {@code ChunkRenderContainer.preRenderChunk}: 1.21.11's terrain shader mixes a section with the
      * fog color by its visibility ({@code ChunkVisibility}, 0 to 1 over the fade time after it is first drawn). 1.12.2's
      * fixed pipeline gives the chunk one fog coordinate for that frame: the fog it would have at its center, times
-     * its visibility.
+     * its visibility. {@link TerrainFog}'s shader takes the visibility itself.
      */
     static void chunkPre(RenderChunk chunk) {
         double seconds = Presentation.CHUNK_FADE.isShown() ? Presentation.CHUNK_FADE.get() : 0.0;
@@ -182,6 +182,10 @@ public final class RenderOptions {
             FIRST_DRAWN.put(chunk, seen);
         }
         double visibility = (now - seen[1]) / (seconds * 1000.0);
+        if (TerrainFog.isDrawing()) {
+            TerrainFog.visibility((float) MathHelper.clamp(visibility, 0.0, 1.0));
+            return;
+        }
         if (visibility >= 1.0 || !GL11.glIsEnabled(GL11.GL_FOG)) {
             endFog();
             return;

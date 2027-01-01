@@ -51,10 +51,10 @@ public final class ShaderProgram {
     /** Block name to {binding point, buffer}. */
     private final Map<String, int[]> buffers = new LinkedHashMap<String, int[]>();
 
-    private ShaderProgram(int id, boolean down, GlslSource vertex, GlslSource fragment) {
+    private ShaderProgram(int id, boolean down, GlslSource... sources) {
         this.id = id;
         this.down = down;
-        for (GlslSource s : new GlslSource[] {vertex, fragment}) {
+        for (GlslSource s : sources) {
             this.blockMembers.putAll(s.blocks());
             this.plain.putAll(s.uniforms());
         }
@@ -119,25 +119,11 @@ public final class ShaderProgram {
                 down ? GlslDown.translate(vertex, true, located, defines) : vertex.current(glsl, separate, fixed, defines), errors);
         int f = v == 0 ? 0 : compile(GL20.GL_FRAGMENT_SHADER,
                 down ? GlslDown.translate(fragment, false, located, defines) : fragment.current(glsl, separate, fixed, defines), errors);
-        if (f == 0) {
-            if (v != 0) {
-                GL20.glDeleteShader(v);
-            }
-            return null;
-        }
-        int p = GL20.glCreateProgram();
-        GL20.glAttachShader(p, v);
-        GL20.glAttachShader(p, f);
-        for (int i = 0; i < attributes.length; i++) {
-            GL20.glBindAttribLocation(p, i, attributes[i]);
-        }
-        GL20.glBindAttribLocation(p, fixed ? 7 : attributes.length, "bc_Vertex");
-        GL20.glLinkProgram(p);
-        GL20.glDeleteShader(v);
-        GL20.glDeleteShader(f);
-        if (GL20.glGetProgrami(p, GL20.GL_LINK_STATUS) == 0) {
-            errors.add("link: " + GL20.glGetProgramInfoLog(p, 4096).trim());
-            GL20.glDeleteProgram(p);
+        int vertexNumber = fixed ? 7 : attributes.length;
+        String[] named = Arrays.copyOf(attributes, vertexNumber + 1);
+        named[vertexNumber] = "bc_Vertex";
+        int p = join(v, f, named, errors);
+        if (p == 0) {
             return null;
         }
         ShaderProgram program = new ShaderProgram(p, down, vertex, fragment);
@@ -154,6 +140,56 @@ public final class ShaderProgram {
         return program;
     }
 
+    /**
+     * A pair written in GLSL 1.20 for 1.12.2's own drawing, with the fixed-function state ({@code gl_Vertex}, {@code gl_Fog}).
+     * Its uniforms are set by their place, {@link #at}.
+     *
+     * @param errors what the driver said, when null comes back
+     * @return the linked program, or null
+     */
+    @Nullable
+    public static ShaderProgram linkFixed(String vertex, String fragment, List<String> errors) {
+        if (!OpenGlHelper.shadersSupported) {
+            errors.add("this driver runs no shaders");
+            return null;
+        }
+        int v = compile(GL20.GL_VERTEX_SHADER, vertex, errors);
+        int f = v == 0 ? 0 : compile(GL20.GL_FRAGMENT_SHADER, fragment, errors);
+        int p = join(v, f, new String[0], errors);
+        return p == 0 ? null : new ShaderProgram(p, true);
+    }
+
+    /**
+     * Links two compiled shaders, and lets go of them either way.
+     *
+     * @return the program, or 0
+     */
+    private static int join(int vertexShader, int fragmentShader, String[] attributes, List<String> errors) {
+        if (fragmentShader == 0) {
+            if (vertexShader != 0) {
+                GL20.glDeleteShader(vertexShader);
+            }
+            return 0;
+        }
+        int linked = GL20.glCreateProgram();
+        GL20.glAttachShader(linked, vertexShader);
+        GL20.glAttachShader(linked, fragmentShader);
+        for (int i = 0; i < attributes.length; i++) {
+            if (attributes[i] != null) {
+                GL20.glBindAttribLocation(linked, i, attributes[i]);
+            }
+        }
+        GL20.glLinkProgram(linked);
+        GL20.glDeleteShader(vertexShader);
+        GL20.glDeleteShader(fragmentShader);
+        if (GL20.glGetProgrami(linked, GL20.GL_LINK_STATUS) == 0) {
+            errors.add("link: " + GL20.glGetProgramInfoLog(linked, 4096).trim());
+            GL20.glDeleteProgram(linked);
+            return 0;
+        }
+        return linked;
+    }
+
     private static int compile(int type, String source, List<String> errors) {
         int s = GL20.glCreateShader(type);
         GL20.glShaderSource(s, source);
@@ -166,13 +202,18 @@ public final class ShaderProgram {
         return s;
     }
 
-    /** The bound program to 1.12.2's again (or a shader pack's). */
-    static int current() {
+    /** @return the program that is bound: 0 is 1.12.2's fixed drawing, any other is Core's, a mod's or a shader pack's */
+    public static int current() {
         return GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
     }
 
     public void use() {
         GL20.glUseProgram(this.id);
+    }
+
+    /** @return the uniform's place, or -1 when the shader has none of that name */
+    public int at(String uniform) {
+        return location(uniform);
     }
 
     private int location(String name) {

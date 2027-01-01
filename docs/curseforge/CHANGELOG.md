@@ -8,11 +8,15 @@
 *   Fixed: water in other mods' small blocks, such as Better End's crystals, was there but not drawn.
 *   Fixed: with Galacticraft installed, the camera did not go down when sneaking or crawling, and could look into the ceiling in a 1.5-block gap.
 *   Fixed: with mods that turn gravity, such as Star Miner, walking under a ceiling or on a wall made you crawl.
+*   **The horizon looks like today's Minecraft.** The pale band above the land is back (it had turned as blue as the sky), far land gets a light haze, and far clouds fade out softly. New setting: Modern Fog.
 *   **Walls join as in current Java.** Cobblestone walls and mods' walls, such as Village & Pillage's, had a gap under a second row and a post in the middle.
 *   In the resource pack list, Default has the Programmer Art icon.
 *   Structure blocks and `/clone` keep the water in blocks.
 *   A block that holds water does not catch fire.
-*   All of this is for Core's own waterlogging. With Fluidlogged API installed, that mod does it, as before.
+*   Fixed: a dark blue area showed below the horizon where land fades out, most of all with OptiFine.
+*   The fog no longer turns dark at night or under trees, as in newer versions.
+*   Fixed: rain changed the fog of a boss fight.
+*   With Fluidlogged API installed, that mod handles the liquids in blocks, as before.
 
 # 1.9.5
 

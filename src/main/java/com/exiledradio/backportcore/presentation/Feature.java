@@ -20,6 +20,7 @@ public enum Feature {
     AIR_BUBBLE_POP("airBubblePop", "1.21.2"),
     ITEM_RARITY_TOOLTIPS("itemRarityTooltips", "1.21.2"),
     LOCATOR_BAR("locatorBar", "1.21.6"),
+    MODERN_FOG("modernFog", "1.21.6"),
     INVERT_MOUSE_X("invertMouseX", "1.21.9"),
     SPRINT_WINDOW("sprintWindow", "1.21.9"),
     CHAT_DRAFTS("chatDrafts", "1.21.9"),
@@ -82,6 +83,9 @@ public enum Feature {
                 break;
             case LOCATOR_BAR:
                 v = s.locatorBar;
+                break;
+            case MODERN_FOG:
+                v = s.modernFog;
                 break;
             case INVERT_MOUSE_X:
                 v = s.invertMouseX;

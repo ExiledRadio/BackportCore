@@ -268,6 +268,7 @@ public final class FogPipeline {
         public final float far;
         private float start = Float.NaN;
         private float end = Float.NaN;
+        private float clearStart = Float.NaN;
 
         Distance(EntityViewRenderEvent.RenderFogEvent event) {
             super(event);
@@ -279,6 +280,20 @@ public final class FogPipeline {
         public void set(float start, float end) {
             this.start = start;
             this.end = end;
+            this.clearStart = start;
+        }
+
+        /**
+         * A haze from nearby on, squeezed into the one linear fog: only the start moves. {@link TerrainFog} draws the haze
+         * for itself and keeps the start without it.
+         */
+        public void haze(float start) {
+            this.start = start;
+        }
+
+        /** @return the start without {@link #haze}, or NaN when no step set one */
+        float clearStart() {
+            return this.clearStart;
         }
 
         /** @return the start set by an earlier step, or NaN when none set one (vanilla's stands) */
@@ -310,10 +325,11 @@ public final class FogPipeline {
             event.setBlue(c.blue);
         }
 
-        @SubscribeEvent(priority = EventPriority.HIGH)
+        @SubscribeEvent(priority = EventPriority.HIGH, receiveCanceled = true)
         public void onDensity(EntityViewRenderEvent.FogDensity event) {
+            TerrainFog.reset(); // The game sets its fog up anew: whether the terrain's own fits is seen in onFog.
             List<Step> steps = STEPS.steps();
-            if (steps.isEmpty()) {
+            if (steps.isEmpty() || event.isCanceled()) {
                 return;
             }
             Density d = new Density(event);
@@ -328,14 +344,11 @@ public final class FogPipeline {
 
         @SubscribeEvent(priority = EventPriority.HIGH)
         public void onFog(EntityViewRenderEvent.RenderFogEvent event) {
-            List<Step> steps = STEPS.steps();
-            if (steps.isEmpty()) {
-                return;
-            }
             Distance d = new Distance(event);
-            for (Step s : steps) {
+            for (Step s : STEPS.steps()) {
                 s.distance(d);
             }
+            TerrainFog.setUp(d);
             if (!Float.isNaN(d.start)) {
                 GlStateManager.setFogStart(d.start);
                 GlStateManager.setFogEnd(d.end);

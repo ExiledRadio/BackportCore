@@ -590,9 +590,8 @@ public final class CoreConfig {
         public boolean unlockRecipes = true;
 
         @Config.Comment({
-                "When two crafting recipes fit the same grid, pick the one today's game picks: recipes sorted by",
-                "id (path, then namespace), the first that fits. Off (default): 1.12.2's pick, the first",
-                "registered, so existing modpacks craft as they always have."
+                "When two crafting recipes fit the same grid, pick the one today's game picks: recipes sorted by id (path, then namespace), the",
+                "first that fits. Off (default): 1.12.2's pick, the first registered, so existing modpacks craft as they always have."
         })
         @Setting.Server
         public boolean modernRecipeOrder = false;
@@ -643,12 +642,10 @@ public final class CoreConfig {
 
         @Config.Comment({
                 "With OptiFine (HD U G5): while you move fast, the land near you is drawn first. 1.12.2's search for chunks to draw stops at a",
-                "chunk not built yet, so land that has arrived below you fills in one chunk section per build and",
-                "shows holes for up to a second; with OptiFine (HD U G5), its build queue is also put nearest the",
-                "camera first. Measured flying at 19 blocks a second with OptiFine: no holes within 2 chunks (81% of",
-                "frames had one before), at about 15-20% fewer frames per second while flying. Off: 1.12.2's and",
-                "OptiFine's order. Without OptiFine it does nothing.",
-                "Client only; a server ignores it. Takes effect at once."
+                "chunk not built yet, so land that has arrived below you fills in one chunk section per build and shows holes for up to a second;",
+                "with OptiFine (HD U G5), its build queue is also put nearest the camera first. Measured flying at 19 blocks a second with",
+                "OptiFine: no holes within 2 chunks (81% of frames had one before), at about 15-20% fewer frames per second while flying. Off:",
+                "1.12.2's and OptiFine's order. Without OptiFine it does nothing. Client only; a server ignores it. Takes effect at once."
         })
         @Setting.Client
         public boolean fillNearbyFirst = true;
@@ -911,6 +908,11 @@ public final class CoreConfig {
         @Setting.Look("features")
         public FeatureSetting locatorBar = FeatureSetting.DEFAULT;
 
+        @Config.Comment({"1.21.6's fog: far land gets a pale haze before the fog at the edge of the render distance, and",
+                "far clouds thin out into the sky. Shader packs, and mods with their own way to draw the land, keep", "their own. DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting modernFog = FeatureSetting.DEFAULT;
+
         @Config.Comment({"1.21.9's Invert Mouse X (Mouse Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
         public FeatureSetting invertMouseX = FeatureSetting.DEFAULT;
@@ -931,7 +933,8 @@ public final class CoreConfig {
         @Setting.Look("features")
         public FeatureSetting otherPlayers = FeatureSetting.DEFAULT;
 
-        @Config.Comment({"26.4's Improved Fog: the fog takes the sky's color (Video Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Config.Comment({"26.4's Improved Fog: the edge of the land fades into the sky behind it (Video Settings). Needs Modern Fog.",
+                "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
         public FeatureSetting improvedFog = FeatureSetting.DEFAULT;
 

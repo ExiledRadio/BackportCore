@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.client.posteffect.CoreShaders;
+import com.exiledradio.backportcore.client.posteffect.ShaderProgram;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
@@ -23,6 +24,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -48,8 +50,8 @@ import javax.imageio.ImageIO;
  * <p>The cell grid, drift (0.03 blocks a tick, by {@code RenderGlobal.cloudTickCounter} or world time through P25),
  * the 3.96-block offset, the 0.8 alpha and the cloud height (P15's steps, 0.33 above it) are 1.12.2's and 26.3's
  * alike. The reach is the Cloud Distance (1.21.6), or the render distance before it. Fog is the one set up for the
- * clouds already (P26's cloud distance); 26.3 fades the clouds' alpha instead, which a fixed pipeline cannot do per
- * pixel. 1.12.2's clouds stay for a world with its own cloud renderer, and while a shader pack is on (its clouds
+ * clouds already (P26's cloud distance): up to 1.21.5 the far clouds take the fog's color, from 1.21.6 (Modern Fog) they
+ * get thinner instead, with a small shader. 1.12.2's clouds stay for a world with its own cloud renderer, and while a shader pack is on (its clouds
  * program expects 1.12.2's textured clouds).
  */
 @SideOnly(Side.CLIENT)
@@ -72,6 +74,9 @@ public final class ModernClouds {
     /** For the client self-test: frames drawn, and quads in the last mesh. */
     private static volatile int frames;
     private static volatile int quads;
+
+    /** 1.21.6's clouds that get thinner with the distance. */
+    private static final FogShader THINNING = new FogShader("clouds");
 
     private static boolean failed;
     private static boolean listening;
@@ -96,7 +101,7 @@ public final class ModernClouds {
         if (failed || mc.world == null || !mc.world.provider.isSurfaceWorld() || mc.world.provider.getCloudRenderer() != null) {
             return false;
         }
-        return (VanillaRevisions.modernClouds() || CoreShaders.cloudFaces() || CoreShaders.cloudCells()) && !shaderPack();
+        return (VanillaRevisions.modernClouds() || CoreShaders.cloudFaces() || CoreShaders.cloudCells()) && !CoreShaders.optifineShaders();
     }
 
     /**
@@ -202,6 +207,7 @@ public final class ModernClouds {
         } else {
             GlStateManager.disableCull();
         }
+        boolean thinning = !fromFaces && startThinning();
         // Depth first, then color where the nearest face is: each pixel shows one face, as 26.3's ordered draw does.
         GlStateManager.colorMask(false, false, false, false);
         for (int pass = 0; pass < 2; pass++) {
@@ -212,12 +218,36 @@ public final class ModernClouds {
             }
             GlStateManager.colorMask(true, true, true, true);
         }
+        if (thinning) {
+            GL20.glUseProgram(0);
+            GlStateManager.enableAlpha();
+        }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.enableCull();
         GlStateManager.disableBlend();
         GlStateManager.enableTexture2D();
         GlStateManager.popMatrix();
         frames++;
+    }
+
+    /**
+     * 1.21.6: the far clouds are drawn thinner, down to nothing where P26's fog is full, so the pale sky shows through.
+     *
+     * @return true when the shader for it is bound; false where 1.12.2's own fog, or none, belongs over the clouds
+     */
+    private static boolean startThinning() {
+        if (!TerrainFog.on() || !GameFog.isLinear() || GameFog.start() != 0.0F
+                || ShaderProgram.current() != 0) {
+            return false;
+        }
+        ShaderProgram program = THINNING.program();
+        if (program == null) {
+            return false;
+        }
+        GlStateManager.disableAlpha(); // It would cut the thinnest clouds off.
+        program.use();
+        GL20.glUniform1f(program.at("End"), Math.max(1.0F, GameFog.end()));
+        return true;
     }
 
     private static void callLists(float r, float g, float b, boolean fancy) {
@@ -367,29 +397,6 @@ public final class ModernClouds {
             // Keep 0: the clouds stand still rather than vanish.
         }
         return FogPipeline.cloudTicks(vanilla);
-    }
-
-    private static Boolean optifineShaders;
-    private static Field shaderPackLoaded;
-
-    /** @return true while an OptiFine shader pack is on */
-    private static boolean shaderPack() {
-        if (optifineShaders == null) {
-            try {
-                shaderPackLoaded = Class.forName("net.optifine.shaders.Shaders").getField("shaderPackLoaded");
-                optifineShaders = Boolean.TRUE;
-            } catch (Throwable t) {
-                optifineShaders = Boolean.FALSE; // no OptiFine
-            }
-        }
-        if (!optifineShaders) {
-            return false;
-        }
-        try {
-            return shaderPackLoaded.getBoolean(null);
-        } catch (Exception e) {
-            return false; // an OptiFine without the field's old type: as if no shader pack were on
-        }
     }
 
     /** For Core's self-tests: {@link #frames}. */
