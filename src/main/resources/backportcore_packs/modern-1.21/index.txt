@@ -32,3 +32,15 @@ assets/minecraft/textures/items/dye_powder_purple.png
 assets/minecraft/textures/items/dye_powder_red.png
 assets/minecraft/textures/items/dye_powder_silver.png
 assets/minecraft/textures/items/dye_powder_yellow.png
+assets/netherupdatebackport/textures/block/chiseled_nether_bricks.png
+assets/netherupdatebackport/textures/block/cracked_nether_bricks.png
+assets/netherupdatebackport/textures/item/piglin_banner_pattern.png
+assets/villagerbackport/textures/items/black_dye.png
+assets/villagerbackport/textures/items/blue_dye.png
+assets/villagerbackport/textures/items/brown_dye.png
+assets/villagerbackport/textures/items/creeper_banner_pattern.png
+assets/villagerbackport/textures/items/flower_banner_pattern.png
+assets/villagerbackport/textures/items/globe_banner_pattern.png
+assets/villagerbackport/textures/items/mojang_banner_pattern.png
+assets/villagerbackport/textures/items/skull_banner_pattern.png
+assets/villagerbackport/textures/items/white_dye.png

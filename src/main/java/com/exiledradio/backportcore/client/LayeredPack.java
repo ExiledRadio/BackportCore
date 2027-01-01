@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -30,10 +31,15 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 final class LayeredPack implements IResourcePack {
 
-    private final Set<String> domains = TextureLayers.domains();
+    private final Set<String> domains;
     @Nullable
     private GameVersion activeFor;
     private List<TextureLayers.Layer> active;
+
+    /** @param domain whose textures this pack has: {@code minecraft}, or a backport's for its copies of vanilla's textures */
+    LayeredPack(String domain) {
+        this.domains = Collections.singleton(domain);
+    }
 
     int size() {
         int n = 0;
@@ -91,6 +97,6 @@ final class LayeredPack implements IResourcePack {
 
     @Override
     public String getPackName() {
-        return BackportCore.MOD_ID + ":modern";
+        return BackportCore.MOD_ID + ":modern/" + this.domains.iterator().next();
     }
 }

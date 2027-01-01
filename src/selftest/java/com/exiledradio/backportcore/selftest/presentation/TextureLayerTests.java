@@ -44,7 +44,7 @@ public final class TextureLayerTests {
             expected.put("1.21.4", "[1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21]");
             expected.put("1.21.5", "[1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.21.5]"); // the spawn eggs
             expected.put("1.21.11", "[1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.21.5]"); // Tricky Trials
-            expected.put("26.3", "[1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.21.5, 26.3]");
+            expected.put("26.3", "[1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.21.5, 26.1, 26.3]");
             for (Map.Entry<String, String> e : expected.entrySet()) {
                 String got = TextureLayers.active(GameVersion.parse(e.getKey())).toString();
                 check("textures: layers at " + e.getKey(), got.equals(e.getValue()), got);
@@ -86,6 +86,13 @@ public final class TextureLayerTests {
                     && com.exiledradio.backportcore.creative.CreativePlacement.modernEggId(new net.minecraft.util.ResourceLocation("somemod", "fox")) == null);
             check("textures: water is never replaced", TextureLayers.layerFor("assets/minecraft/textures/blocks/water_still.png",
                     GameVersion.parse("26.3")) == null);
+
+            for (String dye : new String[] {"white", "blue", "brown", "black"}) {
+                String f = "assets/villagerbackport/textures/items/" + dye + "_dye.png";
+                check("textures: Village & Pillage's " + dye + " dye changes with the other dyes, at 1.21", "1.21".equals(String.valueOf(
+                        TextureLayers.layerFor(f, GameVersion.parse("1.21.11")))) && TextureLayers.layerFor(f, GameVersion.parse("1.20.3")) == null,
+                        TextureLayers.layerFor(f, GameVersion.parse("1.21.11")));
+            }
 
             // every listed file is in the jar and reads
             int images = 0;

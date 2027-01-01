@@ -31,3 +31,7 @@ assets/minecraft/textures/items/empty_armor_slot_shield.png
 assets/minecraft/textures/items/jungle_boat.png
 assets/minecraft/textures/items/oak_boat.png
 assets/minecraft/textures/items/spruce_boat.png
+assets/villagerbackport/textures/blocks/scaffolding_bottom.png
+assets/villagerbackport/textures/blocks/scaffolding_side.png
+assets/villagerbackport/textures/blocks/scaffolding_top.png
+assets/villagerbackport/textures/blocks/smoker_bottom.png

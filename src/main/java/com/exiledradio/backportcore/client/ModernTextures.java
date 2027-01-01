@@ -2,7 +2,9 @@ package com.exiledradio.backportcore.client;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
@@ -35,7 +37,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * under 1.12.2's file names ({@link TextureLayers}): 1.14.4's textures (plus 1.15's enchantment glint) always,
  * and each later line's changes up to the newest installed backport's version ({@code Presentation.newest()}).
  * It goes straight above vanilla, so every other mod's deliberate override of a vanilla texture, and every
- * resource pack the player picks, still wins over it.</li>
+ * resource pack the player picks, still wins over it. The layers also have the backports' own copies of vanilla's textures
+ * (Village & Pillage's white dye), as later versions redrew them: one pack for each backport, straight above its jar.</li>
  * <li><b>classic</b> ({@link BuiltInPack}) - 1.12.2's look for the few of the backports' own textures that are 1.14 copies of
  * something 1.12.2 already had (the three cat skins an ocelot could be tamed into). It goes straight
  * above the highest of the mods whose textures it covers.</li>
@@ -50,7 +53,11 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class ModernTextures {
 
+    private static final String VANILLA = "minecraft";
+
     private static LayeredPack modern;
+    /** The same layers for each backport's own domain, above its jar. */
+    private static final Map<String, LayeredPack> FAMILY = new LinkedHashMap<>();
     private static BuiltInPack classic;
     private static boolean active;
 
@@ -61,7 +68,12 @@ public final class ModernTextures {
         // ConfigManager has already synced in the normal course of construction, but whether that runs
         // before or after this mod's construction handler is up to Guava's event bus, so make sure.
         ConfigManager.sync(BackportCore.MOD_ID, Config.Type.INSTANCE);
-        modern = new LayeredPack();
+        modern = new LayeredPack(VANILLA);
+        for (String domain : TextureLayers.domains()) {
+            if (!VANILLA.equals(domain) && Loader.isModLoaded(domain)) {
+                FAMILY.put(domain, new LayeredPack(domain));
+            }
+        }
         classic = new BuiltInPack("classic");
         active = wanted();
         apply(active);
@@ -132,6 +144,7 @@ public final class ModernTextures {
         List<IResourcePack> packs = defaultPacks();
         packs.remove(modern);
         packs.remove(classic);
+        packs.removeAll(FAMILY.values());
         if (useModern) {
             int at = 0;
             for (int i = 0; i < packs.size(); i++) {
@@ -141,6 +154,10 @@ public final class ModernTextures {
                 }
             }
             packs.add(at, modern);
+            for (Map.Entry<String, LayeredPack> e : FAMILY.entrySet()) {
+                IResourcePack owner = FMLClientHandler.instance().getResourcePackFor(e.getKey());
+                packs.add(owner == null ? packs.size() : packs.indexOf(owner) + 1, e.getValue());
+            }
         } else {
             // Above every mod whose own textures it puts back, and nothing more: anything a mod
             // loaded later chose to override stays overridden.

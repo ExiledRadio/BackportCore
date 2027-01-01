@@ -1,0 +1,5 @@
+assets/netherupdatebackport/textures/block/crimson_roots_pot.png
+assets/netherupdatebackport/textures/block/respawn_anchor_top.png
+assets/netherupdatebackport/textures/block/respawn_anchor_top.png.mcmeta
+assets/trailsandtalesbackport/textures/item/pink_petals.png
+assets/wildupdatebackport/textures/block/frogspawn.png

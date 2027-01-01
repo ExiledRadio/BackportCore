@@ -115,3 +115,4 @@ assets/minecraft/textures/items/compass_30.png
 assets/minecraft/textures/items/compass_31.png
 assets/minecraft/textures/items/door_jungle.png
 assets/minecraft/textures/items/reeds.png
+assets/villagerbackport/textures/blocks/smoker_top.png

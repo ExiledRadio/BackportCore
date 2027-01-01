@@ -20,6 +20,8 @@
 *   1.16's shape for 1.12.2's walls and mods' walls built on `BlockWall` (P485, `block.WallRules`, setting `rendering.modernWalls`): tall sides
     under a covering block, no post on a straight run. `ModernWall` uses the same rule, and keeps no post under a straight `BlockWall`.
 *   The Default row of the Resource Packs screen has Programmer Art's icon with a backport of 1.14 or later.
+*   Fixed: the texture layers had vanilla's own textures only, so the backports' copies stayed as their version drew them (Village & Pillage's four dyes).
+    `tools/textures/family.py` adds those as later versions redrew them: 32 block and item sprites (`ModernTextures`, one pack above each backport's jar).
 *   For mods: `Waterlogging.getLiquid`, `canHoldLiquid` and `setLiquid`, `Waterloggable.canHoldLiquid`, `WaterloggingEvent.getLiquid`.
 *   1.21.6's fog (`features.modernFog`, P497, `presentation.client.TerrainFog`): far land gets a pale haze (0 to 1024 blocks, nearer in rain) besides the
     fog at the render distance, drawn with a small shader; and far clouds get thinner instead of taking the fog's color (`ModernClouds.startThinning`).

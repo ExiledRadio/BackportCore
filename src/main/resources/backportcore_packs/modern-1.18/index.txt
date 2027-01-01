@@ -130,3 +130,14 @@ assets/minecraft/textures/models/armor/diamond_layer_1.png
 assets/minecraft/textures/models/armor/diamond_layer_2.png
 assets/minecraft/textures/models/armor/gold_layer_1.png
 assets/minecraft/textures/models/armor/gold_layer_2.png
+assets/villagerbackport/textures/blocks/barrel_bottom.png
+assets/villagerbackport/textures/blocks/cartography_table_side1.png
+assets/villagerbackport/textures/blocks/cartography_table_side2.png
+assets/villagerbackport/textures/blocks/cartography_table_side3.png
+assets/villagerbackport/textures/blocks/cartography_table_top.png
+assets/villagerbackport/textures/blocks/lectern_base.png
+assets/villagerbackport/textures/items/acacia_sign.png
+assets/villagerbackport/textures/items/birch_sign.png
+assets/villagerbackport/textures/items/dark_oak_sign.png
+assets/villagerbackport/textures/items/jungle_sign.png
+assets/villagerbackport/textures/items/spruce_sign.png

@@ -3,6 +3,8 @@
     python -I tools/textures/build.py            writes the layers and tools/textures/report.txt
     python -I tools/textures/build.py --check    writes nothing; prints the decisions for non-atlas textures
 
+Run family.py after it: it adds the backports' own copies of vanilla's textures, which this writes the layers without.
+
 The 1.14 layer is tools/modern-textures/generate.py's (src/main/resources/backportcore_packs/modern) and is read,
 never written, here. Every later layer, backportcore_packs/modern-<line>/, holds only the 1.12.2 textures whose
 pixels at that line's last release (tables.LINES) differ from what the layers below already show, saved under their

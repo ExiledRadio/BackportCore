@@ -1,0 +1,41 @@
+# Written by family.py.
+
+## In the layers
+1.17  assets/villagerbackport/textures/blocks/smoker_top.png <- 1.17.1 block/smoker_top
+1.18  assets/villagerbackport/textures/blocks/barrel_bottom.png <- 1.18.2 block/barrel_bottom
+1.18  assets/villagerbackport/textures/blocks/cartography_table_side1.png <- 1.18.2 block/cartography_table_side1
+1.18  assets/villagerbackport/textures/blocks/cartography_table_side2.png <- 1.18.2 block/cartography_table_side2
+1.18  assets/villagerbackport/textures/blocks/cartography_table_side3.png <- 1.18.2 block/cartography_table_side3
+1.18  assets/villagerbackport/textures/blocks/cartography_table_top.png <- 1.18.2 block/cartography_table_top
+1.18  assets/villagerbackport/textures/blocks/lectern_base.png <- 1.18.2 block/lectern_base
+1.18  assets/villagerbackport/textures/items/acacia_sign.png <- 1.18.2 item/acacia_sign
+1.18  assets/villagerbackport/textures/items/birch_sign.png <- 1.18.2 item/birch_sign
+1.18  assets/villagerbackport/textures/items/dark_oak_sign.png <- 1.18.2 item/dark_oak_sign
+1.18  assets/villagerbackport/textures/items/jungle_sign.png <- 1.18.2 item/jungle_sign
+1.18  assets/villagerbackport/textures/items/spruce_sign.png <- 1.18.2 item/spruce_sign
+1.19  assets/villagerbackport/textures/blocks/scaffolding_bottom.png <- 1.19.4 block/scaffolding_bottom
+1.19  assets/villagerbackport/textures/blocks/scaffolding_side.png <- 1.19.4 block/scaffolding_side
+1.19  assets/villagerbackport/textures/blocks/scaffolding_top.png <- 1.19.4 block/scaffolding_top
+1.19  assets/villagerbackport/textures/blocks/smoker_bottom.png <- 1.19.4 block/smoker_bottom
+1.21  assets/netherupdatebackport/textures/block/chiseled_nether_bricks.png <- 1.21.11 block/chiseled_nether_bricks
+1.21  assets/netherupdatebackport/textures/block/cracked_nether_bricks.png <- 1.21.11 block/cracked_nether_bricks
+1.21  assets/netherupdatebackport/textures/item/piglin_banner_pattern.png <- 1.21.11 item/piglin_banner_pattern
+1.21  assets/villagerbackport/textures/items/black_dye.png <- 1.21.11 item/black_dye
+1.21  assets/villagerbackport/textures/items/blue_dye.png <- 1.21.11 item/blue_dye
+1.21  assets/villagerbackport/textures/items/brown_dye.png <- 1.21.11 item/brown_dye
+1.21  assets/villagerbackport/textures/items/creeper_banner_pattern.png <- 1.21.11 item/creeper_banner_pattern
+1.21  assets/villagerbackport/textures/items/flower_banner_pattern.png <- 1.21.11 item/flower_banner_pattern
+1.21  assets/villagerbackport/textures/items/globe_banner_pattern.png <- 1.21.11 item/globe_banner_pattern
+1.21  assets/villagerbackport/textures/items/mojang_banner_pattern.png <- 1.21.11 item/mojang_banner_pattern
+1.21  assets/villagerbackport/textures/items/skull_banner_pattern.png <- 1.21.11 item/skull_banner_pattern
+1.21  assets/villagerbackport/textures/items/white_dye.png <- 1.21.11 item/white_dye
+26.1  assets/netherupdatebackport/textures/block/crimson_roots_pot.png <- 26.1.2 block/crimson_roots_pot
+26.1  assets/netherupdatebackport/textures/block/respawn_anchor_top.png <- 26.1.2 block/respawn_anchor_top
+26.1  assets/trailsandtalesbackport/textures/item/pink_petals.png <- 26.1.2 item/pink_petals
+26.1  assets/wildupdatebackport/textures/block/frogspawn.png <- 26.1.2 block/frogspawn
+
+## Left out
+1.21  assets/villagerbackport/textures/items/leather_horse_armor.png: two layers since 1.21.11; the backport's model draws one
+26.1  assets/villagerbackport/textures/items/leather_horse_armor.png: two layers since 1.21.11; the backport's model draws one
+26.2  assets/villagerbackport/textures/items/leather_horse_armor.png: two layers since 1.21.11; the backport's model draws one
+26.3  assets/villagerbackport/textures/items/leather_horse_armor.png: two layers since 1.21.11; the backport's model draws one

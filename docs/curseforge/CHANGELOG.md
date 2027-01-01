@@ -11,6 +11,7 @@
 *   **The horizon looks like today's Minecraft.** The pale band above the land is back (it had turned as blue as the sky), far land gets a light haze, and far clouds fade out softly. New setting: Modern Fog.
 *   **Walls join as in current Java.** Cobblestone walls and mods' walls, such as Village & Pillage's, had a gap under a second row and a post in the middle.
 *   In the resource pack list, Default has the Programmer Art icon.
+*   Fixed: the white, blue, brown and black dyes kept their old look beside the 12 new ones. Signs, banner patterns, the cartography table and more of the backports' items and blocks also follow the newest version you have installed.
 *   Structure blocks and `/clone` keep the water in blocks.
 *   A block that holds water does not catch fire.
 *   Fixed: a dark blue area showed below the horizon where land fades out, most of all with OptiFine.

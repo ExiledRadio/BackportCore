@@ -52,6 +52,7 @@ Run these again with the new jar. "Writes" is below `src/main/resources/assets/b
 | `textures/build.py` (with `layers.py` and `tables.py`), `eggs.py` | `src/main/resources/backportcore_packs/modern-<version>/`: vanilla's textures as that version has them | `MC_JARS` |
 | `textures/pack_names.py` (with the other `pack_*.py` and `models112.py`) | `structure/texture_names.txt`, `texture_layouts.txt`, `sound_names.txt`: how a later resource pack is read | `MC_JARS`, `MC_ASSETS`, `MC_1122_SOURCE` |
 | `textures/pack_models.py`, then `more_items.py` | `modernpacks/vanilla/`: vanilla's block and item models for such packs | `MC_JARS` |
+| `textures/family.py <folder with the backports' jars>`, after `build.py` | the same layers for the backports' own copies of vanilla's textures, and `textures/family_report.txt` | `MC_JARS`, the backports' jars |
 | `textures/optifine_ctm.py` | connected glass for each texture layer; `build.py` calls it too | |
 | `mojang_sounds/generate.py` | `src/main/resources/backportcore/mojang_sounds.txt`: the sounds Core downloads from Mojang | internet, the backports' jars |
 | `shaders/write_shaders.py` | `shader_files/`: Core's own halves for resource packs' shaders | |
