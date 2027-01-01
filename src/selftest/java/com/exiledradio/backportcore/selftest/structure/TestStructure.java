@@ -8,14 +8,12 @@ import com.exiledradio.backportcore.structure.TemplatePlacement;
 import com.exiledradio.backportcore.terrain.TerrainHeights;
 
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureStart;
 
@@ -39,11 +37,8 @@ public final class TestStructure extends ScatteredStructure {
     @Override
     protected boolean canStartAt(World world, int chunkX, int chunkZ) {
         BlockPos spawn = world.getSpawnPoint();
-        if (Math.abs(chunkX - (spawn.getX() >> 4)) > 24 || Math.abs(chunkZ - (spawn.getZ() >> 4)) > 24) {
-            return false;
-        }
-        Biome biome = world.getBiomeProvider().getBiome(new BlockPos((chunkX << 4) + 8, 0, (chunkZ << 4) + 8));
-        return biome != Biomes.OCEAN && biome != Biomes.DEEP_OCEAN && biome != Biomes.FROZEN_OCEAN;
+        // Every biome: some worlds start on an island with nothing but ocean in reach.
+        return Math.abs(chunkX - (spawn.getX() >> 4)) <= 24 && Math.abs(chunkZ - (spawn.getZ() >> 4)) <= 24;
     }
 
     @Override
