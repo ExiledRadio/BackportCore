@@ -576,11 +576,14 @@ public final class Equippables {
         return a;
     }
 
-    /** P196, in Forge's {@code ArmorProperties.applyArmor} for {@code stack.damageItem}. */
-    public static void wear(ItemStack stack, int amount, EntityLivingBase entity, DamageSource source) {
-        if (!stack.hasTagCompound() || wears(stack, source)) {
-            stack.damageItem(amount, entity);
-        }
+    /**
+     * P196, in Forge's {@code ArmorProperties.applyArmor}, the stack that {@code stack.damageItem} is called on.
+     *
+     * @return the stack, or the empty one, which {@code damageItem} does nothing to, for a stack that this source does not
+     *         wear out. An amount of 0 would not do: a mod that redirects the call may work out its own amount.
+     */
+    public static ItemStack worn(ItemStack stack, DamageSource source) {
+        return !stack.hasTagCompound() || wears(stack, source) ? stack : ItemStack.EMPTY;
     }
 
     // ---- gliding

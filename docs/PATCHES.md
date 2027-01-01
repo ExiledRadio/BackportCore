@@ -377,7 +377,7 @@ one. It changes no class of the game.
 ### P180: Thrown projectiles
 
 * **Where:** EntityThrowable.onUpdate
-* **What and why:** Snowballs, eggs, potions and ender pearls move and look for blocks in the order of today's `ThrowableProjectile.tick`.
+* **What and why:** Snowballs, eggs, potions and ender pearls move and look for blocks in the order of today's `ThrowableProjectile.tick`. The game's own `rayTraceBlocks` call stays in place and only its result goes through a hook, because Aqua Acrobatics redirects that call.
 * **Transformer:** [`asm/ThrowableTransformer`](../src/main/java/com/exiledradio/backportcore/asm/ThrowableTransformer.java). **Hooks:** [`pearl/ThrowableHooks`](../src/main/java/com/exiledradio/backportcore/pearl/ThrowableHooks.java)
 
 ### P181: Ender pearls and their owner
@@ -451,7 +451,7 @@ one. It changes no class of the game.
 ### P196: Equippable items and equipment assets
 
 * **Where:** EntityLiving, EntityLivingBase, EntityPlayerSP, NetHandlerPlayServer, ItemElytra, ItemStack, Item, ItemArmor, BlockDispenser, ArmorProperties, AbstractHorse, EntityHorse, EntityLlama, ContainerHorseInventory and the armor, elytra, head, saddle, llama and cape layers
-* **What and why:** An item with a `minecraft:equippable` or `glider` component can be worn, glided with, dispensed and put on animals, and is drawn as the resource pack's equipment asset says. A stack without them is left to 1.12.2.
+* **What and why:** An item with a `minecraft:equippable` or `glider` component can be worn, glided with, dispensed and put on animals, and is drawn as the resource pack's equipment asset says. A stack without them is left to 1.12.2. `ArmorProperties.applyArmor` keeps its `damageItem` calls, because Better Hurt Timer and Worse Hurt Timer redirect them.
 * **Transformer:** [`asm/EquippablesTransformer`](../src/main/java/com/exiledradio/backportcore/asm/EquippablesTransformer.java). **Hooks:** [`worn/Equippables`](../src/main/java/com/exiledradio/backportcore/worn/Equippables.java), [`worn/AnimalGear`](../src/main/java/com/exiledradio/backportcore/worn/AnimalGear.java), [`worn/client/WornEquipment`](../src/main/java/com/exiledradio/backportcore/worn/client/WornEquipment.java)
 
 ## Enchantments from data packs

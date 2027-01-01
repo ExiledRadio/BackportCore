@@ -1,3 +1,9 @@
+# 1.9.7
+
+*   Fixed: the game stopped while starting with Aqua Acrobatics ("rayTraceThroughLiquid ... failed injection check") and with Better Hurt Timer or
+    Worse Hurt Timer ("modifyAbsorbItem ... failed injection check"). Those mods redirect a call that Core's patch had replaced; P180 and P196
+    now leave the call in place and change only what goes into it or comes out of it.
+
 # 1.9.6
 
 *   Lava and other mods' liquids in blocks, with Core's own waterlogging (setting `waterlogging.liquids` ALL, off at first): buckets, dispensers,

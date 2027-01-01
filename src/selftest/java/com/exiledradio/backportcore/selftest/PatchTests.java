@@ -168,6 +168,22 @@ public final class PatchTests {
             {"net.minecraft.advancements.critereon.BrewedPotionTrigger", "P170", new String[] {"brewedPotion"}},
             {"net.minecraft.advancements.critereon.EnterBlockTrigger", "P170", new String[] {"enterBlock"}},
             {"net.minecraft.advancements.critereon.ItemDurabilityTrigger", "P170", new String[] {"itemDurabilityChanged"}},
+            {"net.minecraft.entity.projectile.EntityThrowable", "P180", new String[] {"beforeMove", "rayTrace", "afterMove"}},
+            // applyArmor wears out the piece that took the hit, then every piece for what armor points absorbed.
+            {"net.minecraftforge.common.ISpecialArmor$ArmorProperties", "P196", new String[] {"worn*2"}},
+    };
+
+    /**
+     * Calls of the game that a patch works around but has to leave in place, since a mod's mixin {@code @Redirect} on one
+     * stops the game when it is gone: class, patch, MCP name, SRG name, descriptor, how many.
+     */
+    private static final Object[][] KEPT_CALLS = {
+            // Aqua Acrobatics (EntityThrowableMixin).
+            {"net.minecraft.entity.projectile.EntityThrowable", "P180", "rayTraceBlocks", "func_72933_a",
+                    "(Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Vec3d;)Lnet/minecraft/util/math/RayTraceResult;", 1},
+            // Better Hurt Timer and Worse Hurt Timer (DamageSpecialArmorMixin).
+            {"net.minecraftforge.common.ISpecialArmor$ArmorProperties", "P196", "damageItem", "func_77972_a",
+                    "(ILnet/minecraft/entity/EntityLivingBase;)V", 2},
     };
 
     private PatchTests() {
@@ -376,6 +392,7 @@ public final class PatchTests {
                     out = t.transform(name, name, out);
                 }
                 verify("dev " + c[1], name, out, (String[]) c[2]);
+                verifyKept("dev " + c[1], name, out);
                 if (name.endsWith("EntityPlayerSP")) {
                     check("dev P2 beside Fluidlogged API: its own sprint hook is still there",
                             countCalls(read(out), "canFlyDisableSprint") == 1, countCalls(read(out), "canFlyDisableSprint"));
@@ -511,6 +528,7 @@ public final class PatchTests {
                     }
                     check("SRG " + c[1] + " transformed", out != raw, Asm.state((String) c[1]));
                     verify("SRG " + c[1], name, out, (String[]) c[2]);
+                    verifyKept("SRG " + c[1], name, out);
                 }
             }
         });
@@ -658,6 +676,8 @@ public final class PatchTests {
             case "P472": cls = "EnumValuesTransformer"; break;
             case "P165": cls = "ScoreDrawTransformer"; break;
             case "P166": cls = "ModernStatsTransformer"; break;
+            case "P180": cls = "ThrowableTransformer"; break;
+            case "P196": cls = "EquippablesTransformer"; break;
             case "P170": cls = "NativeTriggersTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
@@ -683,6 +703,25 @@ public final class PatchTests {
             }
         }
         check(label + ": every method of " + name + " verifies", bad == null, bad);
+    }
+
+    /** The calls of {@link #KEPT_CALLS} are still in the class this patch was checked on. */
+    private static void verifyKept(String label, String name, byte[] out) {
+        for (Object[] kept : KEPT_CALLS) {
+            if (!name.equals(kept[0]) || !label.endsWith(" " + kept[1])) {
+                continue;
+            }
+            int count = 0;
+            for (MethodNode m : read(out).methods) {
+                for (AbstractInsnNode insn : m.instructions.toArray()) {
+                    if (insn instanceof MethodInsnNode && (((MethodInsnNode) insn).name.equals(kept[2]) || ((MethodInsnNode) insn).name.equals(kept[3]))
+                            && ((MethodInsnNode) insn).desc.equals(kept[4])) {
+                        count++;
+                    }
+                }
+            }
+            check(label + ": " + kept[2] + " is still called, for other mods' mixins", count == (Integer) kept[5], count);
+        }
     }
 
     /** Every return of Chunk(World, int, int) calls SectionFluidStates.install first, and the class verifies. */
@@ -749,6 +788,8 @@ public final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/structure/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/shape/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/ownership/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/pearl/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/worn/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/util/"))
                         || ((MethodInsnNode) insn).owner.startsWith("git/jbredwards/"))) {
                     n++;

@@ -112,16 +112,18 @@ public final class ThrowableHooks {
     }
 
     /**
-     * P180, {@code onUpdate}'s {@code world.rayTraceBlocks(from, to)}: today's trace passes blocks without a
-     * collision box. An end gateway 1.12.2's trace meets is still returned; a nether portal, which 1.12.2's trace also
+     * P180, the result of {@code onUpdate}'s {@code world.rayTraceBlocks(from, to)}: today's trace passes blocks without
+     * a collision box. An end gateway 1.12.2's trace meets is still returned; a nether portal, which 1.12.2's trace also
      * stopped on, now takes the throwable through its block collision.
+     *
+     * @param old what 1.12.2's trace hit, or what another mod's mixin on that call made of it
      */
-    public static RayTraceResult rayTrace(World world, Vec3d from, Vec3d to) {
-        if (!blocksAct()) {
-            return world.rayTraceBlocks(from, to);
-        }
-        RayTraceResult old = world.rayTraceBlocks(from, to);
-        if (old == null || old.typeOfHit != RayTraceResult.Type.BLOCK) {
+    public static RayTraceResult rayTrace(RayTraceResult old, EntityThrowable e, Vec3d from, Vec3d to) {
+        return throughBlocks(old, e.world, from, to);
+    }
+
+    private static RayTraceResult throughBlocks(RayTraceResult old, World world, Vec3d from, Vec3d to) {
+        if (!blocksAct() || old == null || old.typeOfHit != RayTraceResult.Type.BLOCK) {
             return old;
         }
         IBlockState hit = world.getBlockState(old.getBlockPos());
@@ -129,6 +131,16 @@ public final class ThrowableHooks {
             return old;
         }
         return world.rayTraceBlocks(from, to, false, true, false);
+    }
+
+    /**
+     * The whole trace, 1.12.2's included.
+     *
+     * @deprecated the patch leaves 1.12.2's trace in place and calls {@link #rayTrace(RayTraceResult, EntityThrowable, Vec3d, Vec3d)}
+     */
+    @Deprecated
+    public static RayTraceResult rayTrace(World world, Vec3d from, Vec3d to) {
+        return throughBlocks(world.rayTraceBlocks(from, to), world, from, to);
     }
 
     /**

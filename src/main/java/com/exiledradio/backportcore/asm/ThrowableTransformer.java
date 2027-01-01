@@ -17,13 +17,15 @@ import java.util.List;
  * and {@code pearl/EnderPearls}.
  * <ul>
  *   <li>P180 {@code EntityThrowable.onUpdate}: {@code ThrowableHooks.beforeMove(this)} before the first
- *       {@code new Vec3d} (after the ground check, before the ray trace); the ray trace
- *       {@code world.rayTraceBlocks(from, to)} becomes {@code ThrowableHooks.rayTrace(world, from, to)};
+ *       {@code new Vec3d} (after the ground check, before the ray trace); the result
+ *       of {@code world.rayTraceBlocks(from, to)} goes through {@code ThrowableHooks.rayTrace(result, this, from, to)};
  *       {@code ThrowableHooks.afterMove(this)} before the last {@code setPosition}.</li>
  *   <li>P181 {@code EntityEnderPearl.onUpdate}: its {@code this.getThrower()} becomes
  *       {@code EnderPearls.throwerForTick(this)}.</li>
  * </ul>
- * All straight-line: two static calls added, two calls swapped for static calls with the same stack.
+ * All straight-line: three static calls added, and P181's call swapped for a static call with the same stack. The ray
+ * trace itself stays in place, so another mod's mixin {@code @Redirect} on it still finds its target: a redirect
+ * without one stops the game.
  */
 public final class ThrowableTransformer implements IClassTransformer {
 
@@ -33,7 +35,8 @@ public final class ThrowableTransformer implements IClassTransformer {
     private static final String PEARLS = "com/exiledradio/backportcore/pearl/EnderPearls";
     private static final String THROWABLE_DESC = "(Lnet/minecraft/entity/projectile/EntityThrowable;)V";
     private static final String VEC = "net/minecraft/util/math/Vec3d";
-    private static final String TRACE_DESC = "(L" + VEC + ";L" + VEC + ";)Lnet/minecraft/util/math/RayTraceResult;";
+    private static final String RESULT = "Lnet/minecraft/util/math/RayTraceResult;";
+    private static final String TRACE_DESC = "(L" + VEC + ";L" + VEC + ";)" + RESULT;
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -71,14 +74,26 @@ public final class ThrowableTransformer implements IClassTransformer {
                     + ", setPosition calls " + positions.size() + ")");
             return basicClass;
         }
+        // The trace's two ends, loaded from locals just before the call: the hook after it needs them again.
+        MethodInsnNode trace = traces.get(0);
+        AbstractInsnNode to = trace.getPrevious();
+        AbstractInsnNode from = to == null ? null : to.getPrevious();
+        if (from == null || to.getOpcode() != Opcodes.ALOAD || from.getOpcode() != Opcodes.ALOAD) {
+            Asm.skipped("P180", what, "the ray trace's ends are not two locals");
+            return basicClass;
+        }
         InsnList before = new InsnList();
         before.add(new VarInsnNode(Opcodes.ALOAD, 0));
         before.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "beforeMove", THROWABLE_DESC, false));
         m.instructions.insertBefore(firstVec, before);
 
-        MethodInsnNode trace = traces.get(0);
-        m.instructions.set(trace, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "rayTrace",
-                "(Lnet/minecraft/world/World;L" + VEC + ";L" + VEC + ";)Lnet/minecraft/util/math/RayTraceResult;", false));
+        InsnList traced = new InsnList();
+        traced.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        traced.add(new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) from).var));
+        traced.add(new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) to).var));
+        traced.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "rayTrace",
+                "(" + RESULT + "Lnet/minecraft/entity/projectile/EntityThrowable;L" + VEC + ";L" + VEC + ";)" + RESULT, false));
+        m.instructions.insert(trace, traced);
 
         // The last setPosition(posX, posY, posZ): its receiver and three arguments are loaded just before it.
         MethodInsnNode last = positions.get(positions.size() - 1);
