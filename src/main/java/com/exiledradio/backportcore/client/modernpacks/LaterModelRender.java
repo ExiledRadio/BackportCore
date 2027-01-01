@@ -11,9 +11,11 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
+import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -23,19 +25,24 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * Stands in for vanilla's renderer of a mob a later version remodeled ({@link ModernModels}): a mob whose texture a
  * modern pack serves as the later file is drawn with the later model (1.12's {@link RenderLiving} pipeline, no extra
  * scale, as later renderers draw it); every other goes to vanilla's renderer untouched.
+ *
+ * <p>It is a {@link RenderLivingBase} as the one it stands for, with that one's model and layers: other mods look for
+ * that (Techguns' gibs had no texture of their own without it).
  */
 @SideOnly(Side.CLIENT)
-final class LaterModelRender<T extends EntityLiving> extends Render<T> {
+final class LaterModelRender<T extends EntityLiving> extends RenderLivingBase<T> {
 
     private static Method getEntityTexture;
+    private static Method preRenderCallback;
     private static boolean textureFailed;
 
     private final Render<T> vanilla;
     private final RenderLiving<T> later;
 
     LaterModelRender(RenderManager manager, Render<T> vanilla, ModelBase model, float shadow) {
-        super(manager);
+        super(manager, vanilla instanceof RenderLivingBase ? ((RenderLivingBase<T>) vanilla).getMainModel() : model, 0.0F);
         this.vanilla = vanilla;
+        shareLayers();
         this.later = new RenderLiving<T>(manager, model, shadow) {
             @Override
             protected ResourceLocation getEntityTexture(T entity) {
@@ -69,6 +76,7 @@ final class LaterModelRender<T extends EntityLiving> extends Render<T> {
 
     @Override
     public void doRender(T entity, double x, double y, double z, float entityYaw, float partialTicks) {
+        this.mainModel = getMainModel();
         pick(entity).doRender(entity, x, y, z, entityYaw, partialTicks);
     }
 
@@ -88,6 +96,37 @@ final class LaterModelRender<T extends EntityLiving> extends Render<T> {
         super.setRenderOutlines(renderOutlines);
         vanilla.setRenderOutlines(renderOutlines);
         later.setRenderOutlines(renderOutlines);
+    }
+
+    /** The model another mod finds here: what the wrapped renderer draws now. */
+    @Override
+    public ModelBase getMainModel() {
+        return this.vanilla instanceof RenderLivingBase ? ((RenderLivingBase<T>) this.vanilla).getMainModel() : this.mainModel;
+    }
+
+    @Override
+    protected void preRenderCallback(T entity, float partialTicks) {
+        Render<T> render = pick(entity);
+        if (!(render instanceof RenderLivingBase)) {
+            return;
+        }
+        try {
+            if (preRenderCallback == null) {
+                preRenderCallback = ReflectionHelper.findMethod(RenderLivingBase.class, "preRenderCallback", "func_77041_b",
+                        EntityLivingBase.class, float.class);
+            }
+            preRenderCallback.invoke(render, entity, partialTicks);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The wrapped renderer's own list, so a layer another mod adds here is drawn. */
+    private void shareLayers() {
+        if (this.vanilla instanceof RenderLivingBase) {
+            this.layerRenderers = ReflectionHelper.getPrivateValue(RenderLivingBase.class, (RenderLivingBase<T>) this.vanilla,
+                    "layerRenderers", "field_177097_h");
+        }
     }
 
     @Override
