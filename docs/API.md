@@ -15,7 +15,7 @@ repositories {
     maven { url 'https://cursemaven.com' }
 }
 dependencies {
-    deobfCompile 'curse.maven:backport-core-1788299:10725848'   // 1.9.5; needs stable_39 mappings
+    deobfCompile 'curse.maven:backport-core-1788299:10789020'   // 1.9.6; needs stable_39 mappings
 }
 ```
 
@@ -29,14 +29,14 @@ repositories {
     maven { url 'https://cursemaven.com' }
 }
 dependencies {
-    implementation fg.deobf('curse.maven:backport-core-1788299:10725848')   // 1.9.5
+    implementation fg.deobf('curse.maven:backport-core-1788299:10789020')   // 1.9.6
 }
 ```
 
 The last number is the file's id: the end of its address on CurseForge. In your `@Mod` annotation, ask for that version or later:
 
 ```java
-dependencies = "required-after:backportcore@[1.9.5,)"
+dependencies = "required-after:backportcore@[1.9.6,)"
 ```
 
 **The backports themselves** build against a dev jar made in this repo. In the backport's `build.gradle`:

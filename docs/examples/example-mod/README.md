@@ -6,7 +6,7 @@ A complete Forge mod for 1.12.2 that uses Backport Core. Each class shows one th
 
 ## You need
 
-Java 8 (a JDK, not only a JRE). Gradle gets the rest: Forge, and Backport Core 1.9.5 from CurseForge.
+Java 8 (a JDK, not only a JRE). Gradle gets the rest: Forge, and Backport Core 1.9.6 from CurseForge.
 
 ## Build it
 

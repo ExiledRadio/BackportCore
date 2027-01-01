@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  * "required-after" makes Forge ask for Backport Core when it is missing, and loads it before this mod.
  */
 @Mod(modid = ExampleMod.MOD_ID, name = "Backport Example", version = "1.0.0",
-        dependencies = "required-after:backportcore@[1.9.5,)")
+        dependencies = "required-after:backportcore@[1.9.6,)")
 public class ExampleMod {
 
     public static final String MOD_ID = "backportexample";
