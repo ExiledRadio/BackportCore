@@ -130,6 +130,7 @@ import com.exiledradio.backportcore.recipe.PackRecipes;
 import com.exiledradio.backportcore.recipe.RecipeOrder;
 import com.exiledradio.backportcore.recipe.RecipeUnlocks;
 import com.exiledradio.backportcore.recipe.book.SmeltingBooks;
+import com.exiledradio.backportcore.recipe.book.client.BookTwins;
 import com.exiledradio.backportcore.recipe.book.client.ClientBooks;
 import com.exiledradio.backportcore.seedcheck.OverworldDump;
 import com.exiledradio.backportcore.settings.BackportSettings;
@@ -577,6 +578,7 @@ public final class BackportCore {
         HorseLook.loadComplete();
         VexLook.loadComplete();
         ModernModels.install();
+        MinecraftForge.EVENT_BUS.register(new BookTwins());
         HudCompat.log();
     }
 
