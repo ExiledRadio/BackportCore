@@ -58,6 +58,8 @@ one. It changes no class of the game.
 | [P26](#p26-cloud-distance) | Cloud Distance | RenderGlobal.renderClouds, renderCloudsFancy |
 | [P27](#p27-weather-effect-radius) | Weather Effect Radius | EntityRenderer.renderRainSnow |
 | [P28](#p28-chunk-fade) | Chunk Fade | ChunkRenderContainer.preRenderChunk, RenderGlobal.renderBlockLayer |
+| [P497](#p497-modern-fog-over-the-blocks) | Modern fog over the blocks | RenderGlobal.renderBlockLayer |
+| [P498](#p498-no-blue-plane-under-the-horizon) | No blue plane under the horizon | RenderGlobal.renderSky |
 | [P29](#p29-title-logo) | Title logo | GuiMainMenu.drawScreen |
 | [P30](#p30-f3-and-f3--c-as-key-binds) | F3 and F3 + C as key binds | Minecraft.runTickKeyboard |
 | [P31](#p31-menu-backgrounds) | Menu backgrounds | GuiScreen.drawBackground, drawWorldBackground; GuiSlot.drawScreen |
@@ -1243,6 +1245,18 @@ one. It changes no class of the game.
 * **Where:** ChunkRenderContainer.preRenderChunk, RenderGlobal.renderBlockLayer
 * **What and why:** New chunks fade in, as 1.21.11's option says.
 * **Transformer:** [`asm/ChunkFadeTransformer`](../src/main/java/com/exiledradio/backportcore/asm/ChunkFadeTransformer.java). **Hooks:** [`presentation/client/PresentationHooks`](../src/main/java/com/exiledradio/backportcore/presentation/client/PresentationHooks.java)
+
+### P497: Modern fog over the blocks
+
+* **Where:** RenderGlobal.renderBlockLayer
+* **What and why:** 1.21.6 puts a pale haze over far land besides the fog at the render distance, and 26.4 fades that edge into the sky behind it. 1.12.2's one linear fog can do neither, so a small shader draws the blocks while that fog applies.
+* **Transformer:** [`asm/TerrainFogTransformer`](../src/main/java/com/exiledradio/backportcore/asm/TerrainFogTransformer.java). **Hooks:** [`presentation/client/PresentationHooks`](../src/main/java/com/exiledradio/backportcore/presentation/client/PresentationHooks.java)
+
+### P498: No blue plane under the horizon
+
+* **Where:** RenderGlobal.renderSky
+* **What and why:** 1.12.2's sky ends with a dark blue plane at sea level, which shows below the horizon where the land fades out. Today's sky has none, so it is left out while the modern fog is on.
+* **Transformer:** [`asm/SkySeaPlaneTransformer`](../src/main/java/com/exiledradio/backportcore/asm/SkySeaPlaneTransformer.java). **Hooks:** [`presentation/client/PresentationHooks`](../src/main/java/com/exiledradio/backportcore/presentation/client/PresentationHooks.java)
 
 ### P67: Moved render chunks are rebuilt
 

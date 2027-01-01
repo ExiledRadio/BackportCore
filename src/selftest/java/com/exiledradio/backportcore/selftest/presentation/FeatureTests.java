@@ -87,7 +87,7 @@ public final class FeatureTests {
                 // The category's other fields (attachToFullBlocks, 1.8.1) are not features.
                 settings += field.getType() == CoreConfig.FeatureSetting.class ? 1 : 0;
             }
-            check("features: 17 features, one config field each", Feature.values().length == 17 && settings == 17, settings);
+            check("features: 18 features, one config field each", Feature.values().length == 18 && settings == 18, settings);
             // A mod's request fills DEFAULT; the player's ON or OFF wins.
             Features.setForTests(Feature.LOCATOR_BAR, CoreConfig.FeatureSetting.DEFAULT);
             Features.request(Feature.LOCATOR_BAR, true);

@@ -177,7 +177,8 @@ public final class CoreShaders {
         return on;
     }
 
-    private static boolean optifineShaders() {
+    /** @return true while an OptiFine shader pack is on: it draws the world with its own programs */
+    public static boolean optifineShaders() {
         if (!shaderPackLooked) {
             shaderPackLooked = true;
             try {
@@ -363,6 +364,11 @@ public final class CoreShaders {
     public static void terrain(int layer) {
         terrainLayer = layer & 3;
         begin(TERRAIN);
+    }
+
+    /** @return true when a picked pack's own shader draws the blocks */
+    public static boolean drawsTerrain() {
+        return on && pick(TERRAIN) != null;
     }
 
     /** {@code ActiveRenderInfo.updateRenderInfo}: the camera is set up, the world follows. */

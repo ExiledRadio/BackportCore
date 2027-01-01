@@ -1,3 +1,10 @@
+# Unreleased
+
+*   **The horizon looks like today's Minecraft.** The pale band above the land is back (it had turned as blue as the sky), far land gets a light haze, and far clouds fade out softly. New setting: Modern Fog.
+*   Fixed: a dark blue area showed below the horizon where land fades out, most of all with OptiFine.
+*   The fog no longer turns dark at night or under trees, as in newer versions.
+*   Fixed: rain changed the fog of a boss fight.
+
 # 1.9.5
 
 This update is for people who make packs and mods.

@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.presentation.LegacyCopies;
 import com.exiledradio.backportcore.presentation.client.DebugText;
 import com.exiledradio.backportcore.presentation.client.FogPipeline;
 import com.exiledradio.backportcore.presentation.versions.Look118;
+import com.exiledradio.backportcore.presentation.versions.look121.client.Fog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
@@ -66,7 +67,7 @@ public final class Look118Client {
             public void distance(FogPipeline.Distance d) {
                 // Forge's fog event fires only for 1.12.2's clear-air branch (not in water, lava, blindness or
                 // powder snow); its thick-fog case (the nether's, a boss's) and the sky keep vanilla's, as 1.18.1's.
-                if (d.fogMode == -1 || !Float.isNaN(d.start()) || thickFog(d.entity)) {
+                if (d.fogMode == -1 || !Float.isNaN(d.start()) || Fog.thick(d.entity)) {
                     return;
                 }
                 d.set(Look118.terrainFogStart(d.far), Look118.terrainFogEnd(d.far));
@@ -76,12 +77,6 @@ public final class Look118Client {
         if (LegacyCopies.coreRuns(LEGACY)) {
             MinecraftForge.EVENT_BUS.register(new AutosaveIndicator());
         }
-    }
-
-    private static boolean thickFog(Entity entity) {
-        Minecraft mc = Minecraft.getMinecraft();
-        return mc.world == null || entity == null || mc.world.provider.doesXZShowFog((int) entity.posX, (int) entity.posZ)
-                || mc.ingameGUI.getBossOverlay().shouldCreateFog();
     }
 
     /** 1.18.2's {@code DebugScreenOverlay}: "Block: x y z [x y z in chunk]", "Chunk: x y z [x z in r.X.Z.mca]". */

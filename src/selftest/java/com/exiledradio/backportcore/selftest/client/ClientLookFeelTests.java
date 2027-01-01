@@ -44,7 +44,7 @@ public final class ClientLookFeelTests {
 
     static void title(Minecraft mc) throws Exception {
         GuiScreen menu = mc.currentScreen;
-        for (String p : new String[] {"P26", "P27", "P28", "P29", "P30"}) {
+        for (String p : new String[] {"P26", "P27", "P28", "P29", "P30", "P497", "P498"}) {
             check("client: " + p + " applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state(p)),
                     com.exiledradio.backportcore.asm.Asm.state(p));
         }

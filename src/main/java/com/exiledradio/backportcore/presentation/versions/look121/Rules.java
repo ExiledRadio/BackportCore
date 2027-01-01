@@ -103,8 +103,8 @@ public final class Rules {
      * @return the environmental fog's value at the camera (0 to 1) with rain fog {@code m}
      */
     public static float rainFogAtCamera(float m) {
-        float start = RAIN_FOG_BASE_START + -160.0F * m;
-        float end = Math.max(Math.min(96.0F, RAIN_FOG_BASE_END), RAIN_FOG_BASE_END + -256.0F * m);
+        float start = hazeStart(m);
+        float end = hazeEnd(m);
         return start >= 0.0F ? 0.0F : -start / (end - start);
     }
 
@@ -123,8 +123,18 @@ public final class Rules {
         return Math.min(start, -atCamera * end / (1.0F - atCamera));
     }
 
-    static final float RAIN_FOG_BASE_START = 0.0F;
-    static final float RAIN_FOG_BASE_END = 1024.0F;
+    /** @return where 1.21.6's environmental fog starts, in blocks from the camera, with rain fog {@code m} (0 to 1) */
+    public static float hazeStart(float m) {
+        return HAZE_START - 160.0F * m;
+    }
+
+    /** @return where 1.21.6's environmental fog is full, in blocks from the camera, with rain fog {@code m} (0 to 1) */
+    public static float hazeEnd(float m) {
+        return Math.max(96.0F, HAZE_END - 256.0F * m);
+    }
+
+    private static final float HAZE_START = 0.0F;
+    private static final float HAZE_END = 1024.0F;
 
     // ---- 1.21.11: nether fog (the_nether's fog_start_distance and fog_end_distance) ----
 

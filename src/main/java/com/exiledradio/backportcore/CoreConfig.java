@@ -879,6 +879,11 @@ public final class CoreConfig {
         @Setting.Look("features")
         public FeatureSetting locatorBar = FeatureSetting.DEFAULT;
 
+        @Config.Comment({"1.21.6's fog: far land gets a pale haze before the fog at the edge of the render distance, and",
+                "far clouds thin out into the sky. Shader packs, and mods with their own way to draw the land, keep", "their own. DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting modernFog = FeatureSetting.DEFAULT;
+
         @Config.Comment({"1.21.9's Invert Mouse X (Mouse Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
         public FeatureSetting invertMouseX = FeatureSetting.DEFAULT;
@@ -899,7 +904,8 @@ public final class CoreConfig {
         @Setting.Look("features")
         public FeatureSetting otherPlayers = FeatureSetting.DEFAULT;
 
-        @Config.Comment({"26.4's Improved Fog: the fog takes the sky's color (Video Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Config.Comment({"26.4's Improved Fog: the edge of the land fades into the sky behind it (Video Settings). Needs Modern Fog.",
+                "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
         public FeatureSetting improvedFog = FeatureSetting.DEFAULT;
 

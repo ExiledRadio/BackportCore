@@ -1,3 +1,13 @@
+# Unreleased
+
+*   1.21.6's fog (`features.modernFog`, P497, `presentation.client.TerrainFog`): far land gets a pale haze (0 to 1024 blocks, nearer in rain) besides the
+    fog at the render distance, drawn with a small shader; and far clouds get thinner instead of taking the fog's color (`ModernClouds.startThinning`).
+*   Fixed: 26.4's Improved Fog gave the whole fog the sky's blue, so the pale band at the horizon was gone. The fog keeps its own color, and only the
+    edge of the land fades into the sky that is behind it (`TerrainFog.takeSky`).
+*   No dark blue plane under the horizon where land fades out (P498), and with OptiFine's Fast or Fancy fog the modern fog ends at the real render distance.
+*   1.13: the fog is no longer darkened by the light where the player stands (`Look113Client.withoutFogDimming`), at night and under trees.
+*   Fixed: rain changed a boss's fog, which has its own distances.
+
 # 1.9.5
 
 *   [Examples](docs/examples/README.md): 25 small packs and mods that work as they are, each with a page and a zip (`tools/examples.py`).

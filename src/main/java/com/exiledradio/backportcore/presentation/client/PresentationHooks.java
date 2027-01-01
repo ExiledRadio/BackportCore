@@ -25,6 +25,7 @@ import net.minecraft.client.gui.toasts.IToast;
 import net.minecraft.client.gui.toasts.RecipeToast;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.client.renderer.InventoryEffectRenderer;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.chunk.RenderChunk;
@@ -285,6 +286,30 @@ public final class PresentationHooks {
     /** P28: after each layer's chunks. */
     public static void chunkFadeEnd() {
         RenderOptions.chunkLayerEnd();
+    }
+
+    /** P497: before each layer's chunks. */
+    public static void terrainFogBegin() {
+        TerrainFog.begin();
+    }
+
+    /** P497: after each layer's chunks. */
+    public static void terrainFogEnd() {
+        TerrainFog.end();
+    }
+
+    /** P498: {@code RenderGlobal.renderSky}'s plane at sea level, its display list. */
+    public static void skySeaPlane(int list) {
+        if (!TerrainFog.withoutSeaPlane()) {
+            GlStateManager.callList(list);
+        }
+    }
+
+    /** P498: the same plane as OptiFine draws it, from a vertex buffer. */
+    public static void skySeaPlane(VertexBuffer buffer, int mode) {
+        if (!TerrainFog.withoutSeaPlane()) {
+            buffer.drawArrays(mode);
+        }
     }
 
     /** P29: {@code GuiMainMenu.drawScreen}'s logo pieces. */

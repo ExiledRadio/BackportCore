@@ -29,12 +29,13 @@ fallback (Accessibility options go to Chat Settings, Mouse options to Controls).
 | `airBubblePop` | 1.21.2 | Air bubbles pop, with a sound, as air runs out. |
 | `itemRarityTooltips` | 1.21.2 | Item names colored by rarity in tooltips. |
 | `locatorBar` | 1.21.6 | Locator bar: other players as dots on the experience bar. See below. |
+| `modernFog` | 1.21.6 | A pale haze over far land, and far clouds that thin out into the sky. |
 | `invertMouseX` | 1.21.9 | Invert Mouse X (Mouse Settings). |
 | `sprintWindow` | 1.21.9 | Double-tap forward to sprint, window in ticks (Controls). |
 | `chatDrafts` | 1.21.9 | Save Unsent Chats: a message closed with Escape stays as a draft (Chat Settings). |
 | `repeatRecipe` | 26.4 | R places the recipe book's last recipe again. |
 | `otherPlayers` | 26.4 | Other Players screen on P, to mute players' chat. `DEFAULT` keeps it on at any look, as before. |
-| `improvedFog` | 26.4 | Fog takes the sky's color (Video Settings). |
+| `improvedFog` | 26.4 | The edge of the land fades into the sky behind it (Video Settings). Needs `modernFog`. |
 
 ## Locator bar
 
