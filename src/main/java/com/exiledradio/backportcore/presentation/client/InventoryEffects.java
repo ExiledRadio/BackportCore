@@ -2,7 +2,6 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
-import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
@@ -13,6 +12,8 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.InventoryEffectRenderer;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.resources.IResource;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
@@ -24,6 +25,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import org.lwjgl.input.Mouse;
 
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -31,6 +34,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+
+import javax.imageio.ImageIO;
 
 /**
  * The active effects beside an inventory as 1.18 and 1.21.11 draw them ({@link VanillaRevisions#effectsBesideInventory},
@@ -57,6 +62,9 @@ public final class InventoryEffects {
     static final String SPRITE_AMBIENT = "textures/gui/sprites/container/inventory/effect_background_ambient.png";
     static final String SPRITE_LARGE = "textures/gui/sprites/container/inventory/effect_background_large.png";
     static final String SPRITE_SMALL = "textures/gui/sprites/container/inventory/effect_background_small.png";
+
+    /** The background's width in {@code inventory.png}: 140 in 1.12.2's, 120 in vanilla's since 1.14; a resource pack's can be either. */
+    private static int sourceWidth = 140;
 
     private static Method vanilla;
 
@@ -360,11 +368,27 @@ public final class InventoryEffects {
             SystemToasts.nineSlice(32, 32, 0, 0, 32, 32, 32, 32, 4, 4, 4, 4);
         } else {
             mc.getTextureManager().bindTexture(INVENTORY);
-            // 1.12.2's own inventory.png has a 140 wide background; the newer layers' are 120 wide, as vanilla's since 1.14.
-            int source = Presentation.isAtLeast(LookArea.TEXTURES, "1.14") ? 120 : 140;
-            SystemToasts.nineSlice(width, 32, 0, 166, source, 32, 256, 256, 4, 4, 4, 4);
+            SystemToasts.nineSlice(width, 32, 0, 166, sourceWidth, 32, 256, 256, 4, 4, 4, 4);
         }
         GlStateManager.popMatrix();
+    }
+
+    /** On each resource reload: {@link #sourceWidth} from the picture in use, by whether its strip goes on after 120. */
+    static void measure(IResourceManager manager) {
+        sourceWidth = 140;
+        try (IResource resource = manager.getResource(INVENTORY)) {
+            BufferedImage image = ImageIO.read(resource.getInputStream());
+            if (image != null && image.getRGB(image.getWidth() * 130 / 256, image.getHeight() * 182 / 256) >>> 24 == 0) {
+                sourceWidth = 120;
+            }
+        } catch (IOException e) {
+            BackportCore.LOGGER.warn("Inventory effects: {} could not be read: {}", INVENTORY, e.toString());
+        }
+    }
+
+    /** For Core's self-tests: {@link #sourceWidth}. */
+    public static int sourceWidthForTests() {
+        return sourceWidth;
     }
 
     /** Forge's handler; registered by Core's client init. */

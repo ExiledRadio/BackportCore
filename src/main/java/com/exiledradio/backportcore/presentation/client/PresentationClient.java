@@ -167,6 +167,7 @@ public final class PresentationClient {
         IResourceManager rm = Minecraft.getMinecraft().getResourceManager();
         if (rm instanceof IReloadableResourceManager) {
             ((IReloadableResourceManager) rm).registerReloadListener(StartupScreen.INSTANCE);
+            ((IReloadableResourceManager) rm).registerReloadListener(InventoryEffects::measure);
             ((IReloadableResourceManager) rm).registerReloadListener(m -> TitleLogo.invalidate());
             ((IReloadableResourceManager) rm).registerReloadListener(m -> MenuBackground.invalidate());
             ((IReloadableResourceManager) rm).registerReloadListener(
