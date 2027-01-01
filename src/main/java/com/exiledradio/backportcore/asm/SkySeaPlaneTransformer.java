@@ -11,7 +11,8 @@ import java.util.List;
 /**
  * Patch P498 (docs/PATCHES.md): the dark blue plane at sea level that ends 1.12.2's sky. In {@code RenderGlobal.renderSky}
  * it is what gets drawn after {@code provider.isSkyColored()} picked its color: a display list, or with OptiFine a vertex
- * buffer when those are on. Both go to {@code PresentationHooks.skySeaPlane} instead.
+ * buffer when those are on. The list's call stays where it is, for mods that hook it (Voxtavium), and only gets its list
+ * from {@code PresentationHooks.skySeaPlane}; the buffer goes to that hook instead.
  */
 public final class SkySeaPlaneTransformer implements IClassTransformer {
 
@@ -41,7 +42,7 @@ public final class SkySeaPlaneTransformer implements IClassTransformer {
         return Asm.write(node);
     }
 
-    /** Sends every draw after {@code start} to the hooks. @return how many there were */
+    /** Puts the hooks at every draw after {@code start}. @return how many there were */
     private static int leaveOut(MethodNode sky, MethodInsnNode start) {
         List<MethodInsnNode> lists = Asm.calls(sky, Opcodes.INVOKESTATIC, "net/minecraft/client/renderer/GlStateManager", "callList", "func_179148_o", "(I)V");
         List<MethodInsnNode> buffers = Asm.calls(sky, Opcodes.INVOKEVIRTUAL, BUFFER, "drawArrays", "func_177358_a", "(I)V");
@@ -49,7 +50,7 @@ public final class SkySeaPlaneTransformer implements IClassTransformer {
         int found = 0;
         for (MethodInsnNode draw : lists) {
             if (sky.instructions.indexOf(draw) > from) {
-                sky.instructions.set(draw, new MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS, "skySeaPlane", "(I)V", false));
+                sky.instructions.insertBefore(draw, new MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS, "skySeaPlane", "(I)I", false));
                 found++;
             }
         }

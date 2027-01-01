@@ -298,11 +298,9 @@ public final class PresentationHooks {
         TerrainFog.end();
     }
 
-    /** P498: {@code RenderGlobal.renderSky}'s plane at sea level, its display list. */
-    public static void skySeaPlane(int list) {
-        if (!TerrainFog.withoutSeaPlane()) {
-            GlStateManager.callList(list);
-        }
+    /** P498: the display list {@code RenderGlobal.renderSky} draws for its plane at sea level: an empty one to leave it out. */
+    public static int skySeaPlane(int list) {
+        return TerrainFog.withoutSeaPlane() ? TerrainFog.emptyList() : list;
     }
 
     /** P498: the same plane as OptiFine draws it, from a vertex buffer. */

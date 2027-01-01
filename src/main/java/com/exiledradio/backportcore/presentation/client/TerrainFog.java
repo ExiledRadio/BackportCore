@@ -12,6 +12,7 @@ import com.exiledradio.backportcore.presentation.versions.look121.Rules;
 import com.exiledradio.backportcore.presentation.versions.look121.client.Fog;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -77,6 +78,7 @@ public final class TerrainFog {
     private static boolean bound;
     private static float visible;
     private static int layers;
+    private static int emptyList;
 
     private TerrainFog() {
     }
@@ -143,6 +145,16 @@ public final class TerrainFog {
     static boolean withoutSeaPlane() {
         Minecraft mc = Minecraft.getMinecraft();
         return mc.world != null && mc.world.provider.isSurfaceWorld() && !CoreShaders.optifineShaders() && on();
+    }
+
+    /** @return a display list that draws nothing, for a call that has to stay */
+    static int emptyList() {
+        if (emptyList == 0) {
+            emptyList = GLAllocation.generateDisplayLists(1);
+            GlStateManager.glNewList(emptyList, GL11.GL_COMPILE);
+            GlStateManager.glEndList();
+        }
+        return emptyList;
     }
 
     private static boolean cloudsInSky() {

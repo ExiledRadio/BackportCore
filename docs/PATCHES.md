@@ -1341,7 +1341,7 @@ one. It changes no class of the game.
 ### P498: No blue plane under the horizon
 
 * **Where:** RenderGlobal.renderSky
-* **What and why:** 1.12.2's sky ends with a dark blue plane at sea level, which shows below the horizon where the land fades out. Today's sky has none, so it is left out while the modern fog is on.
+* **What and why:** 1.12.2's sky ends with a dark blue plane at sea level, which shows below the horizon where the land fades out. Today's sky has none, so it is left out while the modern fog is on. The list's call stays and gets an empty list then: Voxtavium hooks that call, and the game does not start without it.
 * **Transformer:** [`asm/SkySeaPlaneTransformer`](../src/main/java/com/exiledradio/backportcore/asm/SkySeaPlaneTransformer.java). **Hooks:** [`presentation/client/PresentationHooks`](../src/main/java/com/exiledradio/backportcore/presentation/client/PresentationHooks.java)
 
 ### P67: Moved render chunks are rebuilt

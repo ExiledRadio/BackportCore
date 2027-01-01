@@ -1,3 +1,8 @@
+# 1.9.7
+
+*   Fixed: the game crashed on startup with Voxtavium.
+*   Fixed: with a modern resource pack, rabbits and bats had garbled or black pieces when killed with Techguns' guns.
+
 # 1.9.6
 
 *   **Blocks can hold lava and other mods' liquids.** Turn on Liquids in Blocks: All (Waterlogging, off by default). Buckets and dispensers fill and empty them. Lava in a block glows, hurts, and burns wood away in time.
