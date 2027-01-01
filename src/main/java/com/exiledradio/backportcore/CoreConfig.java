@@ -260,8 +260,7 @@ public final class CoreConfig {
 
         @Config.Comment({
                 "Modern 26.3 command syntax accepted alongside 1.12.2's: /effect (with infinite durations), /experience, /tp facing, /enchant, /clear,",
-                "/weather, /setworldspawn, /spawnpoint, /defaultgamemode, /difficulty, /tag and /team. The old forms still work. Off: vanilla's",
-                "commands."
+                "/weather, /setworldspawn, /spawnpoint, /defaultgamemode, /difficulty, /tag and /team. Old forms still work. Off: only those."
         })
         @Setting.Server
         public boolean modernSyntax = true;
@@ -303,8 +302,7 @@ public final class CoreConfig {
 
         @Config.Comment({
                 "1.21.11's game rule names: /gamerule suggests, lists and answers with advance_time, spawn_phantoms and the rest from the 1.21.11 look",
-                "on. The old names (doDaylightCycle) still work when typed, and worlds keep them. Off: the old names are shown; the new ones still",
-                "work."
+                "on. The old names (doDaylightCycle) still work when typed, and worlds keep them. Off: the old names are shown; the new ones work."
         })
         @Setting.Server
         public boolean gameRuleNames = true;
@@ -379,8 +377,7 @@ public final class CoreConfig {
 
         @Config.Comment({
                 "Many blocks of other mods hold liquids too: pipes, machines, lamps, slabs and more of about 140 mods, from the public domain lists",
-                "Fluidlogged API's community made. Off: only the shapes current Java waterlogs, and what data packs name. A server and its players need",
-                "the same choice."
+                "Fluidlogged API's community made. Off: only the shapes current Java waterlogs, and what data packs name. Same on server and client."
         })
         @Setting.Server
         public boolean otherModsBlocks = true;
