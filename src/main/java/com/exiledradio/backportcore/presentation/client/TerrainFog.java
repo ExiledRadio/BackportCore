@@ -210,9 +210,10 @@ public final class TerrainFog {
         }
     }
 
-    /** Copies what is drawn so far, the sky, once a frame while Improved Fog is on. */
+    /** Copies what is drawn so far, the sky, once a frame while Improved Fog is on. Not with a shader pack: its shadows have no picture to copy. */
     private static void takeSky() {
-        if (!skyDrawn || skyTaken || skyRefused || !Look264.IMPROVED_FOG.isShown() || !Look264.IMPROVED_FOG.get() || SHADER.program() == null) {
+        if (!skyDrawn || skyTaken || skyRefused || CoreShaders.optifineShaders() || !Look264.IMPROVED_FOG.isShown() || !Look264.IMPROVED_FOG.get()
+                || SHADER.program() == null) {
             return;
         }
         skyDrawn = false;
