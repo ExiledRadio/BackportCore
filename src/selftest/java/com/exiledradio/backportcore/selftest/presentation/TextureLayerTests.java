@@ -73,10 +73,11 @@ public final class TextureLayerTests {
                             GameVersion.parse("1.21.11")))));
             check("textures: no .mcmeta for an image whose layer has none", TextureLayers.layerFor(COAL_ORE + ".mcmeta",
                     GameVersion.parse("1.21.11")) == null);
+            TextureLayers.Layer eggs = TextureLayers.layerFor("assets/minecraft/textures/item/zombie_spawn_egg.png", GameVersion.parse("26.3"));
             check("textures: the spawn egg layer has every 26.3 egg and the frostbite egg (89)", "1.21.5".equals(String.valueOf(TextureLayers.layerFor(
                     "assets/minecraft/textures/item/zombified_piglin_spawn_egg.png", GameVersion.parse("1.21.5"))))
-                    && TextureLayers.all().get(TextureLayers.all().size() - 2).files().size() == 89,
-                    TextureLayers.all().get(TextureLayers.all().size() - 2).files().size());
+                    && eggs.files().size() == 89,
+                    eggs.files().size());
             check("textures: no egg textures before 1.21.5", TextureLayers.layerFor(
                     "assets/minecraft/textures/item/zombie_spawn_egg.png", GameVersion.parse("1.21.4")) == null);
             check("textures: 1.12.2 mobs' eggs by their names today", "minecraft:zombified_piglin_spawn_egg".equals(
