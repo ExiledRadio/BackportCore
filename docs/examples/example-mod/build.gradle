@@ -29,9 +29,9 @@ repositories {
 }
 
 dependencies {
-    // Backport Core 1.9.6. The numbers are its CurseForge project and file:
-    // https://www.curseforge.com/minecraft/mc-mods/backport-core/files/10789020
-    deobfCompile 'curse.maven:backport-core-1788299:10789020'
+    // Backport Core 1.9.7. The numbers are its CurseForge project and file:
+    // https://www.curseforge.com/minecraft/mc-mods/backport-core/files/10820368
+    deobfCompile 'curse.maven:backport-core-1788299:10820368'
 }
 
 processResources {
