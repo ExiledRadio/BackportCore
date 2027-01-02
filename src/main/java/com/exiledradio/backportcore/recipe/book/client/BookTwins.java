@@ -27,7 +27,9 @@ public final class BookTwins {
     /** A new player in a world: before the packet that says which recipes they know. */
     @SubscribeEvent
     public void onJoin(EntityJoinWorldEvent event) {
-        if (event.getEntity() instanceof EntityPlayerSP && join()) {
+        if (event.getEntity() instanceof EntityPlayerSP) {
+            join();
+            // Also when that changed nothing: a world's data packs made the table again before there was a player.
             BookSearch.refill();
         }
     }

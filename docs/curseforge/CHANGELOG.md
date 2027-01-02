@@ -2,6 +2,7 @@
 
 *   Fixed: the game crashed on startup with Voxtavium.
 *   Fixed: with Nether Update, the recipe book showed the crafting table, chest, sticks, wooden and stone tools and others twice.
+*   Fixed: the recipe book's search found nothing after joining a world.
 *   Fixed: with a modern resource pack, rabbits and bats had garbled or black pieces when killed with Techguns' guns.
 *   Fixed: with some resource packs, the potion effects beside the inventory had no right edge.
 
