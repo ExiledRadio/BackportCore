@@ -308,7 +308,11 @@ public final class EquippablesTransformer implements IClassTransformer {
         Asm.applied(PATCH, simple(node));
     }
 
-    /** {@code stack.damageItem(n, entity)} in {@code applyArmor}: {@code Equippables.wear}, which knows the source. */
+    /**
+     * {@code stack.damageItem(n, entity)} in {@code applyArmor}: the stack goes through {@code Equippables.worn}, which
+     * knows the source. The call itself stays in place, so another mod's mixin {@code @Redirect} on it still finds its
+     * target: a redirect without one stops the game.
+     */
     private static byte[] wear(byte[] basicClass) {
         ClassNode node = Asm.read(basicClass);
         int n = 0;
@@ -319,9 +323,15 @@ public final class EquippablesTransformer implements IClassTransformer {
             for (AbstractInsnNode i : m.instructions.toArray()) {
                 if (i instanceof MethodInsnNode && i.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) i).owner.equals("net/minecraft/item/ItemStack")
                         && ((MethodInsnNode) i).desc.equals("(I" + LIVING + ")V")) {
-                    m.instructions.insertBefore(i, new VarInsnNode(Opcodes.ALOAD, 2));
-                    m.instructions.set(i, new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "wear",
-                            "(" + STACK + "I" + LIVING + "Lnet/minecraft/util/DamageSource;)V", false));
+                    // On the stack: the item stack, the amount, the entity. The entity is put aside and loaded again.
+                    InsnList h = new InsnList();
+                    h.add(new InsnNode(Opcodes.POP));
+                    h.add(new InsnNode(Opcodes.SWAP));
+                    h.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                    h.add(new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "worn", "(" + STACK + "Lnet/minecraft/util/DamageSource;)" + STACK, false));
+                    h.add(new InsnNode(Opcodes.SWAP));
+                    h.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    m.instructions.insertBefore(i, h);
                     n++;
                 }
             }
